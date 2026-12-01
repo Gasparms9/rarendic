@@ -298,7 +298,7 @@
   // Substitució opcional per sprites generats amb codixel (art/<nom>.png)
   function loadArt() {
     const tryImg = (name, cb) => { const im = new Image(); im.onload = () => cb(im); im.src = "art/" + name + ".png"; };
-    LANDMARKS.forEach(lm => tryImg("lm" + lm.km, im => { LM[lm.km] = im; }));
+    LANDMARKS.forEach(lm => tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
     tryImg("tio", im => { TIO = im; }); tryImg("rider", im => { RIDER = im; });
   }
 
@@ -386,7 +386,7 @@
   }
   function drawLandmarks() {
     const hx = W * A(), base = horizonY + Math.round((H - horizonY) * 0.17);
-    for (const lm of LANDMARKS) { const c = LM[lm.km]; if (!c) continue; const x = Math.round(hx + W * 0.3 + (lm.km - cam) * K * 0.7 - c.width / 2); if (x > W + 4 || x + c.width < -4) continue; ctx.drawImage(c, x, lm.km === 0 ? horizonY - 30 : base - c.height); }
+    for (const lm of LANDMARKS) { const c = LM[lm.km]; if (!c) continue; const x = Math.round(hx + W * 0.3 + (lm.km - cam) * K * 0.7 - c.width / 2); if (x > W + 4 || x + c.width < -4) continue; ctx.drawImage(c, x, lm.km === 0 && !c.isPhoto ? horizonY - 30 : base - c.height); }
     drawStartArch();
   }
   // Arc de sortida damunt el camí: dos pals de fusta, tela de senyera i banderes a quadres
