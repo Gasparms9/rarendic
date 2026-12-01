@@ -2,107 +2,66 @@
 <html lang="ca">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Rarèndic</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<link rel="stylesheet" href="ascensio.css">
 <style>
-:root{--ink:#fff4dc;--lure:#f4b942;color-scheme:dark}
-*{box-sizing:border-box}
-html,body{margin:0;background:#07101a;color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
-#wrap{display:flex;flex-direction:column;align-items:center;min-height:100vh}
-#stage{position:relative;width:min(100vw,560px);aspect-ratio:1024/1536;background:#000 url(stage.webp) center/100% 100% no-repeat;container-type:inline-size;overflow:hidden}
+/* estil crític mínim: pinta de seguida abans que carregui ascensio.css */
+html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;font:16px/1.35 "VT323",monospace}
+#wrap{display:flex;flex-direction:column;align-items:center;height:100dvh;overflow:hidden}
+#stage{position:relative;width:100%;height:100dvh;max-width:560px;margin:0 auto;overflow:hidden;background:#05030d}
+#dock{position:absolute;left:0;right:0;bottom:0}
 .hide{display:none!important}
-#stage>*{position:absolute}
-#hud{left:0;top:0;width:100%;height:100%;pointer-events:none}
-#hud>div{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Press Start 2P",ui-monospace,monospace;color:#ffd24a;text-shadow:.35cqw .35cqw 0 #3a0f0a;text-align:center;line-height:1.3}
-#hud small{font-size:2.8cqw;letter-spacing:.1cqw}
-#hud b{font-size:5.2cqw;color:var(--ink);font-weight:400;margin-top:.8cqw}
-#hl{left:6.05%;top:1.9%;width:19.9%;height:5.9%}
-#hc{left:38.7%;top:1.9%;width:22.85%;height:6.7%}
-#hr{left:74.8%;top:1.9%;width:19.3%;height:5.9%}
-#hc.low b{color:#ff6b5e}
-#track{left:6%;top:20.5%;width:88%;height:9%}
-.horse{position:absolute;left:0;bottom:0;font-size:9cqw;line-height:1;transform:scaleX(-1);transition:left .9s ease;filter:drop-shadow(.4cqw .4cqw 0 rgba(0,0,0,.55))}
-.horse.trot{animation:trot .26s ease-in-out infinite}
-/* Casc d’astronauta (últim decorat): cúpula de vidre sobre el cap del cavall; si no encaixa en algun dispositiu, es retoca amb left/top/width/height */
-.horse .helm{display:none;position:absolute;left:-.02em;top:-.04em;width:.5em;height:.5em;border-radius:50%;border:.045em solid #e8eef8;box-sizing:border-box;background:radial-gradient(circle at 62% 30%,rgba(255,255,255,.85) 0 12%,rgba(160,215,255,.38) 40%,rgba(70,120,190,.28));box-shadow:inset -.03em -.03em .06em rgba(20,40,90,.45)}
-.horse.astro .helm{display:block}
-@keyframes trot{0%,100%{transform:scaleX(-1) translateY(0) rotate(0)}50%{transform:scaleX(-1) translateY(-1.3cqw) rotate(-5deg)}}
-.flag{position:absolute;right:0;bottom:0;font-size:7cqw;line-height:1;filter:drop-shadow(.4cqw .4cqw 0 rgba(0,0,0,.55))}
-#fx{left:0;top:0;width:100%;height:100%;pointer-events:none}
-.pulse{animation:pulse .5s;transform-box:fill-box;transform-origin:center}
-@keyframes pulse{50%{transform:scale(1.25);opacity:.35}}
-#dim,#flash{left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0;z-index:1}
-#dim{background:radial-gradient(circle at 50% 55%,rgba(0,0,0,.25) 10%,#000 130%)}
-#flash{z-index:2;mix-blend-mode:screen}
-#occ{left:0;top:0;width:100%;height:100%;pointer-events:none;background:center/100% 100% no-repeat;z-index:1}
-#fx{z-index:3}
-#hud,#panel,#ctl,#nx{z-index:4}
-#banner{left:6%;top:31.5%;width:88%;padding:2.4cqw 2cqw;text-align:center;background:#8a2a1c;border:.8cqw solid var(--c,#f4b942);border-radius:2cqw;box-shadow:0 0 0 .5cqw #3a0f0a,0 0 5cqw var(--c,#f4b942);z-index:6}
-#bt{display:block;font:400 6.4cqw "Press Start 2P",ui-monospace,monospace;color:var(--c,#f4b942);text-shadow:.5cqw .5cqw 0 #1a0605;letter-spacing:.2cqw}
-#bp{display:block;margin-top:1.6cqw;font:400 3.6cqw "Press Start 2P",ui-monospace,monospace;color:#fff4dc;text-shadow:.35cqw .35cqw 0 #1a0605}
-.slam{animation:slam .45s cubic-bezier(.2,1.6,.4,1) both}
-@keyframes slam{0%{transform:scale(2.6) rotate(-4deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(0)}}
-.ov{z-index:7}
-input.shake{animation:shake .38s;border-color:#ff5d5d}
-@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-1.5cqw)}40%{transform:translateX(1.5cqw)}60%{transform:translateX(-1cqw)}80%{transform:translateX(.8cqw)}}
-#logo{display:block;width:92%;margin:0 auto 2cqw}
-#start{top:33%}
-#panel{left:8%;top:69.4%;width:84%;height:7.2%;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:0 2cqw;background:rgba(14,6,4,.74);border:.5cqw solid var(--lure);border-radius:1.5cqw;font-size:3.6cqw;font-weight:600}
-#res small{display:block;font-weight:400;font-size:2.8cqw;color:#d9c7a3}
-#ctl,#nx{left:33.7%;top:90.2%;width:64%;height:7.6%;display:flex;gap:1.5cqw}
-input{flex:1;min-width:0;font:inherit;font-size:16px;padding:0 2cqw;border-radius:1.5cqw;border:.5cqw solid var(--lure);background:#1a0c08;color:var(--ink)}
-button{font:inherit;font-weight:700;font-size:14px;border:0;border-radius:1.5cqw;background:var(--lure);color:#1c1300;padding:0 3cqw;cursor:pointer}
-button.ghost{background:#1a0c08;color:#f4e3c0;border:.5cqw solid #7a5a3a;padding:0 2.5cqw}
-#nx button{flex:1}
-input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.ov{left:8%;top:47%;width:84%;padding:3cqw;text-align:center;background:rgba(14,6,4,.88);border:.6cqw solid var(--lure);border-radius:2cqw}
-.ov h2{margin:0;font:400 3cqw "Press Start 2P",ui-monospace,monospace;color:#ffd24a;line-height:1.6}
-#big{font:400 13cqw "Press Start 2P",ui-monospace,monospace;margin:2cqw 0;color:var(--ink)}
-.ov p,#share{margin:1.5cqw 0 2.5cqw;font-size:3.4cqw;white-space:pre-wrap}
-.ov .row{display:flex;gap:2cqw;justify-content:center}
-.ov button{padding:2cqw 4cqw}
-#end{top:30.5%;height:60%;display:flex;flex-direction:column;padding:2.5cqw}
-#end #big{font-size:8cqw;margin:1cqw 0}
-#rows{flex:1;min-height:0;overflow:auto;text-align:left;margin:1cqw 0 2cqw;-webkit-overflow-scrolling:touch}
-#rows details{border-top:.3cqw solid rgba(244,185,66,.25);padding:1.3cqw 0}
-#rows summary{cursor:pointer;font-size:3.1cqw;list-style:none}
-#rows summary::-webkit-details-marker{display:none}
-#rows summary::after{content:" ▾";color:#d9c7a3}
-#rows details[open] summary::after{content:" ▴"}
-#rows summary small{display:block;font-size:3cqw;font-weight:600}
-.tr{margin-top:1.2cqw;font-size:3cqw;line-height:1.5}
-.tr b{margin-right:1.2cqw}
-.mine{font-weight:800;text-decoration:underline}
-.credit{max-width:560px;margin:10px 16px 24px;color:#8fb0b8;font-size:12px}
-@media (prefers-reduced-motion:reduce){.horse{transition:none}.pulse,.slam,.horse.trot,input.shake{animation:none}}
 </style>
 </head>
 <body>
 <div id="wrap">
 <div id="stage">
-  <div id="hud"><div id="hl"><small>RONDA</small><b id="rd">1/1</b></div><div id="hc"><small>TEMPS</small><b id="tv">30</b></div><div id="hr"><small>PUNTS</small><b id="sc">0</b></div></div>
-  <div id="track" aria-label="El teu cavall"></div>
-  <div id="occ"></div>
-  <div id="dim"></div><div id="flash"></div>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div id="hud">
+    <div class="plaque" id="hl"><small>Ronda</small><b id="rd">1/10</b></div>
+    <div class="plaque" id="hc"><small>Temps</small><b id="tv">30</b></div>
+    <div class="plaque" id="hr"><small>Punts</small><b id="sc">0</b></div>
+  </div>
+  <div id="route">
+    <div id="rbar"><span id="rpips" aria-hidden="true"></span><span id="rmark" aria-hidden="true">🪵</span></div>
+    <div id="rkm">0 km</div>
+  </div>
+  <button id="snd" type="button" aria-label="So">🔊</button>
+  <div id="toast" class="hide" aria-live="polite"></div>
   <div id="banner" class="hide"><b id="bt"></b><b id="bp"></b></div>
-  <div id="panel"><div id="qt"></div><div id="res" class="hide" aria-live="polite"></div></div>
-  <svg id="fx" viewBox="0 0 1024 1536" aria-hidden="true">
-    <defs><radialGradient id="bg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff9a8c"/><stop offset=".55" stop-color="#e02b2b"/><stop offset="1" stop-color="#8f1414"/></radialGradient></defs>
-    <g id="hits"></g>
-    <circle id="ball" cx="252" cy="1241" r="62" fill="url(#bg)" stroke="#3a0a0a" stroke-width="3" opacity="0"/>
-  </svg>
-  <div id="ctl"><input id="a" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="La teva resposta" placeholder="Escriu aquí"><button id="go" type="button">Respon</button><button id="skip" class="ghost" type="button" aria-label="Passa">✕</button></div>
-  <div id="nx" class="hide"><button id="next" type="button">Següent</button></div>
-  <div id="start" class="ov"><img id="logo" src="logo.webp" alt="Rarèndic"><p id="intro">Set preguntes, 30 segons per respondre. Si falles, pots tornar-ho a provar mentre quedi temps. Com més rara és la paraula, més difícil és el forat i més avança el teu cavall.</p><div class="row"><button id="begin" type="button">Comença</button></div></div>
-  <div id="end" class="ov hide"><h2 id="eh">Has fet</h2><div id="big"></div><div id="rows"></div><pre id="share" class="hide"></pre><div class="row"><button id="copy" type="button">Copia</button><button id="again" class="ghost" type="button">Torna a jugar</button></div></div>
-</div>
-<p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2.</p>
+  <div id="dock">
+    <div id="panel" class="pixframe"><div id="qt"></div><div id="res" class="hide" aria-live="polite"></div></div>
+    <div id="ctl"><input id="a" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="La teva resposta" placeholder="Escriu aquí"><button id="go" type="button">Respon</button><button id="skip" class="ghost" type="button" aria-label="Passa">✕</button></div>
+    <div id="nx" class="hide"><button id="next" type="button">Següent</button></div>
+  </div>
+  <div id="start" class="ov pixframe">
+    <h1 class="title" aria-label="Rarèndic"><span class="t-ghost t-cyan">RARÈNDIC</span><span class="t-ghost t-pink">RARÈNDIC</span><span class="t-main">RARÈNDIC</span></h1>
+    <div class="subtitle">La Travessa</div>
+    <p id="intro">Deu preguntes, 30 segons per respondre. Si falles, pots tornar-ho a provar mentre quedi temps. Com més rara és la paraula, més lluny arribes.</p>
+    <div class="row"><button id="begin" type="button" class="bigbtn">▶ Comença la Travessa ◀</button></div>
+    <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2.</p>
+  </div>
+  <div id="end" class="ov hide">
+    <h2 id="eh">Has recorregut</h2>
+    <div id="big"></div>
+    <div id="lm"></div>
+    <div id="score"></div>
+    <div id="rows"></div>
+    <pre id="share" class="hide"></pre>
+    <div class="row"><button id="copy" type="button">Copia</button><button id="again" class="ghost" type="button">Torna a jugar</button></div>
+    <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2.</p>
+  </div>
 </div>
 
+<script src="sfx.js"></script>
+<script src="world.js"></script>
 <script>
-// Nivells: [nom, punts (caselles que avança el cavall), color de l’aurèola]
+// Nivells: [nom, punts, color de la raresa]
 const T={1:["Habitual",10,"#4fa3ff"],2:["Sorprenent",30,"#ff5d5d"],3:["Excepcional",60,"#b58cff"],4:["Rarèndic",100,"#f4b942"]};
 
 // Preguntes confirmades: llistes tancades de respostes per nivell (1 = Habitual ... 4 = Rarèndic)
@@ -210,110 +169,37 @@ for(const q of POOL){
 }
 
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-function pick(seed,n=7){const r=rng(seed),a=POOL.map((_,k)=>k);for(let k=a.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a.slice(0,n).map(k=>POOL[k]);}
+function pick(seed,n=10){const r=rng(seed),a=POOL.map((_,k)=>k);for(let k=a.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a.slice(0,n).map(k=>POOL[k]);}
 const dayseed=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();};
-let Q=pick(Math.floor(Math.random()*4294967296));   // 7 preguntes a l’atzar a cada partida
-const TRACK=175;   // punts per completar una pista (4 pistes × 175 = 700 = 7 respostes Rarèndic: la partida perfecta acaba a la meta de l’últim decorat)
+let Q=pick(Math.floor(Math.random()*4294967296));   // 10 preguntes a l’atzar a cada partida
 
 const LIMIT=30,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let i=0,total=0,tiers=[],busy=true,tm=null,deadline=0,expired=false,hist=[],msgT=null;
+let i=0,total=0,tiers=[],busy=true,tm=null,deadline=0,expired=false,hist=[],msgT=null,lastTick=0;
 
-// ---- Cavall
-function buildTrack(){$("track").innerHTML='<span class="horse" id="h0">🐎<i class="helm"></i></span>';resetTrack();}
-// ---- Pistes i decorats: en completar una pista (TRACK punts) canvia l’escenari i el cavall continua
-// occ: capa amb els pals dels fanals, que passa per davant del cavall (corre davant de la tanca i darrere dels pals)
-// holes: forats de cada decorat (només cal si difereixen dels de HL); miss: [y on arriba la bola fallida, y on desapareix]
-const HL3={4:[[512,790,66,32]],3:[[428,846,68,35],[595,846,68,35]],2:[[342,923,74,40],[511,923,74,40],[680,923,74,40]],1:[[239,1016,78,46],[419,1016,78,46],[604,1016,78,46],[784,1016,78,46]]};
-const SCENES=[{img:"stage.webp",top:20.5,left:6,width:88},{img:"stage2.webp",occ:"occ2.webp",top:22.1,left:-5,width:105},{img:"stage3.webp",top:32.3,left:3,width:94,holes:HL3,miss:[754,736]},{img:"stage4.webp",top:32.3,left:3,width:94,holes:HL3,miss:[754,736],astro:true}];   // astro: el cavall duu casc d’astronauta
-SCENES.forEach(s=>{for(const u of [s.img,s.occ]){if(u){const im=new Image();im.src=u;}}});
-let shown=0,lap=0,gen=0,chain=Promise.resolve();
-let cur=0;
-function setScene(k){cur=k%SCENES.length;const c=SCENES[cur],t=$("track");$("h0").classList.toggle("astro",!!c.astro);$("stage").style.backgroundImage=`url(${c.img})`;$("occ").style.backgroundImage=c.occ?`url(${c.occ})`:"none";t.style.top=c.top+"%";t.style.left=c.left+"%";t.style.width=c.width+"%";}
-function placeHorse(p,sec){const h=$("h0");h.style.transition=sec?`left ${sec}s ease-in-out`:"none";h.style.left=`calc((100% - 9cqw) * ${p})`;}
-async function trot(p0,p1){   // trota de p0 a p1 (0..1); com més lluny, més triga
-  const h=$("h0"),d=p1-p0;if(d<=0)return;
-  placeHorse(p0,0);void h.offsetWidth;
-  const sec=RM?0:0.9+2.4*d;
-  placeHorse(p1,sec);if(!RM)h.classList.add("trot");
-  await sleep(sec*1000+60);h.classList.remove("trot");
-}
-async function newTrack(g){   // meta: el cavall s’atura, tot tremola i llavors canvia el decorat
-  if(!RM){
-    shake(3.4,1100);
-    $("dim").animate([{opacity:0},{opacity:.5,offset:.3},{opacity:.5,offset:.85},{opacity:0}],{duration:1500});
-    await sleep(1000);
-  }
-  if(g!==gen)return;
-  if(lap+1>=SCENES.length){lap++;return;}   // meta de l’últim decorat: el cavall es queda a la línia d’arribada
-  if(!RM){const e=$("flash");e.style.background="#fff";e.animate([{opacity:0},{opacity:1,offset:.45},{opacity:0}],{duration:1000});await sleep(450);}
-  lap++;setScene(lap);placeHorse(0,0);
-  if(!RM)await sleep(550);
-}
-async function advance(){
-  const g=gen;
-  while(shown<total&&g===gen){
-    const start=Math.floor(shown/TRACK)*TRACK,to=Math.min(total,start+TRACK);
-    await trot((shown-start)/TRACK,(to-start)/TRACK);
-    if(g!==gen)return;
-    shown=to;
-    if(shown%TRACK===0)await newTrack(g);
-  }
-}
-function moveHorses(){chain=chain.then(advance);return chain;}
-function resetTrack(){gen++;chain=Promise.resolve();shown=0;lap=0;$("h0").classList.remove("trot");setScene(0);placeHorse(0,0);}
+// ---- Distància (La Travessa): la càmera avança amb els punts
+const HOLD={1:1500,2:1700,3:2100,4:2900};
+const sleep=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
 
-// ---- Forats (coordenades de la imatge 1024x1536): [x, y, rx, ry]
-const HL={4:[[512,758,68,34]],3:[[427,828,70,38],[596,828,70,38]],2:[[337,912,76,42],[511,912,76,42],[682,912,76,42]],1:[[235,1010,80,48],[416,1010,80,48],[605,1010,80,48],[786,1010,80,48]]};
-const S=[252,1241],rad=y=>30+32*Math.max(0,y-680)/560,out=t=>1-(1-t)*(1-t);
-const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
-function anim(ms,fn){return new Promise(res=>{if(RM){fn(1);return res();}const t0=performance.now();(function s(now){const t=Math.min((now-t0)/ms,1);fn(t);t<1?requestAnimationFrame(s):res();})(t0);});}
-function put(x,y,r){const b=$("ball");b.setAttribute("cx",x);b.setAttribute("cy",y);b.setAttribute("r",Math.max(r,0));}
-function fly(p0,c,p1,ms){return anim(ms,t=>{const u=out(t),v=1-u,x=v*v*p0[0]+2*v*u*c[0]+u*u*p1[0],y=v*v*p0[1]+2*v*u*c[1]+u*u*p1[1];put(x,y,rad(y));});}
-function shrink(x,y,ms){return anim(ms,t=>put(x,y+8*t,rad(y)*(1-t)));}
-function pulse(h,col,n){const g=$("hits");g.innerHTML=`<ellipse class="pulse" style="animation-iteration-count:${n}" cx="${h[0]}" cy="${h[1]}" rx="${h[2]+8}" ry="${h[3]+6}" fill="none" stroke="${col}" stroke-width="7"/>`;setTimeout(()=>{g.innerHTML="";},n*500+600);}
-
-// Efectes segons la raresa: tremolor, enfosquiment, llampada de llum, anells, temps del banner
-const FX={1:{amp:0,ms:0,dim:0,flash:0,rings:2,hold:1500,fl:"#4fa3ff"},
-          2:{amp:.8,ms:350,dim:0,flash:.4,rings:3,hold:1700,fl:"#ff5d5d"},
-          3:{amp:1.6,ms:650,dim:.3,flash:.65,rings:4,hold:2100,fl:"#b58cff"},
-          4:{amp:2.8,ms:1000,dim:.55,flash:1,rings:5,hold:2900,fl:"#ffd24a"}};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function shake(amp,ms){
-  if(RM||!amp)return;
-  const px=$("stage").clientWidth/100*amp,n=Math.round(ms/40),k=[];
-  for(let j=0;j<n;j++){const f=1-j/n;k.push({transform:`translate(${(Math.random()*2-1)*px*f}px,${(Math.random()*2-1)*px*f}px)`});}
-  k.push({transform:"none"});$("stage").animate(k,{duration:ms,easing:"linear"});
-}
-function light(h,f){
-  if(RM)return;
-  if(f.flash){const e=$("flash");e.style.background=`radial-gradient(circle at ${h[0]/10.24}% ${h[1]/15.36}%,${f.fl} 0%,transparent 60%)`;
-    e.animate([{opacity:0},{opacity:f.flash,offset:.15},{opacity:0}],{duration:f.flash>.9?900:600});}
-  if(f.dim){const d=$("dim"),ms=f.hold+500;
-    d.animate([{opacity:0},{opacity:f.dim,offset:.12},{opacity:f.dim,offset:.8},{opacity:0}],{duration:ms});}
-}
-async function banner(title,sub,col,hold){
+// ---- Banner, toast i ruta (km) ----
+async function banner(title,sub,col,hold,chroma){
   const b=$("banner");b.style.setProperty("--c",col);
   $("bt").textContent=title;$("bp").textContent=sub;
+  $("bt").classList.toggle("chroma",!!chroma);
   b.classList.remove("hide","slam");void b.offsetWidth;b.classList.add("slam");
   await sleep(RM?600:hold);
   b.classList.add("hide");b.classList.remove("slam");
 }
-async function throwBall(h,tier){
-  const b=$("ball");b.setAttribute("opacity",1);put(S[0],S[1],rad(S[1]));
-  if(h){
-    const f=FX[tier],W=[S[0]-22,S[1]+26];
-    await anim(400,t=>put(S[0]-22*t,S[1]+26*t,rad(S[1])*(1+.1*t)));          // carrega el braç
-    await fly(W,[(W[0]+h[0])/2,Math.min(W[1],h[1])-230],[h[0],h[1]-16],2500);       // vol lent
-    await shrink(h[0],h[1]-16,240);pulse(h,T[tier][2],f.rings);                    // entra pel forat
-    await sleep(RM?0:160);
-    shake(f.amp,f.ms);light(h,f);                                                 // pam!
-    await banner(T[tier][0].toUpperCase(),`+${T[tier][1]} PUNTS`,T[tier][2],f.hold);
-  }else{ // tirada fallida: vola per sobre dels forats i cau pel fons de la pista
-    const x=470+Math.random()*90,ms=SCENES[cur].miss||[690,672];
-    await fly(S,[(S[0]+x)/2,300],[x,ms[0]],2000);await shrink(x,ms[1],300);
-  }
-  b.setAttribute("opacity",0);
+let toastT=null;
+function toast(html){
+  const t=$("toast");t.innerHTML=html;t.classList.remove("hide");
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hide"),2600);
 }
+function updateKm(km){
+  const k=km!=null?km:World.km();
+  $("rkm").textContent=Math.round(k).toLocaleString("ca")+" km";
+  $("rmark").style.left=(clamp01(k/RUTA_MAX)*100).toFixed(2)+"%";
+}
+function clamp01(v){return v<0?0:v>1?1:v;}
 
 // ---- Temporitzador
 function stopTimer(){clearInterval(tm);tm=null;}
@@ -321,6 +207,7 @@ function startTimer(){stopTimer();deadline=Date.now()+LIMIT*1000;tick();tm=setIn
 function tick(){
   const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
   $("tv").textContent=left;$("hc").classList.toggle("low",left<=10);
+  if(left<=5&&left>0&&left!==lastTick){lastTick=left;Sfx.tick();}
   if(left<=0){stopTimer();expired=true;if(!busy){busy=true;finish(0,"","Temps esgotat");}}
 }
 
@@ -336,10 +223,15 @@ function show(){
 async function finish(tier,word,msg){
   clearTimeout(msgT);
   ["a","go","skip"].forEach(id=>{$(id).disabled=true;});
-  const hs=tier?(SCENES[cur].holes||HL)[tier]:null,h=hs?hs[Math.floor(Math.random()*hs.length)]:null;
-  await throwBall(h,tier);
-  const m=tier?T[tier][1]:0;total+=m;tiers.push(tier);hist.push({q:Q[i],word,tier,m,msg});
-  moveHorses();$("sc").textContent=total;
+  const m=tier?T[tier][1]:0;
+  total+=m;tiers.push(tier);hist.push({q:Q[i],word,tier,m,msg});
+  $("sc").textContent=total;
+  if(tier){
+    Sfx.burst(tier);World.burst(tier);
+    banner(T[tier][0].toUpperCase(),`+${m} PUNTS`,T[tier][2],HOLD[tier],tier===4);
+    Sfx.whoosh();
+  }
+  World.setDistance(World.distOf(total),{animate:true});
   const line=tier?`<span style="color:${T[tier][2]}">${esc(word)}</span> · ${T[tier][0]} · +${m}`:(word?`${esc(word)} · `:"")+esc(msg||"Sense resposta")+" · +0";
   if(tier)$("panel").classList.add("hide");   // després del banner no cal el record de la resposta
   else{$("res").innerHTML=line;$("qt").classList.add("hide");$("res").classList.remove("hide");}
@@ -383,23 +275,37 @@ function renderRows(){
 }
 $("go").onclick=answer;
 $("a").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();answer();}});
+$("a").addEventListener("input",()=>{Sfx.blip();});
 $("skip").onclick=()=>{if(busy)return;busy=true;stopTimer();finish(0,"","Has passat");};
 $("next").onclick=async()=>{
   if(i<Q.length-1){i++;show();return;}
-  await chain;stopTimer();["ctl","nx","panel"].forEach(id=>$(id).classList.add("hide"));
-  const laps=Math.floor(total/TRACK);
-  $("eh").textContent=laps?`Has completat ${laps} ${laps>1?"pistes":"pista"} amb`:"Has fet";
-  $("big").textContent=total;
-  $("share").textContent=`Rarèndic\n${tiers.map(t=>["⬛","🔵","🔴","🟣","🟡"][t]).join("")}\n${total} punts${laps?` · ${laps} ${laps>1?"pistes":"pista"} 🏁`:""}`;
+  stopTimer();["ctl","nx","panel"].forEach(id=>$(id).classList.add("hide"));
+  World.celebrate();Sfx.celebrate();
+  const fin=World.distOf(total);
+  const km=Math.round(fin);
+  const top=World.topAt(fin);
+  $("eh").textContent="Has recorregut";
+  $("big").textContent=km.toLocaleString("ca")+" km";
+  $("lm").textContent=top?`${top.n} — ${top.l}`:"";
+  $("score").textContent=`${total} punts`;
+  $("share").textContent=`Rarèndic\n${tiers.map(t=>["⬛","🔵","🔴","🟣","🟡"][t]).join("")}\n${total} punts · 🪵 ${km} km${top?` · ${top.n}`:""}`;
   renderRows();
   $("end").classList.remove("hide");
 };
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copy").textContent="Copiat";}catch(e){$("copy").textContent="No s’ha pogut copiar";}};
-$("again").onclick=()=>{hist=[];Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;tiers=[];resetTrack();$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
-$("begin").onclick=()=>{$("start").classList.add("hide");show();};
-$("intro").textContent=`${Q.length} preguntes, 30 segons per respondre. Si falles, pots tornar-ho a provar mentre quedi temps. Com més rara és la paraula, més difícil és el forat i més avança el teu cavall.`;
+$("again").onclick=()=>{hist=[];Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;tiers=[];World.reset();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
+$("begin").onclick=()=>{Sfx.unlock();$("start").classList.add("hide");World.reset();show();};
+$("snd").onclick=()=>{const m=Sfx.toggle();$("snd").textContent=m?"🔇":"🔊";$("snd").setAttribute("aria-label",m?"Activa el so":"Silencia");};
+$("intro").textContent=`${Q.length} preguntes, 30 segons per respondre. Si falles, pots tornar-ho a provar mentre quedi temps. Com més rara és la paraula, més lluny arribes.`;
+World.onLandmark(lm=>{toast(`${lm.n} — ${esc(lm.l)}`);Sfx.landmark();});
+World.onDist(km=>{updateKm(km);});
+World.init($("world"));
+$("rpips").innerHTML=World.landmarks().map(lm=>`<i class="pip${lm.km>=RUTA_MAX?" finish":""}" style="left:${(lm.km/RUTA_MAX*100).toFixed(2)}%" title="${esc(lm.n)}"></i>`).join("");
 $("rd").textContent=`1/${Q.length}`;
-buildTrack();$("panel").classList.add("hide");
+$("panel").classList.add("hide");
+// teclat del mòbil: el joc i l'input sempre visibles
+const vv=window.visualViewport;
+if(vv){const fit=()=>{const h=Math.max(200,vv.height||window.innerHeight);$("stage").style.height=h+"px";};vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);fit();}
 </script>
 </body>
 </html>

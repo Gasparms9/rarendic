@@ -1,0 +1,105 @@
+/* sfx.js — so chiptune generat amb WebAudio (quadrada / triangular / soroll).
+   Sense fitxers d'àudio. Silenciat per defecte fins al primer gest de l'usuari
+   (norma dels navegadors); l'estat de silenci es guarda a localStorage. */
+(function () {
+  "use strict";
+
+  const Sfx = {};
+  let ctx = null, master = null;
+  let muted = false;
+  try { muted = localStorage.getItem("rarendic-muted") === "1"; } catch (e) {}
+
+  function ac() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.3;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+
+  function tone(f0, f1, dur, type, vol, delay) {
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime + (delay || 0);
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(Math.max(1, f0), t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+
+  function noise(dur, vol, delay, type, freq) {
+    if (muted) return;
+    const c = ac(); if (!c) return;
+    const t = c.currentTime + (delay || 0);
+    const len = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = type || "lowpass"; f.frequency.value = freq || 2200;
+    const g = c.createGain();
+    g.gain.setValueAtTime(vol || 0.2, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t); src.stop(t + dur + 0.03);
+  }
+
+  // pip mentre s'escriu
+  Sfx.blip = () => tone(720, 940, 0.05, "square", 0.1);
+
+  // brunzit en paraula invàlida
+  Sfx.buzz = () => { tone(150, 85, 0.22, "sawtooth", 0.2); noise(0.14, 0.1, 0, "highpass", 3000); };
+
+  // arpegis ascendent per raresa (més llarg i brillant com més rara)
+  Sfx.burst = t => {
+    if (t >= 4) {
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, null, 0.16, "square", 0.17, i * 0.09));
+      tone(1319, null, 0.5, "triangle", 0.13, 0.55);
+      for (let i = 0; i < 6; i++) noise(0.3, 0.14, 0.38 + i * 0.12, "lowpass", 1600);
+    } else if (t >= 3) {
+      [392, 494, 587, 784].forEach((f, i) => tone(f, null, 0.14, "square", 0.15, i * 0.07));
+    } else if (t >= 2) {
+      [330, 415, 494].forEach((f, i) => tone(f, null, 0.12, "square", 0.14, i * 0.06));
+    } else {
+      tone(262, null, 0.08, "square", 0.11); tone(330, null, 0.08, "square", 0.11, 0.06);
+    }
+  };
+
+  // tic suau dels últims 5 segons
+  Sfx.tick = () => tone(1250, 1250, 0.03, "square", 0.07);
+
+  // xiuxiueig en ascendir
+  Sfx.whoosh = () => { noise(0.5, 0.11, 0, "bandpass", 900); tone(170, 620, 0.5, "triangle", 0.045); };
+
+  // campaneta en creuar una fita
+  Sfx.landmark = () => { tone(880, null, 0.1, "triangle", 0.13); tone(1175, null, 0.16, "triangle", 0.13, 0.09); };
+
+  // fanfàrria final
+  Sfx.celebrate = () => {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, null, 0.2, "square", 0.15, i * 0.12));
+    for (let i = 0; i < 8; i++) noise(0.25, 0.11, 0.6 + i * 0.1, "lowpass", 1800);
+  };
+
+  // desbloqueja l'àudio en el primer gest
+  Sfx.unlock = () => { ac(); };
+
+  Sfx.toggle = () => {
+    muted = !muted;
+    try { localStorage.setItem("rarendic-muted", muted ? "1" : "0"); } catch (e) {}
+    if (!muted) ac();
+    return muted;
+  };
+  Sfx.isMuted = () => muted;
+
+  window.Sfx = Sfx;
+})();
