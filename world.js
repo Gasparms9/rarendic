@@ -300,6 +300,8 @@
     const tryImg = (name, cb) => { const im = new Image(); im.onload = () => cb(im); im.src = "art/" + name + ".png"; };
     LANDMARKS.forEach(lm => tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
     tryImg("tio", im => { TIO = im; }); tryImg("rider", im => { RIDER = im; });
+    tryImg("castell", im => { ANIM.castell = im; }); tryImg("drac-head", im => { ANIM.drac = im; });
+    [0, 1, 2].forEach(i => tryImg("gegant" + i, im => { ANIM.gegants[i] = im; }));
   }
 
   // ───────────────────────── estat ─────────────────────────
@@ -339,6 +341,9 @@
     ridge(d, T, 0.07, horizonY, horizonY * 0.5, 0.02, 11, far, 0.7, false);
     ridge(d, T, 0.16, horizonY, horizonY * 0.4, 0.034, 47, mid, 0.5, false);
     ridge(d, T, 0.34, horizonY, horizonY * 0.26, 0.05, 93, near, 0.32, true);
+    // boira: alba (0-45 km), riu de Poblet i congost (~290 km)
+    const mist = Math.max(clamp(1 - cam / 45, 0, 1) * 0.8, 0.5 * Math.exp(-Math.pow((cam - 290) / 40, 2)), 0.45 * Math.exp(-Math.pow((cam - 118) / 18, 2)));
+    if (mist > 0.02) for (let y = Math.max(0, horizonY - 26); y < horizonY; y++) { const fa = mist * Math.pow((y - (horizonY - 26)) / 26, 1.3); for (let x = 0; x < W; x++) if (bay(x, y) < fa * 0.9) { const o = (y * W + x) * 4, g = mix([d[o], d[o + 1], d[o + 2]], T[2], 0.75); d[o] = g[0]; d[o + 1] = g[1]; d[o + 2] = g[2]; } }
   }
   function ridge(d, T, par, base, ampPx, freq, seed, ramp, hazeA, trees) {
     const off = cam * K * par, hs = [], hx = W * A();
@@ -376,8 +381,11 @@
           c = pick(RP.sea, clamp(l, 0, 1), x, y);
         } else if (inRoad) { const edge = yy - roadTop < 2 || roadBot - yy < 2, rut = (yy - roadTop === 4 || yy - roadTop === 8) ? 0.12 : 0; let l = 0.52 + (H1(Math.floor(wx / 2) * 3.3 + yy * 1.7) - 0.5) * 0.28 - rut + (edge ? -0.2 : 0); if (H1(Math.floor(wx / 3) * 9.7 + yy) > 0.93) l += 0.3; c = pick(ROAD, clamp(l, 0, 1), x, y); }
         else {
-          let idx = 2; if (tv < 0.2) idx = 1; else if (tv > 0.86) idx = 3; else if (tv > 0.7 && (cxn + cyn) % 2) idx = 3;
-          if (tv > 0.97 && dd > 0.25) c = RP.red[3 - (cxn % 2)]; else if (tv < 0.02 && dd > 0.25) c = RP.gold[3]; else c = ramp[idx];
+          // retalls de camps a gran escala + solcs en perspectiva + flors escadusseres (píxels petits, no ratlles)
+          const patch = fbm(wx / (cell * 8) + yy * 0.07 + 3.1, 3), furrow = (dd > 0.12 && yy % Math.max(3, Math.round(2 + dd * 6)) === 0) ? 0.75 : 0;
+          const v = 2 + (patch - 0.5) * 3.4 + (tv - 0.5) * 0.8 - furrow;
+          c = pick(ramp, clamp(v / 4, 0, 1), x, y);
+          if (dd > 0.3 && tv > 0.985 && (Math.floor(wx) % cell === (cell >> 1)) && yy % 2 === 0) c = tv > 0.993 ? RP.red[3] : RP.gold[3];
           if (dd < 0.4) { const hz = 1 - dd / 0.4; if (bay(x, y) < hz * hz * 0.85) c = mix(c, T[2], 0.55); } else if (dd > 0.8) c = mix(c, [0, 0, 20], (dd - 0.8) * 0.5);
         }
         const o = (yy * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
@@ -405,19 +413,122 @@
     if (km > 130 && km < 260) return r < 0.4 ? "olive" : r < 0.6 ? "cypress" : r < 0.85 ? "bush" : "rock";
     return r < 0.4 ? "oak" : r < 0.55 ? "cypress" : r < 0.7 ? "pine" : r < 0.9 ? "bush" : "rock";
   }
+  // Arbres vius: balanceig pel vent (per files), tardor a l'interior i versió nevada al Pirineu
+  const VAR = new Map();
+  function recolor(src, fn) { const [c, x] = mk(src.width, src.height); x.drawImage(src, 0, 0); const id = x.getImageData(0, 0, c.width, c.height); fn(id.data, c.width, c.height); x.putImageData(id, 0, 0); return c; }
+  function variant(kind, sz, v) {
+    const key = kind + sz + v; if (VAR.has(key)) return VAR.get(key); const src = TREE[kind][sz];
+    VAR.set(key, v === "snow" ? recolor(src, (d, w, h) => { for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const o = (y * w + xx) * 4; if (!d[o + 3]) continue; const up = y === 0 || !d[((y - 1) * w + xx) * 4 + 3], up2 = y < 2 || !d[((y - 2) * w + xx) * 4 + 3];
+        if (up || (up2 && (xx + y) % 2 === 0)) { d[o] = 236; d[o + 1] = 244; d[o + 2] = 255; } else if (d[o + 1] > d[o]) { d[o] = d[o] * 0.8 | 0; d[o + 1] = d[o + 1] * 0.9 | 0; d[o + 2] = Math.min(255, d[o + 2] + 20); } } })
+      : recolor(src, (d) => { for (let o = 0; o < d.length; o += 4) { if (!d[o + 3]) continue; if (d[o + 1] > d[o] * 1.05 && d[o + 1] > d[o + 2]) { const l = (d[o] + d[o + 1] + d[o + 2]) / 3; d[o] = Math.min(255, l * 1.5 + 40); d[o + 1] = l * 0.95 + 18; d[o + 2] = l * 0.25; } } }));
+    return VAR.get(key);
+  }
+  function drawTree(kind, sz, x, y, k, km) {
+    let c = TREE[kind][sz]; if (!c) return;
+    const snowF = clamp((km - 300) / 90, 0, 1), autF = clamp((km - 180) / 40, 0, 1) * (1 - clamp((km - 300) / 40, 0, 1)), r = H1(k * 9.1);
+    if (r < snowF) c = variant(kind, sz, "snow"); else if (r < autF * 0.6 && kind !== "pine" && kind !== "cypress" && kind !== "palm") c = variant(kind, sz, "autumn");
+    const px = x - (c.width >> 1), py = y - c.height;
+    if (RM) { ctx.drawImage(c, px, py); return; }
+    const amp = (kind === "pine" ? 0.8 : 1.8) * (0.55 + 0.45 * Math.sin(nowMs / 2300 + k)), ph = nowMs / 420 + k * 1.7;
+    for (let ry = 0; ry < c.height; ry += 2) ctx.drawImage(c, 0, ry, c.width, 2, px + Math.round(amp * Math.pow(1 - ry / c.height, 1.4) * Math.sin(ph + ry * 0.05)), py + ry, c.width, 2);
+  }
+  // Neu que cau a partir del Pirineu (més intensa com més s'hi apropa el final)
+  function drawSnow() {
+    const inten = clamp((cam - 285) / 100, 0, 1); if (inten <= 0 || RM) return; const t = nowMs / 1000, n = Math.round(110 * inten);
+    for (let k = 0; k < n; k++) { const fall = 14 + (k % 4) * 9, x = ((H1(k * 3.1) * (W + 40) - cam * K * (0.25 + (k % 3) * 0.2) + Math.sin(t * 0.9 + k) * 7) % (W + 40) + (W + 40)) % (W + 40) - 20, y = (H1(k * 7.7) * H + t * fall) % H; ctx.fillStyle = k % 5 === 0 ? "#ffffff" : "rgba(235,243,255,.85)"; ctx.fillRect(Math.round(x), Math.round(y), k % 6 === 0 ? 2 : 1, k % 6 === 0 ? 2 : 1); }
+  }
   function lane(dd, sz, spacing, seed, skip) {
     const sp = 0.18 + 1.65 * dd, y = Math.round(horizonY + (H - horizonY) * dd), off = cam * K * sp, hx = W * A(), k0 = Math.floor((off - 40) / spacing), k1 = Math.floor((off + W + 40) / spacing);
-    for (let k = k0; k <= k1; k++) { if (H1(k * 3.3 + seed) < skip) continue; const wx = k * spacing + H1(k * 1.7 + seed) * spacing * 0.6, x = Math.round(wx - off), km = clamp(cam + (x - hx) / K, 0, 480), c = TREE[regKind(km, k * 7 + seed)][sz]; ctx.drawImage(c, x - (c.width >> 1), y - c.height); }
+    for (let k = k0; k <= k1; k++) { if (H1(k * 3.3 + seed) < skip) continue; const wx = k * spacing + H1(k * 1.7 + seed) * spacing * 0.6, x = Math.round(wx - off), km = clamp(cam + (x - hx) / K, 0, 480); drawTree(regKind(km, k * 7 + seed), sz, x, y, k, km); }
   }
   function drawFlyers() {
     const t = nowMs / 1000;
     if (cam < 190) for (let g = 0; g < 7; g++) { const gx = ((g * 83 - cam * K * 0.1 - t * (10 + g * 2)) % (W + 40) + (W + 40)) % (W + 40) - 20, gy = horizonY * (0.16 + 0.12 * ((g * 37) % 5) / 4) + Math.sin(t * 2 + g) * 2, fl = Math.floor(t * 5 + g) % 2; ctx.fillStyle = "#fff"; ctx.fillRect(gx - 3, gy + fl, 3, 1); ctx.fillRect(gx, gy, 1, 1); ctx.fillRect(gx + 1, gy + fl, 3, 1); }
-    if (cam > 300 && cam < 480) { const dx = (W + 80) - ((t * 22 + cam * 0.5) % (W + 90)), dy = horizonY * 0.38 + Math.sin(t * 1.6) * 6, fl = Math.floor(t * 6) % 2;
+    if (cam > 300 && cam < 480 && !ANIM.drac) { const dx = (W + 80) - ((t * 22 + cam * 0.5) % (W + 90)), dy = horizonY * 0.38 + Math.sin(t * 1.6) * 6, fl = Math.floor(t * 6) % 2;
       for (let i = 0; i < 18; i++) { const bx = dx + i * 1.6, by = dy + Math.sin(i * 0.5 + t * 4) * 2; ctx.fillStyle = css(RP.red[i % 3 === 0 ? 3 : 2]); ctx.fillRect(bx, by, 3, 3); ctx.fillStyle = "#2a1020"; ctx.fillRect(bx, by + 3, 3, 1); }
       ctx.fillStyle = css(RP.red[2]); ctx.fillRect(dx - 6, dy - 2, 7, 6); ctx.fillStyle = "#ffe060"; ctx.fillRect(dx - 4, dy - 1, 2, 2); ctx.fillStyle = css(RP.red[1]); ctx.fillRect(dx + 8, dy - 5 - fl * 3, 8, 2); ctx.fillRect(dx + 10, dy - 7 - fl * 3, 4, 2);
       if (Math.floor(t * 8) % 3 === 0) for (let k = 0; k < 6; k++) { ctx.fillStyle = css(RP.gold[2 + (k % 3)]); ctx.fillRect(dx - 12 - k * 3, dy + (k % 2) * 2, 2, 2); } }
   }
+  // ───────── animacions catalanes (sprites a art/, vegeu tools/anim-refs) ─────────
+  const ANIM = { castell: null, drac: null, gegants: [] };
+  const sxKm = km => Math.round(W * A() + (km - cam) * K);          // x de pantalla d'un punt de la ruta, a la velocitat del terra
+  function poly(pts, col) {                                          // farciment per escombrat, sense antialiàsing
+    let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    ctx.fillStyle = col;
+    for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) { const sy = y + 0.5, xs = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= sy && b[1] > sy) || (b[1] <= sy && a[1] > sy)) xs.push(a[0] + (sy - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((p, q) => p - q); for (let i = 0; i + 1 < xs.length; i += 2) ctx.fillRect(Math.round(xs[i]), y, Math.round(xs[i + 1]) - Math.round(xs[i]) + 1, 1); }
+  }
+  function ln(x0, y0, x1, y1, col) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); ctx.fillStyle = col; for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); }
+  function disc2(cx, cy, r, col) { ctx.fillStyle = col; for (let yy = -Math.ceil(r); yy <= Math.ceil(r); yy++) { const hw = Math.sqrt(Math.max(0, r * r - yy * yy)); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), Math.round(2 * hw) + 1, 1); } }
+  // El castell es va muntant pis a pis quan hi passes (km 16) i acaba amb confeti
+  function drawCastell() {
+    const im = ANIM.castell; if (!im) return;
+    const x = sxKm(16) - (im.width >> 1); if (x > W + 4 || x + im.width < -4) return;
+    const prog = clamp((cam - 3) / 9, 0, 1), rows = Math.round(im.height * sm(prog)), fy = heroY - 3;
+    if (rows > 0) ctx.drawImage(im, 0, im.height - rows, im.width, rows, x, fy - rows, im.width, rows);
+    if (prog >= 1 && !RM) { const t = nowMs / 1000, cols = ["#2cc4a0", "#ffffff", "#d93a3a", "#ffe27a"]; for (let k = 0; k < 30; k++) { const p = (t * 0.5 + k / 30) % 1; ctx.fillStyle = cols[k % 4]; ctx.fillRect(Math.round(x - 6 + H1(k * 3.7) * (im.width + 12) + Math.sin(p * 9 + k) * 3), Math.round(fy - im.height + p * im.height * 1.05), 2, 1); } }
+  }
+  // Tres gegants ballant (balanceig per files) a prop de Poblet i de la Seu Vella
+  function drawGegants() {
+    const G = ANIM.gegants; for (let i = 0; i < 3; i++) if (!G[i]) return;
+    const t = nowMs / 1000; let total = 0; for (let i = 0; i < 3; i++) total += G[i].width;
+    for (const km of [104, 196]) {
+      const x0 = sxKm(km) - (total >> 1); if (x0 > W + 8 || x0 + total < -8) continue;
+      const fy = heroY - 2; let xx = x0;
+      for (let i = 0; i < 3; i++) { const g = G[i], ph = RM ? 0 : t * 2.4 + i * 0.3, bob = RM ? 0 : Math.max(0, Math.sin(t * 4.8 + i * 1.7)) * 2.2;
+        for (let y = 0; y < g.height; y++) { const dx = Math.round(5 * Math.pow(1 - y / g.height, 1.25) * Math.sin(ph)); ctx.drawImage(g, 0, y, g.width, 1, xx + dx, Math.round(fy - g.height + y - bob), g.width, 1); }
+        xx += g.width; }
+    }
+  }
+  // Drac de correfoc: cap real passat a píxels + cos imaginat (escates, espines, ales, cua) i guspires de bengala
+  function drawDrac() {
+    const hd = ANIM.drac; if (!hd || cam < 330 || cam >= 480) return;
+    const t = nowMs / 1000, ph = RM ? 0 : t * 2.2, sh = hd.height, neckTop = 57 / 98 * sh, neckBot = 88 / 98 * sh, neckR = (neckBot - neckTop) / 2, neckY = (neckBot + neckTop) / 2;
+    const hx = Math.round(-20 + ((t * 18 + cam * 0.6) % (W + 300))), hy = Math.round(horizonY * 0.16 + Math.sin(t * 1.1) * 4), nx = hx, ny = hy + neckY;
+    const DG = ["#0f1a0b", "#1b2d12", "#2a451a", "#3c6126", "#5a8238"], WG = ["#0d1218", "#1a232c", "#2b3a47", "#47596a"], flap = Math.sin(ph) * 14;
+    for (const s of [-1, 1]) { const rx = nx - 26 - (s < 0 ? 8 : 0), ry = ny - neckR - 1, fa = flap * (s > 0 ? 1 : 0.8), sc = s > 0 ? 1 : 0.8;
+      const tips = [[-30, -48], [-62, -38], [-86, -12]].map(p => [rx + p[0] * sc, ry + p[1] * sc - fa * (0.6 + Math.abs(p[0]) / 90)]);
+      const pts = [[rx, ry]]; for (let k = 0; k < 3; k++) { pts.push(tips[k]); if (k < 2) pts.push([(tips[k][0] + tips[k + 1][0]) / 2 + 3, (tips[k][1] + tips[k + 1][1]) / 2 + 12]); } pts.push([rx - 40, ry + 8]);
+      poly(pts, s > 0 ? WG[1] : WG[0]); for (const tp of tips) ln(rx, ry, tp[0], tp[1], WG[3]); for (let k = 0; k < pts.length - 1; k++) ln(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], WG[2]); }
+    const segs = 44, P2 = [];
+    for (let i = 0; i < segs; i++) { const u = i / segs; P2.push([nx + 14 - i * 2.9, ny + Math.sin(ph - i * 0.32) * (3 + u * 10) + u * u * 10, Math.max(2.2, neckR * (1 - u * 0.86) + (i < 6 ? 2 : 0))]); }
+    for (let i = segs - 1; i >= 0; i--) { const [x, y, r] = P2[i]; disc2(x, y, r, DG[1]); disc2(x - 1, y - 1.5, r * 0.78, DG[2]); if (i > 9) disc2(x - 2, y - r * 0.4, r * 0.3, DG[3]);
+      for (let k = 0; k < 7; k++) { const a = k * 0.9 + (i % 2) * 0.45 + 3.6, rr = r * (0.35 + 0.3 * ((i + k) % 2)); ctx.fillStyle = DG[4]; ctx.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1); } }
+    for (let i = 1; i < segs - 4; i += 2) { const [x, y, r] = P2[i], hh = 3 + r * 0.3; poly([[x - 2, y - r + 1], [x + 1, y - r - hh], [x + 3, y - r + 1]], css(RP.red[2])); poly([[x - 2, y - r + 1], [x + 1, y - r - hh], [x, y - r + 1]], css(RP.red[3])); }
+    ctx.drawImage(hd, hx, hy);
+    const mx = hx + hd.width - 8, my = hy + Math.round(32 / 98 * sh);
+    if (!RM) for (let k = 0; k < 70; k++) { const p = (t * 1.1 + k / 70) % 1, ang = -0.35 - H1(k * 3.1) * 0.9, v = 40 + H1(k * 7.7) * 90; ctx.fillStyle = p < 0.25 ? "#ffffff" : p < 0.55 ? "#ffe27a" : "#ff9a3a"; ctx.fillRect(Math.round(mx + Math.cos(ang) * v * p), Math.round(my + Math.sin(ang) * v * p + 60 * p * p), 1, 1); }
+  }
+  // ── Caga tió + enxaneta: cames amb genoll, cos que bota i es cabeja, esforç en «cagar», parpelleig
+  let tioPush = 0;                                                    // segons que queden de l'esforç
   function drawHero(dt) {
+    const hx = Math.round(W * A()), moving = sprinting, t = nowMs / 1000;
+    legT += dt * (moving ? 26 : 3.4); flagT += dt * (moving ? 14 : 4); idleT += dt; tioPush = Math.max(0, tioPush - dt);
+    const push = tioPush > 0 ? tioPush / 0.8 : 0;
+    const bob = moving ? Math.round(Math.abs(Math.sin(legT * 0.5)) * 4) : Math.round(Math.sin(idleT * 3) * 0.6 + 0.6);
+    const pitch = (moving ? Math.sin(legT * 0.5 + 1.2) * 2.6 : Math.sin(idleT * 1.7) * 0.9), pp = push ? 3.6 * Math.min(1, push * 3) : 0, tilt = pp - pitch;
+    const jit = push ? Math.round(Math.sin(t * 60) * 1.4 * push) : 0, baseY = heroY - bob - 7, bx = hx + jit;   // -7: el tronc s'eleva perquè es vegin les cames
+    ctx.fillStyle = "rgba(10,8,30,.35)"; ctx.fillRect(bx - 17, heroY + 1, 36, 2); ctx.fillRect(bx - 14, heroY + 3, 30, 1);
+    const colDy = cx => Math.round(tilt * (cx - 20) / 20);
+    const leg = (px, ph) => {
+      const hipx = bx + px, hipy = baseY - 3 + colDy(px + 21), s = Math.sin(legT + ph), c = Math.cos(legT + ph), swing = moving ? 6.5 : 1.3, lift = moving ? Math.max(0, c) * 5.5 : 0;
+      const fx = hipx + Math.round(s * swing), fy = heroY - Math.round(lift), kx = Math.round((hipx + fx) / 2 + (moving ? 2 + lift * 0.35 : 0)), ky = Math.round((hipy + fy) / 2 - (moving ? 1 : 0));
+      for (let d = 0; d < 2; d++) { ln(hipx + d, hipy, kx + d, ky, "#2a1822"); ln(kx + d, ky, fx + d, fy - 1, "#3a2230"); }
+      ctx.fillStyle = "#58122a"; ctx.fillRect(fx - 1, fy - 1, 4, 2); ctx.fillStyle = "#98222e"; ctx.fillRect(fx - 1, fy - 1, 4, 1);
+    };
+    leg(-12, 0); leg(-6, Math.PI); leg(7, Math.PI * 0.5); leg(13, Math.PI * 1.5);
+    for (let cx = 0; cx < TIO.width; cx++) ctx.drawImage(TIO, cx, 0, 1, TIO.height, bx - 21 + cx, baseY - 18 + colDy(cx), 1, TIO.height);
+    const fyOff = colDy(33);                                         // cara i barretina segueixen la inclinació del cos
+    if (!RM && Math.floor(t * 10) % 31 === 0) { ctx.fillStyle = css(RP.skin[2]); ctx.fillRect(bx - 21 + 33, baseY - 18 + 11 + fyOff, 2, 2); ctx.fillRect(bx - 21 + 36, baseY - 18 + 11 + fyOff, 2, 2); }
+    if (push) { ctx.fillStyle = "#ff4a4a"; ctx.fillRect(bx - 21 + 32, baseY - 18 + 14 + fyOff, 2, 2); ctx.fillRect(bx - 21 + 37, baseY - 18 + 14 + fyOff, 2, 2); }
+    const sway = Math.sin(flagT * 0.8 - 1) * (moving ? 4 : 2) + (push ? Math.sin(t * 50) * 2 : 0);
+    ctx.fillStyle = css(RP.red[1]); ctx.fillRect(Math.round(bx + 10 + sway * 0.3), baseY - 22 + fyOff, 3, 2); ctx.fillRect(Math.round(bx + 12 + sway * 0.6), baseY - 20 + fyOff, 3, 2); ctx.fillStyle = css(RP.red[3]); ctx.fillRect(Math.round(bx + 14 + sway), baseY - 19 + fyOff, 2, 2);
+    const rbob = moving ? Math.round(Math.sin(legT * 0.5 - 0.7) * 1.4) : 0, rx = bx - 5, ry = baseY - 36 + rbob + colDy(14);
+    ctx.drawImage(RIDER, rx, ry);
+    const px = rx + 12, py = ry - 16; ctx.fillStyle = css(RP.wood[2]); ctx.fillRect(px, py, 1, 22); ctx.fillStyle = css(RP.gold[3]); ctx.fillRect(px - 1, py - 1, 3, 2); ctx.fillStyle = css(RP.skin[2]); ctx.fillRect(rx + 12, ry + 7, 1, 3);
+    for (let i = 0; i < 26; i++) { const wv = Math.round(Math.sin(flagT + i * 0.45) * (1 + i * 0.07)); for (let j = 0; j < 14; j++) { ctx.fillStyle = Math.floor(j / 1.56) % 2 === 0 ? css(RP.gold[i < 3 ? 4 : 3]) : css(RP.red[j > 9 ? 1 : 2]); ctx.fillRect(px - i - 1, py + 2 + j + wv, 1, 1); } }
+    if (moving) for (let k = 0; k < 4; k++) { ctx.fillStyle = "rgba(240,220,180," + (0.6 - k * 0.14) + ")"; ctx.fillRect(Math.round(hx - 22 - k * 6 - Math.random() * 3), heroY - 1 - k, 4 - (k > 2 ? 1 : 0), 3 - (k > 1 ? 1 : 0)); }
+  }
+  function drawHeroOld(dt) {
     const hx = Math.round(W * A()), moving = sprinting;
     legT += dt * (moving ? 22 : 3.2); flagT += dt * (moving ? 12 : 4); idleT += dt;
     const bob = moving ? Math.round(Math.abs(Math.sin(legT * 0.5)) * 2) : Math.round(Math.sin(idleT * 3) * 0.6 + 0.4), baseY = heroY - bob;
@@ -440,7 +551,7 @@
   function firework(x, y, col) { spawn({ kind: "rocket", x, y: horizonY * 0.95, vx: 0, vy: -150, g: 60, life: Math.max(0.2, (horizonY * 0.95 - y) / 140), max: 1, col: "#ffe08a", fc: col }); }
   function explode(x, y, cols) { for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, s = 28 + Math.random() * 26; spawn({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 38, life: 0.9 + Math.random() * 0.5, max: 1.4, col: cols[i % cols.length], sz: 2 }); } }
   function burst(tier) {
-    tier = clamp(tier | 0, 1, 4); gifts(tier);
+    tier = clamp(tier | 0, 1, 4); gifts(tier); if (!RM) tioPush = 0.8;
     const hx = W * A(), hy = heroY - 16;
     if (tier === 1) for (let i = 0; i < 10; i++) spawn({ x: hx, y: hy, vx: (Math.random() - 0.5) * 40, vy: -Math.random() * 34, g: 40, life: 0.6, max: 0.6, col: GCOL[1][i % 3], sz: 2 });
     if (tier >= 2) for (let i = 0; i < 18 + tier * 6; i++) spawn({ x: hx, y: hy, vx: (Math.random() - 0.5) * 80, vy: -30 - Math.random() * 70, g: 120, life: 0.8 + Math.random() * 0.4, max: 1.2, col: GCOL[tier][i % GCOL[tier].length], sz: 1 + (i % 2) });
@@ -500,9 +611,9 @@
     updateParts(dt);
     const T = tod(cam);
     renderTop(T); ctx.putImageData(topImg, 0, 0); renderGround(T); ctx.putImageData(grdImg, 0, horizonY);
-    drawClouds(); drawLandmarks(); lane(0.2, 0, 46, 11, 0.35); lane(0.36, 1, 58, 23, 0.4); drawFlyers();
+    drawClouds(); drawLandmarks(); lane(0.2, 0, 46, 11, 0.35); lane(0.36, 1, 58, 23, 0.4); drawCastell(); drawGegants(); drawFlyers(); drawDrac();
     ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(T[3]); ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
-    drawStarsMoon(); drawHero(dt); lane(0.93, 2, 90, 37, 0.6); drawParts(); drawSpeed();
+    drawStarsMoon(); drawHero(dt); lane(0.93, 2, 90, 37, 0.6); drawParts(); drawSpeed(); drawSnow();
     if (flash.a > 0.01) { ctx.globalAlpha = flash.a; ctx.fillStyle = flash.c; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; flash.a *= Math.pow(0.002, dt); }
     if (shakeA > 0 && !RM) { const t = (nowMs - shakeT0) / shakeD; if (t >= 1) { shakeA = 0; cv.style.transform = ""; } else { const m = shakeA * (1 - t) * S; cv.style.transform = "translate(" + Math.round((Math.random() - 0.5) * 2 * m) + "px," + Math.round((Math.random() - 0.5) * 2 * m) + "px)"; } }
   }
