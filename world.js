@@ -553,6 +553,7 @@
   }
   // ─ primer pla (parallax 1,4): mates i herba alta en silueta de 2 tons + vora clara d'1 px; rarament (1 cop cada ~3 pantalles) un tronc amb escorça i capçada tallada ─
   function fgBush(x, y, r, dk, rim) { disc2(x, y, r, dk[0]); disc2(x - 1, y - 1, r - 2, dk[1]); ctx.fillStyle = rim; for (let a = 2.4; a < 4.2; a += 0.35) ctx.fillRect(Math.round(x + Math.cos(a) * (r - 0.5)), Math.round(y + Math.sin(a) * (r - 0.5)), 1, 1); ctx.fillRect(x - 2, y - r + 1, 3, 1); }
+  const FG_TRUNK = false;
   function drawFg(P, g) {
     const off = offOf(PAR.fg), dk = P.c.dark, rim = P.c.hedge[2], y0 = fgTop;
     ctx.fillStyle = dk[1]; ctx.fillRect(0, y0 + 3, W, H - y0 - 3); ctx.fillStyle = rim; ctx.fillRect(0, y0 + 3, W, 1); ctx.fillStyle = dk[2]; ctx.fillRect(0, y0 + 4, W, 1);
