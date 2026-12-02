@@ -42,3 +42,7 @@ Totes fan servir [codixel](https://github.com/mankidev/codixel) (MIT); indica'n 
 
 ## Aspecte i moviment «GBA»
 Animació a cels (tió, enxaneta, senyera, gegants, drac) precuinades una vegada i mostrades a un rellotge de 12 fps; efectes fets de petits sprites (pols, ona expansiva, impacte, espurnes, regals que giren), flaix i shake per fotogrames, hit-stop de tota l'escena, càmera d'esprint amb creuer constant, cel en bandes planes i sprites sense dither. `tools/gba-clean.js` requantitza les fites i les animacions (14-16 colors, sense dither).
+
+## Escena per capes (ronda 3)
+Resolució interna de 160 px d'alçada (com la GBA). Capes, de darrere cap endavant, amb paleta i desplaçament enter propis: cel en bandes, núvols (5 cels), cims, turons B i A (bosquets, vinyes, terrasses, masies) amb les fites sobre un mont de terra, prat, capa propera (bardisses, marges de pedra seca, oliveres, tanques, pobles), plaça amb garlandes, gent i gegants/castell, camí empedrat amb fites kilomètriques i rètols, heroi, i un primer pla (parallax 1,4) en silueta fosca. El temps del dia són 5 paletes (alba, dia, hora daurada, capvespre, nit) que canvien a salts. Mont-rebei és una gorja amb un pont penjat sobre el riu.
+Art: `tools/make-art.js` (roques), `tools/make-buildings.js` (Sagrada, Poblet, Seu Vella) i `tools/gba-remap.js` (una sola paleta, vora fosca, perspectiva atmosfèrica, mida màxima 0,45 H; gegants i castell a mida humana). Ordre: make-art (ONLY=...), make-buildings, gba-remap.
