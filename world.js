@@ -566,7 +566,7 @@
       else if (v < 0.84) { disc2(x + 3, y - 2, 3, dk[0]); ctx.fillStyle = rim; ctx.fillRect(x + 1, y - 4, 3, 1); }
     }
     const ts = Math.round(W * 3.1), t0 = Math.floor((off - 90) / ts), t1 = Math.floor((off + W + 90) / ts);
-    for (let k = t0; k <= t1; k++) {                                                              // objecte gran: tronc amb capçada tallada per la part de dalt
+    if (FG_TRUNK) for (let k = t0; k <= t1; k++) {                                                // objecte gran: tronc (desactivat: tapava el tió)
       if (H1(k * 7.7 + 3) < 0.45) continue; const x = k * ts + 60 + Math.floor(H1(k * 2.3) * (ts - 140)) - off, w = 18; if (x < -50 || x > W + 50 || (g && x > g[0] - 30 && x < g[1] + 30)) continue;
       const ctop = 14;
       for (const [cxx, cyy, r] of [[x + 7, ctop - 4, 22], [x - 14, ctop + 2, 15], [x + 28, ctop, 17], [x + 7, ctop + 14, 14]]) { disc2(cxx, cyy, r, dk[0]); disc2(cxx - 2, cyy - 2, r - 4, dk[1]); }
