@@ -559,7 +559,7 @@
         ch[0].x = ax; ch[0].y = ay + 2 + c * 13; ch[0].px = ch[0].x; ch[0].py = ch[0].y;
         for (let i = 1; i < 9; i++) {
           const p = ch[i], vx = (p.x - p.px) * 0.955, vy = (p.y - p.py) * 0.955; p.px = p.x; p.py = p.y;
-          p.x += vx + (-wind - hero.ax * 0.5) * h * h; p.y += vy + (150 + Math.sin(t * 8 + i * 0.85 - c * 0.6) * rip * (i / 8)) * h * h;
+          p.x += vx + (-wind - hero.ax * 0.5) * h * h + (ax - i * 3 * (0.9 - 0.2 * energy) - p.x) * 0.07; p.y += ((ay + 2 + c * 13 + i * (0.5 - 0.4 * energy)) - p.y) * 0.07;   // rigidesa: la tela tendeix a l'horitzontal p.y += vy + (150 + Math.sin(t * 8 + i * 0.85 - c * 0.6) * rip * (i / 8)) * h * h;
         }
       }
       for (let it = 0; it < 4; it++) {
