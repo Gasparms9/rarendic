@@ -54,16 +54,24 @@ function siurana() {
       after: (b) => { const gy = H - top; for (let k = 0; k < 8; k++) house(b, 4 + k * 9 + (k % 2) * 2, gy - 7 - (k % 3), 7 + (k % 3), 7 + (k % 3), wall, roof, wall[0]); b.rect(72, gy - 22, 78, gy, wall[2]); b.rect(72, gy - 22, 74, gy, wall[3]); for (let j = 0; j < 4; j++) b.pset(75, gy - 20 + j * 4, wall[0]);
         for (let i = 0; i < 60; i++) { const ty = H - 18 - Math.round(P.fbm(100 + i * 0.1, 0, 2, 6) * 5); if (i % 4 === 0) { b.rect(86 + i, ty - 5, 86 + i + 4, ty, rgb("#46685a")); b.rect(86 + i, ty - 5, 86 + i + 1, ty, rgb("#6a8c70")); } } } }));
 }
-// ── Mont-rebei (ronda 3): dos penya-segats alts i verticals, VISTOS DE COSTAT, amb un buit al mig on continua la vista llunyana.
-//    Només van a la capa mitjana; el pont penjat i el riu turquesa són al terra (world.js). Estrats amb rockHeight + surface.
+// ── Mont-rebei (ronda 4): dues parets de calcària altes i irregulars, VISTES DE COSTAT, amb replans esglaonats, estrats horitzontals i esquerdes
+//    (rockHeight + surface, com Montserrat), ocre/gris, estretint-se cap al buit del mig i amb vegetació penjant. Mida final (sense reduir).
 function montrebei() {
-  const W = 214, H = 100, GAP = 70, cw = (W - GAP) / 2, cols = ramp(6, 28, 0.2, 0.12, 0.74), moss = ramp(4, 100, 0.34, 0.12, 0.4, 30);
-  const cliff = (side, seed) => massif(cw, H, (x) => { const u = side < 0 ? x : cw - 1 - x, face = cw - 6; if (u >= face) return 0; return [H - 14 - u * 0.12 + (P.fbm(x * 0.12, seed, 3, seed) - 0.5) * 10, side * (u / face) * 0.5]; },
-    { cols, moss, mossUp: 0.3, mossCut: 0.55, rock: { sx: 10, sy: 34, seed, crack: 0.14, tilt: 1.1, warp: 6, sub: 0.55 }, relief: 3.4, side: 0.2, gain: side < 0 ? 1.08 : 0.9 });
+  const W = 168, H = 74, GAP = 64, cw = (W - GAP) / 2, cols = ramp(6, 36, 0.24, 0.13, 0.8, 30), moss = ramp(4, 100, 0.4, 0.12, 0.42, 30), gr = ramp(4, 108, 0.42, 0.12, 0.46, 30);
+  const cliff = (side, seed) => massif(cw, H, (x) => {
+    const u = side < 0 ? x : cw - 1 - x, face = cw - 4 + Math.round((P.fbm(x * 0.35, seed, 2, seed) - 0.5) * 6); if (u >= face) return 0;
+    let h = H - 2 - u * 0.42 + (P.fbm(x * 0.18, seed + 5, 3, seed) - 0.5) * 12;                  // s'aprima cap a dins
+    h = Math.floor(h / 7) * 7 + Math.round((P.fbm(x * 0.5, seed + 9, 2, seed) - 0.5) * 4);       // replans
+    if (u > face - 7 && P.fbm(x * 0.4, seed + 2, 2, seed) > 0.58) h -= 9;                       // entrants / ressalts a la vora
+    return [Math.max(20, Math.min(H - 1, h)), side * (u / face) * 0.6];
+  }, { cols, moss, mossUp: 0.2, mossCut: 0.62, rock: { sx: 34, sy: 9, seed, crack: 0.17, tilt: 1.35, warp: 5, sub: 0.6 }, relief: 3.9, side: 0.22, gain: side < 0 ? 1.1 : 0.88 });
   const L = cliff(-1, 5), R = cliff(1, 14), b = new P.Buf(W, H);
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const c = L.get(x, y); if (c) b.px[y * W + x] = c; const d = R.get(x, y); if (d) b.px[y * W + (W - cw) + x] = d; }
-  const g = ramp(4, 105, 0.36, 0.1, 0.42, 30);
-  for (let k = 0; k < 40; k++) { const side = k % 2 ? 1 : -1, x = side < 0 ? Math.round(8 + h1(k * 3.1) * (cw - 14)) : Math.round(W - cw + 4 + h1(k * 3.1) * (cw - 12)); let y = 0; while (y < H && !(b.get(x, y) >>> 24)) y++; for (let j = 0; j < 3 + Math.floor(h1(k * 7.7) * 7); j++) b.pset(x + (j % 3 === 2 ? 1 : 0), y + 1 + j, g[1 + ((j + k) % 3)]); }
+  for (let x = 0; x < W; x++) {                                                                    // vegetació: mates a les cornises i brots penjants
+    let y = 0; while (y < H && !(b.get(x, y) >>> 24)) y++; if (y >= H) continue; const r = h1(x * 3.7 + 1);
+    if (r > 0.62) for (let j = 0; j < 2 + Math.floor(h1(x * 9.1) * 3); j++) b.pset(x, y - 1 - j, gr[1 + ((x + j) % 3)]);
+    if (r < 0.3) for (let j = 0; j < 3 + Math.floor(h1(x * 5.3) * 8); j++) b.pset(x, y + 2 + j, gr[(j + x) % 3]);
+  }
   save("lm260", b);
 }
 // ── Aigüestortes: cims nevats, estany i avets

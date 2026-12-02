@@ -321,7 +321,7 @@
     const r = cv.getBoundingClientRect(), cw = Math.max(200, r.width || 390), ch = Math.max(160, r.height || 487);
     cssW = cw; cssH = ch;
     // resolució interna per alçada: ~216 px sempre; en pantalles amples es veu més món
-    S = Math.max(2, Math.round(ch / 160)); W = Math.ceil(cw / S); H = Math.ceil(ch / S);
+    S = Math.max(2, Math.min(Math.round(ch / 160), Math.floor(cw / 200))); W = Math.ceil(cw / S); H = Math.ceil(ch / S);
     cv.width = W; cv.height = H; cx = cv.getContext("2d"); cx.imageSmoothingEnabled = false;
     [bufC, ctx] = mk(W, H);                                   // el món es dibuixa en un buffer; el shake retalla (sense vores buides)
     layout();
@@ -336,8 +336,8 @@
   const PAR = { far: 0.1, hillB: 0.3, hillA: 0.5, near: 0.75, road: 1, fg: 1.4 };
   let farBase = 0, hillBaseB = 0, hillBaseA = 0, nearY1 = 0, nearY2 = 0, roadTop = 0, roadBot = 0, fgTop = 0;
   function layout() {
-    horizonY = Math.round(H * 0.42); heroY = Math.round(H * 0.8); farBase = horizonY + 6; hillBaseB = horizonY + 14; hillBaseA = horizonY + 26;
-    nearY1 = hillBaseA + 12; nearY2 = nearY1 + 14; roadTop = heroY - 5; roadBot = heroY + 9; fgTop = Math.round(H * 0.9);
+    heroY = Math.round(H * 0.8); roadTop = heroY - 5; roadBot = heroY + 9; nearY2 = roadTop - 12; nearY1 = nearY2 - 14; hillBaseA = nearY1 - 12; hillBaseB = hillBaseA - 12;
+    horizonY = hillBaseB - 10; farBase = horizonY + 6; fgTop = Math.round(H * 0.9);
   }
   // ─ paletes de temps del dia ─
   const STOPS = [0, 55, 230, 310, 400];
@@ -470,7 +470,7 @@
         for (let j = 0; j < 7; j++) { const ins = Math.max(0, 8 - Math.round(j * 1.4)); ctx.fillStyle = j === 0 ? cols[3] : j < 3 ? cols[2] : j < 5 ? cols[1] : cols[0]; ctx.fillRect(mx + ins, base - 3 + j, mw - 2 * ins, 1); }
         clump(mx + 6, base - 2, 3, P); clump(mx + mw - 7, base - 2, 3, P);
       }
-      ctx.drawImage(lmTinted(c, P), x, base + 1 - c.height + (lm.km === 260 ? 22 : 0));
+      ctx.drawImage(lmTinted(c, P), x, base + 1 - c.height + (lm.km === 260 ? 14 : 0));
     }
     drawStartArch();
   }
@@ -551,23 +551,28 @@
     for (let i = -14; i <= 16; i++) { ctx.fillStyle = wd[0]; ctx.fillRect(ax + i, top + 1, 1, 1); ctx.fillRect(ax + i, top + 14, 1, 1); }
     for (let k = 0; k < 8; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? "#20182c" : "#fff4e0"; ctx.fillRect(ax - 14 + k * 4, top + 16 + j * 3, 4, 3); }
   }
-  // ─ primer pla (parallax 1,4): silueta fosca d'herba, flors, mates, roques i, de tant en tant, un tronc que passa DAVANT de l'heroi ─
+  // ─ primer pla (parallax 1,4): mates i herba alta en silueta de 2 tons + vora clara d'1 px; rarament (1 cop cada ~3 pantalles) un tronc amb escorça i capçada tallada ─
+  function fgBush(x, y, r, dk, rim) { disc2(x, y, r, dk[0]); disc2(x - 1, y - 1, r - 2, dk[1]); ctx.fillStyle = rim; for (let a = 2.4; a < 4.2; a += 0.35) ctx.fillRect(Math.round(x + Math.cos(a) * (r - 0.5)), Math.round(y + Math.sin(a) * (r - 0.5)), 1, 1); ctx.fillRect(x - 2, y - r + 1, 3, 1); }
   function drawFg(P, g) {
-    const off = offOf(PAR.fg), dk = P.c.dark, y0 = fgTop;
-    ctx.fillStyle = dk[1]; ctx.fillRect(0, y0 + 3, W, H - y0 - 3); ctx.fillStyle = dk[2]; ctx.fillRect(0, y0 + 3, W, 1);
-    const sl = 9, k0 = Math.floor((off - 30) / sl), k1 = Math.floor((off + W + 30) / sl);
+    const off = offOf(PAR.fg), dk = P.c.dark, rim = P.c.hedge[2], y0 = fgTop;
+    ctx.fillStyle = dk[1]; ctx.fillRect(0, y0 + 3, W, H - y0 - 3); ctx.fillStyle = rim; ctx.fillRect(0, y0 + 3, W, 1); ctx.fillStyle = dk[2]; ctx.fillRect(0, y0 + 4, W, 1);
+    const sl = 11, k0 = Math.floor((off - 30) / sl), k1 = Math.floor((off + W + 30) / sl);
     for (let k = k0; k <= k1; k++) {
-      const x = k * sl - off + Math.floor(H1(k * 3.1) * 6), v = H1(k * 5.9 + 0.7), y = y0 + 3 + Math.floor(H1(k * 8.3) * (H - y0 - 4)); if (g && x > g[0] - 6 && x < g[1] + 6) continue;
-      if (v < 0.5) { const tl = v < 0.18 ? 6 : 0; ctx.fillStyle = dk[0]; ctx.fillRect(x, y - 5 - tl, 1, 5 + tl); ctx.fillRect(x + 2, y - 7 - tl, 1, 7 + tl); ctx.fillRect(x + 4, y - 4 - tl, 1, 4 + tl); ctx.fillRect(x + 1, y - 3, 3, 3); ctx.fillRect(x + 3, y - 6 - tl, 1, 6); }
-      else if (v < 0.68) { ctx.fillStyle = dk[0]; ctx.fillRect(x + 1, y - 6, 1, 6); ctx.fillRect(x + 4, y - 5, 1, 5); const fc = ["#ffe27a", "#ffffff", "#ff8aa8", "#ff6a5a"][k & 3]; ctx.fillStyle = fc; ctx.fillRect(x, y - 8, 3, 2); ctx.fillRect(x + 3, y - 7, 3, 2); ctx.fillStyle = dk[2]; ctx.fillRect(x, y - 2, 6, 2); }
-      else if (v < 0.82) { ctx.fillStyle = dk[0]; disc2(x + 4, y - 3, 4, dk[0]); disc2(x + 3, y - 5, 3, dk[1]); ctx.fillStyle = dk[2]; ctx.fillRect(x + 1, y - 6, 3, 1); }
-      else if (v < 0.9) { ctx.fillStyle = dk[0]; disc2(x + 3, y - 2, 3, dk[0]); ctx.fillStyle = P.c.rock[0]; ctx.fillRect(x + 1, y - 3, 3, 2); }
+      const x = k * sl - off + Math.floor(H1(k * 3.1) * 6), v = H1(k * 5.9 + 0.7), y = y0 + 4 + Math.floor(H1(k * 8.3) * (H - y0 - 5)); if (g && x > g[0] - 6 && x < g[1] + 6) continue;
+      if (v < 0.42) { const tl = v < 0.14 ? 6 : 0; ctx.fillStyle = dk[0]; for (const [dx, hh] of [[0, 5], [2, 8], [4, 6], [6, 9], [8, 5]]) { ctx.fillRect(x + dx, y - hh - tl, 1, hh + tl); ctx.fillStyle = rim; ctx.fillRect(x + dx, y - hh - tl, 1, 1); ctx.fillStyle = dk[0]; } ctx.fillRect(x + 1, y - 3, 8, 3); }
+      else if (v < 0.64) fgBush(x + 5, y - 4, 4 + (v > 0.55 ? 2 : 0), dk, rim);
+      else if (v < 0.76) { ctx.fillStyle = dk[0]; ctx.fillRect(x + 1, y - 6, 1, 6); ctx.fillRect(x + 4, y - 5, 1, 5); ctx.fillStyle = ["#ffe27a", "#ffffff", "#ff8aa8", "#ff6a5a"][k & 3]; ctx.fillRect(x, y - 8, 3, 2); ctx.fillRect(x + 3, y - 7, 3, 2); ctx.fillStyle = dk[2]; ctx.fillRect(x, y - 2, 6, 2); }
+      else if (v < 0.84) { disc2(x + 3, y - 2, 3, dk[0]); ctx.fillStyle = rim; ctx.fillRect(x + 1, y - 4, 3, 1); }
     }
-    const ts = 520, t0 = Math.floor((off - 40) / ts), t1 = Math.floor((off + W + 40) / ts);
-    for (let k = t0; k <= t1; k++) {                                                              // tronc gruixut en primer pla
-      if (H1(k * 7.7 + 3) < 0.55) continue; const x = k * ts + 120 + Math.floor(H1(k * 2.3) * 200) - off, w = 9; if (x < -20 || x > W + 20 || (g && x > g[0] - 10 && x < g[1] + 10)) continue;
-      ctx.fillStyle = dk[0]; ctx.fillRect(x, 0, w, H); ctx.fillStyle = dk[2]; ctx.fillRect(x, 0, 1, H); ctx.fillStyle = dk[1]; for (let y = 6; y < H; y += 12) ctx.fillRect(x + 3 + ((y >> 2) & 3), y, 1, 6);
-      ctx.fillStyle = dk[0]; ctx.fillRect(x - 5, H - 14, w + 10, 14); ctx.fillStyle = dk[2]; ctx.fillRect(x - 5, H - 14, 1, 14);
+    const ts = Math.round(W * 3.1), t0 = Math.floor((off - 90) / ts), t1 = Math.floor((off + W + 90) / ts);
+    for (let k = t0; k <= t1; k++) {                                                              // objecte gran: tronc amb capçada tallada per la part de dalt
+      if (H1(k * 7.7 + 3) < 0.45) continue; const x = k * ts + 60 + Math.floor(H1(k * 2.3) * (ts - 140)) - off, w = 18; if (x < -50 || x > W + 50 || (g && x > g[0] - 30 && x < g[1] + 30)) continue;
+      const ctop = 14;
+      for (const [cxx, cyy, r] of [[x + 7, ctop - 4, 22], [x - 14, ctop + 2, 15], [x + 28, ctop, 17], [x + 7, ctop + 14, 14]]) { disc2(cxx, cyy, r, dk[0]); disc2(cxx - 2, cyy - 2, r - 4, dk[1]); }
+      for (const [cxx, cyy, r] of [[x + 7, ctop - 4, 22], [x - 14, ctop + 2, 15], [x + 28, ctop, 17]]) { ctx.fillStyle = rim; for (let a = 3.5; a < 5.3; a += 0.18) ctx.fillRect(Math.round(cxx + Math.cos(a) * (r - 1)), Math.round(cyy + Math.sin(a) * (r - 1)), 1, 1); }
+      ctx.fillStyle = dk[0]; ctx.fillRect(x, ctop + 16, w, H - ctop - 16);                         // tronc amb textura d'escorça
+      for (let yy = ctop + 16; yy < H; yy++) { const jx = Math.round(Math.sin(yy * 0.35 + k) * 1.2); ctx.fillStyle = dk[1]; ctx.fillRect(x + 2 + jx, yy, 1, 1); if (yy % 5 < 3) ctx.fillRect(x + 6 - jx, yy, 1, 1); if (yy % 13 === 4) { ctx.fillStyle = dk[2]; ctx.fillRect(x + 3, yy, 3, 1); } }
+      ctx.fillStyle = rim; ctx.fillRect(x, ctop + 16, 1, H - ctop - 16); ctx.fillStyle = dk[0]; ctx.fillRect(x - 4, H - 10, w + 8, 10); ctx.fillRect(x - 2, H - 16, w + 4, 6); ctx.fillStyle = rim; ctx.fillRect(x - 4, H - 10, 1, 10);
     }
   }
   // ─ plaça d'esdeveniments al costat del camí: terra empedrada, garlandes, fila de gent minúscula, gegants / castell ─
@@ -788,8 +793,11 @@
       return { c, tipx }; };
     RCEL.idle = [mkR({}), mkR({ sink: 1 })]; RCEL.wave = [-1, 0, 1].map(a => mkR({ arm: a })); RCEL.lean = mkR({ lean: -3 });
     // senyera: bucle de 4 cels (ona precuinada), 8 fps en repòs i 16 fps a l'esprint
-    for (let k = 0; k < 4; k++) { const [c, g] = mk(26, 18); for (let col = 0; col < 26; col++) { const w0 = Math.round(Math.sin(col * 0.45 + k * Math.PI / 2) * (1 + col * 0.07)), w1 = Math.round(Math.sin((col + 1) * 0.45 + k * Math.PI / 2) * (1 + (col + 1) * 0.07)), sl = w1 - w0;
-        for (let j = 0; j < 14; j++) { g.fillStyle = Math.floor(j / 1.56) % 2 === 0 ? C_GOLD[sl < 0 || col < 2 ? 4 : 3] : C_RED[sl > 0 ? 1 : 2]; g.fillRect(25 - col, 2 + j + w0, 1, 1); } } FLAGC.push(c); }
+    for (let k = 0; k < 4; k++) {
+      const [c, g] = mk(20, 14), wv = col => Math.round(Math.sin(col * 0.5 + k * Math.PI / 2) * (0.8 + col * 0.05));
+      for (let col = 0; col < 20; col++) { const w0 = wv(col), sl = wv(col + 1) - w0; for (let j = 0; j < 10; j++) { g.fillStyle = Math.floor(j / 1.15) % 2 === 0 ? C_GOLD[sl < 0 || col < 2 ? 4 : 3] : C_RED[sl > 0 ? 1 : 2]; g.fillRect(19 - col, 2 + j + w0, 1, 1); } }
+      FLAGC.push(c);
+    }
   }
   const SILH = new Map();
   function silh(c, tier) {                                           // silueta opaca tenyida amb el color de la raresa (es crea una sola vegada)
@@ -799,7 +807,15 @@
   }
   function groundPx() { return camVel * K; }                      // velocitat del camí (parallax 1) en px/s
 
+  // Versions del heroi per a cada paleta (es creen una vegada): de nit més fosc i blau; les parts càlides (galtes, barretina) conserven la calidesa
+  function litCel(c, P) {
+    const tf = P.tf; if (tf.a === 0 && tf.k === 1) return c;
+    let m = P.hl; if (!m) m = P.hl = new Map(); let t = m.get(c); if (t) return t;
+    t = recolor(c, (d) => { for (let o = 0; o < d.length; o += 4) { if (!d[o + 3]) continue; const r = d[o], g2 = d[o + 1], b = d[o + 2], warm = r > 150 && r > g2 * 1.45 && r > b * 1.45, st = (warm ? 0.45 : 1) * 0.9, k = 1 - (1 - tf.k) * st, a = tf.a * st; d[o] = clamp(r * k + (tf.t[0] - r * k) * a, 0, 255); d[o + 1] = clamp(g2 * k + (tf.t[1] - g2 * k) * a, 0, 255); d[o + 2] = clamp(b * k + (tf.t[2] - b * k) * a, 0, 255); } });
+    m.set(c, t); return t;
+  }
   function drawHero(dt) {
+    const PL = getPal(cam);
     const h = hero, V = VFX[run.tier], gp = groundPx(), cruise = run.ph === LAUNCH || run.ph === SPRINT;
     let cel, rd = RCEL.idle[Math.floor(af / 6) & 1];
     if (run.ph === ANT) cel = CEL.ant;
@@ -820,8 +836,8 @@
       const n = Math.min(3, V.ghosts);
       for (let i = n; i >= 1; i--) if (((rfc + i) & 1) === 0) { ctx.drawImage(silh(cel.c, run.tier), ox - i * 7, oy); ctx.drawImage(silh(rd.c, run.tier), rcx - i * 7, rcy); }
     }
-    ctx.drawImage(cel.c, ox, oy); ctx.drawImage(rd.c, rcx, rcy);
-    ctx.drawImage(FLAGC[Math.floor(tt / (cruise ? 62.5 : 125)) & 3], rcx + rd.tipx - 26, rcy + 2);
+    ctx.drawImage(litCel(cel.c, PL), ox, oy); ctx.drawImage(litCel(rd.c, PL), rcx, rcy);
+    ctx.drawImage(litCel(FLAGC[Math.floor(tt / (cruise ? 62.5 : 125)) & 3], PL), rcx + rd.tipx - 21, rcy + 3);
     if (cruise && !RM) {                                              // pols de les potes i guspires, a cada cel (no cada fotograma)
       if (af !== h.lastDust && af % 2 === 0) { h.lastDust = af; spawn({ kind: "puff", x: ox + CX - 18, y: heroY - 2, life: 0.33, gnd: true }); }
       if (V.spark && af !== h.lastTw && af % 3 === 0) { h.lastTw = af; spawn({ kind: "twink", tier: run.tier, x: ox + CX - 22 + Math.floor(Math.random() * 40), y: heroY - 8 - Math.floor(Math.random() * 30), life: 0.33 }); }

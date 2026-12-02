@@ -19,17 +19,38 @@ function arch(b, x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w
 function merlons(b, x, y, w, ramp) { for (let i = 0; i < w; i += 4) { b.rect(x + i, y - 2, x + i + 2, y, ramp[2]); b.pset(x + i, y - 2, ramp[3]); } }
 function save(name, b) { P.save(P.selout(b, [150, 140, 170], DARK), path.join(OUT, name + ".png")); }
 
+// Sagrada Família (ronda 4): façana del Naixement amb 4 campanars esvelts en dues parelles (perforats, acaben en un floró bulbós amb mosaic de colors),
+// la torre central de Jesús (més alta, amb creu blanca i daurada), la torre de Maria (més baixa, amb estrella) i dues grues grogues d'obra.
+// Es dibuixa a la mida final (sense reduir) i es passa per gba-remap amb pocs canvis.
 function sagrada() {
-  const W = 118, H = 140, b = new P.Buf(W, H), g = H - 1;
-  block(b, 8, g - 34, 100, 34, SAND, 1); merlons(b, 8, g - 34, 100, SAND);
-  for (let k = 0; k < 6; k++) arch(b, 16 + k * 16, g - 22, 6, 22);
-  block(b, 14, g - 74, 90, 44, SAND, 4); merlons(b, 14, g - 74, 90, SAND);
-  const TW = [[22, 66, 13], [38, 84, 13], [54, 98, 15], [64, 112, 10], [76, 98, 15], [92, 84, 13], [108, 66, 12]];
-  for (const t of TW) tower(b, t[0], g - 30, t[2], t[1], SAND, true);
-  for (const t of TW) for (let j = 0; j < 3; j++) b.pset(t[0], g - 30 - t[1] * (0.25 + j * 0.2), DARK);
-  for (let i = 0; i < 4; i++) b.rect(61 + i * 0, g - 130 + i, 66 + i * 0, g - 129 + i, GOLD[1 + (i % 2)]);   // creu del cimbori central
-  b.rect(63, g - 130, 64, g - 122, GOLD[2]); b.rect(60, g - 127, 67, g - 126, GOLD[2]);
-  save("lm25", b);
+  const W = 80, H = 72, b = new P.Buf(W, H), g = H - 1, WARM = ramp(5, 28, 0.62, 0.2, 0.9, 32), YEL = [248, 208, 48], RED = [222, 62, 48], WHT = [255, 248, 224], CRANE = [246, 198, 30], CRANE2 = [190, 140, 20];
+  const taper = (t, p, k) => 1 - Math.pow(t, p) * k;
+  const shaft = (cx, base, w, h, p, k, dots, seed) => {                                      // columna cònica esvelta amb llum a l'esquerra i perforacions
+    for (let j = 0; j < h; j++) {
+      const t = j / h, hw = Math.max(1, Math.round(w / 2 * taper(t, p, k)));
+      for (let i = -hw; i <= hw; i++) { let c = i <= -hw * 0.4 ? 3 : i >= hw * 0.45 ? 1 : 2; if (j % 6 === 5 && i !== 0) c = Math.max(0, c - 1); b.pset(cx + i, base - j, WARM[c]); }
+      if (dots && j % 4 === 2 && j > 6 && hw >= 1) { b.pset(cx, base - j, DARK); if (hw >= 3) { b.pset(cx - 1, base - j, WARM[0]); } }
+    }
+  };
+  const bulb = (cx, top, r, mosaic) => {                                                    // floró bulbós amb mosaic groc/vermell/blanc
+    for (let y = -r - 1; y <= r + 1; y++) for (let x = -r; x <= r; x++) { const dx = x / r, dy = y / (r + 1); if (dx * dx + dy * dy <= 1) { const k = (x + y + 20) % 3; b.pset(cx + x, top - r - 1 + y, mosaic ? (k === 0 ? YEL : k === 1 ? RED : WHT) : WARM[3]); } }
+    b.pset(cx, top - 2 * r - 2, YEL); b.pset(cx, top - 2 * r - 3, WHT);
+  };
+  const cross = (cx, top) => { for (let k = 0; k < 8; k++) b.pset(cx, top - k, k % 3 === 2 ? YEL : WHT); b.rect(cx - 2, top - 5, cx + 3, top - 4, WHT); b.pset(cx - 2, top - 5, YEL); b.pset(cx + 2, top - 5, YEL); };
+  // torre de Jesús (central, la més alta) i torre de Maria (a la dreta, més baixa)
+  shaft(40, g - 16, 12, 34, 1.5, 0.7, true); bulb(40, g - 16 - 34 + 2, 4, true); cross(40, g - 16 - 34 - 8);
+  shaft(68, g - 14, 9, 24, 1.5, 0.7, true); bulb(68, g - 14 - 24 + 2, 3, true); b.pset(68, g - 14 - 24 - 9, YEL); b.pset(67, g - 14 - 24 - 8, YEL); b.pset(69, g - 14 - 24 - 8, YEL);
+  // façana: cos base amb portals i textura ornamental (files de punts)
+  for (let j = 0; j < 20; j++) for (let i = 0; i < 50; i++) { const x = 15 + i; let c = i < 2 ? 3 : i > 46 ? 1 : 2; if (j === 0) c = 4; if ((i + j) % 5 === 0 && j > 3 && j < 18) c = Math.max(0, c - 1); if (j % 6 === 3 && i % 3 === 0 && j > 3) c = Math.min(4, c + 1); b.pset(x, g - j, WARM[c]); }
+  for (const [x, w, h] of [[25, 6, 11], [34, 8, 15], [45, 6, 11]]) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const r = w / 2, dx = i - r + 0.5, inside = j >= h - r ? dx * dx + (j - (h - r)) * (j - (h - r)) <= r * r : true; if (inside) b.pset(x + i, g - j, j > h - 3 ? WARM[1] : DARK); }
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 7; i++) b.pset(37 + i - 3, g - 20 - j, WARM[2 + ((i + j) & 1) * 1 - (i > 4 ? 1 : 0)]);   // pinacle central de l'arbre de la vida
+  // 4 campanars en dues parelles (alts, esvelts, perforats), amb bulb de mosaic
+  for (const [cx, h] of [[19, 34], [28, 40], [52, 40], [61, 34]]) { shaft(cx, g - 20, 8, h, 1.7, 0.72, true); bulb(cx, g - 20 - h + 2, 3, true); }
+  // grues d'obra (grogues, fines)
+  const line = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) b.pset(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), c); };
+  line(5, g, 5, 4, CRANE); line(6, g, 6, 6, CRANE2); line(0, 4, 30, 4, CRANE); line(5, 4, 26, 12, CRANE2); line(26, 4, 26, 20, [90, 90, 90]); b.rect(24, 20, 29, 21, [90, 90, 90]); b.rect(0, 2, 3, 5, CRANE2);
+  line(76, g - 8, 76, 24, CRANE); line(77, g - 8, 77, 25, CRANE2); line(56, 24, 79, 24, CRANE); line(66, 24, 76, 30, CRANE2); line(58, 24, 58, 36, [90, 90, 90]);
+  P.save(P.selout(b, [240, 190, 120], DARK), path.join(OUT, "lm25.png"));
 }
 function poblet() {
   const W = 150, H = 80, b = new P.Buf(W, H), g = H - 1;
