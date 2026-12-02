@@ -81,6 +81,11 @@
   // xiuxiueig en ascendir
   Sfx.whoosh = () => { noise(0.5, 0.11, 0, "bandpass", 900); tone(170, 620, 0.5, "triangle", 0.045); };
 
+  // llançament del tió: cop greu + xiulet d'aire que puja (més fort com més rara)
+  Sfx.launch = t => { tone(120, 45, 0.18, "sine", 0.1 + t * 0.03); noise(0.35 + t * 0.06, 0.1 + t * 0.02, 0, "bandpass", 700 + t * 250); tone(200, 900 + t * 200, 0.4, "sawtooth", 0.03); };
+  // frenada i arribada: derrapada + cop sec
+  Sfx.land = t => { noise(0.22, 0.1, 0, "highpass", 2500); tone(140, 60, 0.14, "sine", 0.12 + t * 0.02, 0.08); };
+
   // campaneta en creuar una fita
   Sfx.landmark = () => { tone(880, null, 0.1, "triangle", 0.13); tone(1175, null, 0.16, "triangle", 0.13, 0.09); };
 

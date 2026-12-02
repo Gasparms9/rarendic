@@ -264,9 +264,7 @@
       for (let x = 13; x <= 22; x++) for (let y = y0 - 1; y <= y1 - 3; y++) { const stripe = Math.floor((x - 13) / 2) % 2, ny = (y - y0) / (y1 - y0); set(x, y, pick(stripe ? RP.gold : RP.red, clamp(0.78 - ny * 0.45, 0, 1), x, y)); }
       for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = 28; x <= 38; x++) { const dx = (x - 31) / 7.5, dy = (y - 12) / 8; if (dx * dx + dy * dy < 1) set(x, y, pick(RP.wood, clamp(0.8 - dy * 0.35 - (dx > 0.5 ? 0.15 : 0), 0, 1), x, y)); }
       for (let y = 9; y <= 17; y++) for (let x = 31; x <= 37; x++) { const dx = (x - 34) / 4, dy = (y - 13) / 4.6; if (dx * dx + dy * dy < 1) set(x, y, pick(RP.skin, 0.78 - dy * 0.2, x, y)); }
-      [33, 34, 36, 37].forEach(x => set(x, 11, [255, 255, 255])); set(34, 12, [30, 20, 40]); set(37, 12, [30, 20, 40]);
       set(32, 14, RP.red[3]); set(33, 14, RP.red[3]); set(38, 14, RP.red[3]);
-      set(34, 16, [60, 20, 30]); set(35, 17, [60, 20, 30]); set(36, 17, [60, 20, 30]); set(37, 16, [60, 20, 30]); set(35, 16, [250, 220, 220]); set(36, 16, [250, 220, 220]);
       for (let y = 0; y <= 8; y++) for (let x = 27; x <= 39; x++) { const dx = (x - 33) / 6.4, dy = (y - 7) / 7.6; if (dx * dx + dy * dy < 1 && y < 8) set(x, y, pick(RP.red, clamp(0.85 - dy * 0.3 - dx * 0.25, 0, 1), x, y)); }
       for (let x = 27; x <= 39; x++) { set(x, 8, RP.red[0]); set(x, 9, [38, 22, 56]); }
     }, [30, 16, 24]);
@@ -282,22 +280,37 @@
       for (let x = cx - 3; x <= cx + 3; x++) { set(x, 1, RP.red[2]); set(x, 2, RP.red[1]); }
       for (let x = cx - 2; x <= cx + 2; x++) set(x, 0, RP.red[3]);
     }, [26, 14, 30]);
+    buildFaces();
+  }
+  // Capes d'expressió de la cara (9x10 px, origen al sprite del tió a (31,9)): normal, parpelleig, esforç, content, sorprès
+  let FACE = null;
+  function buildFaces() {
+    const D = [30, 20, 40], Wh = [255, 255, 255], M = [60, 20, 30], Tt = [250, 220, 220], Sw = [150, 220, 255];
+    const mkf = fn => spr(9, 10, (set) => fn((x, y, c) => set(x, y, c)));
+    const eyes = (set, back) => { for (const [ex, pu] of [[2, back ? 2 : 3], [5, back ? 5 : 6]]) { for (let j = 2; j <= 3; j++) for (let i = 0; i < 2; i++) set(ex + i, j, Wh); set(pu, 3, D); set(pu, 2, D); } };
+    const smile = set => { set(3, 7, D); set(4, 8, D); set(5, 8, D); set(6, 7, D); set(4, 7, Tt); set(5, 7, Tt); };
+    FACE = {
+      n: [mkf(set => { eyes(set, false); smile(set); }), mkf(set => { eyes(set, true); smile(set); })],
+      b: mkf(set => { for (const x of [2, 3, 5, 6]) set(x, 3, D); smile(set); }),
+      e: mkf(set => { set(2, 2, D); set(3, 3, D); set(2, 4, D); set(6, 2, D); set(5, 3, D); set(6, 4, D); for (const x of [3, 4, 5, 6]) set(x, 8, D); set(3, 7, D); set(6, 7, D); set(4, 7, Tt); set(5, 7, Tt); set(8, 1, Sw); set(8, 2, Sw); set(8, 3, Sw); }),
+      h: mkf(set => { set(2, 3, D); set(3, 2, D); set(5, 2, D); set(6, 3, D); set(3, 7, D); set(6, 7, D); set(4, 7, Tt); set(5, 7, Tt); set(4, 8, M); set(5, 8, M); set(4, 9, D); set(5, 9, D); set(3, 8, D); set(6, 8, D); }),
+      s: mkf(set => { for (let j = 1; j <= 3; j++) for (const ex of [2, 3, 5, 6]) set(ex, j, Wh); set(3, 2, D); set(3, 3, D); set(5, 2, D); set(5, 3, D); set(4, 7, D); set(5, 7, D); set(4, 8, M); set(5, 8, M); set(4, 9, D); set(5, 9, D); set(3, 8, D); set(6, 8, D); }),
+    };
   }
   // Substitució opcional per sprites generats amb codixel (art/<nom>.png)
   function loadArt() {
     const tryImg = (name, cb) => { const im = new Image(); im.onload = () => cb(im); im.src = "art/" + name + ".png"; };
     LANDMARKS.forEach(lm => lm.km > 0 && tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
-    tryImg("tio", im => { TIO = im; }); tryImg("rider", im => { RIDER = im; });
-    tryImg("castell", im => { ANIM.castell = im; }); tryImg("drac-head", im => { ANIM.drac = im; });
+        tryImg("castell", im => { ANIM.castell = im; }); tryImg("drac-head", im => { ANIM.drac = im; });
     [0, 1, 2].forEach(i => tryImg("gegant" + i, im => { ANIM.gegants[i] = im; }));
   }
 
   // ───────────────────────── estat ─────────────────────────
   let cv, cx, ctx, bufC, S = 2, W = 200, H = 400, horizonY = 0, heroY = 0, cssW = 390, cssH = 487;
   let topImg = null, grdImg = null;
-  let cam = 0, camT = 0, camFrom = 0, camT0 = 0, camDur = 0, sprinting = false, nowMs = 0, lastTs = 0, raf = 0, running = false;
-  let reached = 1, onLmCb = null, onDistCb = null, lastKm = -1, legT = 0, flagT = 0, idleT = 0;
-  let shakeA = 0, shakeD = 0, shakeT0 = 0, flash = { c: "#fff", a: 0 }, slow = 0;
+  let cam = 0, camT = 0, camFrom = 0, camDur = 0, nowMs = 0, lastTs = 0, raf = 0, running = false;
+  let reached = 1, onLmCb = null, onDistCb = null, lastKm = -1;
+  let shakeA = 0, shakeD = 0, shakeT0 = 0, flash = { c: "#fff", a: 0 };
   const parts = [], queue = [];
 
   function resize() {
@@ -308,6 +321,8 @@
     cv.width = W; cv.height = H; cx = cv.getContext("2d"); cx.imageSmoothingEnabled = false;
     [bufC, ctx] = mk(W, H);                                   // el món es dibuixa en un buffer; el shake retalla (sense vores buides)
     horizonY = Math.round(H * 0.5); heroY = Math.round(H * 0.8);
+    if (!hb) { [hb, hbx] = mk(HW, HH); [gc, gcx] = mk(HW, HH); }
+    buildVig(); if (!GLOW) buildGlow();
     topImg = ctx.createImageData(W, horizonY); grdImg = ctx.createImageData(W, H - horizonY);
   }
 
@@ -439,7 +454,7 @@
     ctx.fillStyle = col;
     for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) { const sy = y + 0.5, xs = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= sy && b[1] > sy) || (b[1] <= sy && a[1] > sy)) xs.push(a[0] + (sy - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((p, q) => p - q); for (let i = 0; i + 1 < xs.length; i += 2) ctx.fillRect(Math.round(xs[i]), y, Math.round(xs[i + 1]) - Math.round(xs[i]) + 1, 1); }
   }
-  function ln(x0, y0, x1, y1, col) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); ctx.fillStyle = col; for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); }
+  function ln(x0, y0, x1, y1, col, c2) { const c = c2 || ctx; const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); c.fillStyle = col; for (let i = 0; i <= n; i++) c.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); }
   function disc2(cx, cy, r, col) { ctx.fillStyle = col; for (let yy = -Math.ceil(r); yy <= Math.ceil(r); yy++) { const hw = Math.sqrt(Math.max(0, r * r - yy * yy)); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), Math.round(2 * hw) + 1, 1); } }
   // El castell es va muntant pis a pis quan hi passes (km 16) i acaba amb confeti
   function drawCastell() {
@@ -480,84 +495,268 @@
     const mx = hx + hd.width - 8, my = hy + Math.round(32 / 98 * sh);
     if (!RM) for (let k = 0; k < 70; k++) { const p = (t * 1.1 + k / 70) % 1, ang = -0.35 - H1(k * 3.1) * 0.9, v = 40 + H1(k * 7.7) * 90; ctx.fillStyle = p < 0.25 ? "#ffffff" : p < 0.55 ? "#ffe27a" : "#ff9a3a"; ctx.fillRect(Math.round(mx + Math.cos(ang) * v * p), Math.round(my + Math.sin(ang) * v * p + 60 * p * p), 1, 1); }
   }
-  // ── Caga tió + enxaneta: cames amb genoll, cos que bota i es cabeja, esforç en «cagar», parpelleig
-  let tioPush = 0;                                                    // segons que queden de l'esforç
-  function drawHero(dt) {
-    const hx = Math.round(W * A()), moving = sprinting, t = nowMs / 1000;
-    legT += dt * (moving ? 26 : 3.4); flagT += dt * (moving ? 14 : 4); idleT += dt; tioPush = Math.max(0, tioPush - dt);
-    const push = tioPush > 0 ? tioPush / 0.8 : 0;
-    const bob = moving ? Math.round(Math.abs(Math.sin(legT * 0.5)) * 4) : Math.round(Math.sin(idleT * 3) * 0.6 + 0.6);
-    const pitch = (moving ? Math.sin(legT * 0.5 + 1.2) * 2.6 : Math.sin(idleT * 1.7) * 0.9), pp = push ? 3.6 * Math.min(1, push * 3) : 0, tilt = pp - pitch;
-    const jit = push ? Math.round(Math.sin(t * 60) * 1.4 * push) : 0, baseY = heroY - bob - 7, bx = hx + jit;   // -7: el tronc s'eleva perquè es vegin les cames
-    ctx.fillStyle = "rgba(10,8,30,.35)"; ctx.fillRect(bx - 17, heroY + 1, 36, 2); ctx.fillRect(bx - 14, heroY + 3, 30, 1);
-    const colDy = cx => Math.round(tilt * (cx - 20) / 20);
-    const leg = (px, ph) => {
-      const hipx = bx + px, hipy = baseY - 3 + colDy(px + 21), s = Math.sin(legT + ph), c = Math.cos(legT + ph), swing = moving ? 6.5 : 1.3, lift = moving ? Math.max(0, c) * 5.5 : 0;
-      const fx = hipx + Math.round(s * swing), fy = heroY - Math.round(lift), kx = Math.round((hipx + fx) / 2 + (moving ? 2 + lift * 0.35 : 0)), ky = Math.round((hipy + fy) / 2 - (moving ? 1 : 0));
-      for (let d = 0; d < 2; d++) { ln(hipx + d, hipy, kx + d, ky, "#2a1822"); ln(kx + d, ky, fx + d, fy - 1, "#3a2230"); }
-      ctx.fillStyle = "#58122a"; ctx.fillRect(fx - 1, fy - 1, 4, 2); ctx.fillStyle = "#98222e"; ctx.fillRect(fx - 1, fy - 1, 4, 1);
-    };
-    leg(-12, 0); leg(-6, Math.PI); leg(7, Math.PI * 0.5); leg(13, Math.PI * 1.5);
-    for (let cx = 0; cx < TIO.width; cx++) ctx.drawImage(TIO, cx, 0, 1, TIO.height, bx - 21 + cx, baseY - 18 + colDy(cx), 1, TIO.height);
-    const fyOff = colDy(33);                                         // cara i barretina segueixen la inclinació del cos
-    if (!RM && Math.floor(t * 10) % 31 === 0) { ctx.fillStyle = css(RP.skin[2]); ctx.fillRect(bx - 21 + 33, baseY - 18 + 11 + fyOff, 2, 2); ctx.fillRect(bx - 21 + 36, baseY - 18 + 11 + fyOff, 2, 2); }
-    if (push) { ctx.fillStyle = "#ff4a4a"; ctx.fillRect(bx - 21 + 32, baseY - 18 + 14 + fyOff, 2, 2); ctx.fillRect(bx - 21 + 37, baseY - 18 + 14 + fyOff, 2, 2); }
-    const sway = Math.sin(flagT * 0.8 - 1) * (moving ? 4 : 2) + (push ? Math.sin(t * 50) * 2 : 0);
-    ctx.fillStyle = css(RP.red[1]); ctx.fillRect(Math.round(bx + 10 + sway * 0.3), baseY - 22 + fyOff, 3, 2); ctx.fillRect(Math.round(bx + 12 + sway * 0.6), baseY - 20 + fyOff, 3, 2); ctx.fillStyle = css(RP.red[3]); ctx.fillRect(Math.round(bx + 14 + sway), baseY - 19 + fyOff, 2, 2);
-    const rbob = moving ? Math.round(Math.sin(legT * 0.5 - 0.7) * 1.4) : 0, rx = bx - 5, ry = baseY - 36 + rbob + colDy(14);
-    ctx.drawImage(RIDER, rx, ry);
-    const px = rx + 12, py = ry - 16; ctx.fillStyle = css(RP.wood[2]); ctx.fillRect(px, py, 1, 22); ctx.fillStyle = css(RP.gold[3]); ctx.fillRect(px - 1, py - 1, 3, 2); ctx.fillStyle = css(RP.skin[2]); ctx.fillRect(rx + 12, ry + 7, 1, 3);
-    for (let i = 0; i < 26; i++) { const wv = Math.round(Math.sin(flagT + i * 0.45) * (1 + i * 0.07)); for (let j = 0; j < 14; j++) { ctx.fillStyle = Math.floor(j / 1.56) % 2 === 0 ? css(RP.gold[i < 3 ? 4 : 3]) : css(RP.red[j > 9 ? 1 : 2]); ctx.fillRect(px - i - 1, py + 2 + j + wv, 1, 1); } }
-    if (moving) for (let k = 0; k < 4; k++) { ctx.fillStyle = "rgba(240,220,180," + (0.6 - k * 0.14) + ")"; ctx.fillRect(Math.round(hx - 22 - k * 6 - Math.random() * 3), heroY - 1 - k, 4 - (k > 2 ? 1 : 0), 3 - (k > 1 ? 1 : 0)); }
-  }
-  function drawHeroOld(dt) {
-    const hx = Math.round(W * A()), moving = sprinting;
-    legT += dt * (moving ? 22 : 3.2); flagT += dt * (moving ? 12 : 4); idleT += dt;
-    const bob = moving ? Math.round(Math.abs(Math.sin(legT * 0.5)) * 2) : Math.round(Math.sin(idleT * 3) * 0.6 + 0.4), baseY = heroY - bob;
-    ctx.fillStyle = "rgba(10,8,30,.35)"; ctx.fillRect(hx - 16, heroY + 1, 34, 2); ctx.fillRect(hx - 13, heroY + 3, 28, 1);
-    const leg = (px, ph) => { const sw = Math.sin(legT + ph) * (moving ? 4 : 1.2), lift = moving ? Math.max(0, Math.cos(legT + ph)) * 3 : 0, fx = px + Math.round(sw), fy = heroY - Math.round(lift);
-      ctx.fillStyle = "#2a1822"; ctx.fillRect(px, baseY - 5, 2, 3); ctx.fillRect(Math.round((px + fx) / 2), Math.round((baseY - 2 + fy - 1) / 2), 2, 3); ctx.fillRect(fx, fy - 2, 2, 2); ctx.fillStyle = "#58122a"; ctx.fillRect(fx - 1, fy, 4, 1); };
-    leg(hx - 12, 0); leg(hx - 6, Math.PI); leg(hx + 7, Math.PI * 0.5); leg(hx + 13, Math.PI * 1.5);
-    ctx.drawImage(TIO, hx - 21, baseY - 18);
-    const sway = Math.sin(flagT * 0.8) * 2; ctx.fillStyle = css(RP.red[1]); ctx.fillRect(hx + 10 + sway * 0.3, baseY - 22, 3, 2); ctx.fillRect(hx + 12 + sway * 0.6, baseY - 20, 3, 2); ctx.fillStyle = css(RP.red[3]); ctx.fillRect(hx + 14 + sway, baseY - 19, 2, 2);
-    const rx = hx - 5, ry = baseY - 36; ctx.drawImage(RIDER, rx, ry);
-    const px = rx + 12, py = ry - 16; ctx.fillStyle = css(RP.wood[2]); ctx.fillRect(px, py, 1, 22); ctx.fillStyle = css(RP.gold[3]); ctx.fillRect(px - 1, py - 1, 3, 2); ctx.fillStyle = css(RP.skin[2]); ctx.fillRect(rx + 12, ry + 7, 1, 3);
-    for (let i = 0; i < 26; i++) { const wv = Math.round(Math.sin(flagT + i * 0.45) * (1 + i * 0.07)); for (let j = 0; j < 14; j++) { ctx.fillStyle = Math.floor(j / 1.56) % 2 === 0 ? css(RP.gold[i < 3 ? 4 : 3]) : css(RP.red[j > 9 ? 1 : 2]); ctx.fillRect(px - i - 1, py + 2 + j + wv, 1, 1); } }
-    if (moving) for (let k = 0; k < 3; k++) { ctx.fillStyle = "rgba(240,220,180," + (0.55 - k * 0.15) + ")"; ctx.fillRect(hx - 22 - k * 6 - Math.random() * 3, heroY - 1 - k, 4 - k, 3 - (k > 1 ? 1 : 0)); }
-  }
-  function drawSpeed() { if (!sprinting || RM) return; ctx.fillStyle = "rgba(255,255,255,.35)"; for (let k = 0; k < 14; k++) { const y = Math.floor(horizonY * 0.3 + H1(k * 3.1 + Math.floor(nowMs / 60)) * (H - horizonY * 0.4)), x = Math.floor(H1(k * 7.7 + Math.floor(nowMs / 40)) * W); ctx.fillRect(x, y, 6 + (k % 4) * 4, 1); } }
+  // ───────────────────────── caga tió + enxaneta: animació amb molles ─────────────────────────
+  // El heroi es pinta en un buffer propi (hb) amb el contacte amb el terra a (HX,HY); després es compon al món,
+  // amb imatges fantasma tenyides durant l'esprint.
+  const C_GOLD = RP.gold.map(css), C_RED = RP.red.map(css), C_WOOD = RP.wood.map(css), C_SKIN = RP.skin.map(css);
+  const HW = 124, HH = 108, HX = 64, HY = 98;
+  let hb = null, hbx = null, gc = null, gcx = null;
+  const IDLE = 0, ANT = 1, LAUNCH = 2, SPRINT = 3, BRAKE = 4;
+  const run = { ph: IDLE, t: 0, dur: 0, tier: 1, e: 0, prog: 0, dim: 0 };
+  const hero = { ph: 0, S: 0, sq: 0, sqv: 0, tilt: 0, tiltv: 0, lean: 0, leanv: 0, tx: 0, tv: 0, hm: 0, hmv: 0, lead: 0, leadv: 0, hop: 0, hopv: 0, hopT: 5, blinkT: 2, blink: 0,
+    lookT: 6, look: 0, exprT: 0, exprK: "h", push: 0, salute: 0, vOld: 0, ax: 0, prevP: [0, 0, 0, 0], flag: null, trail: [], trT: 0 };
+  function mkFlag() { const a = []; for (let c = 0; c < 2; c++) { const ch = []; for (let i = 0; i < 9; i++) ch.push({ x: 50 - i * 3, y: 40 + c * 13, px: 50 - i * 3, py: 40 + c * 13 }); a.push(ch); } return a; }
+  // molla amortida amb subpassos (estable amb dt gran)
+  function st(o, k, vk, tg, kk, c, dt) { const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { o[vk] += (-kk * (o[k] - tg) - c * o[vk]) * h; o[k] += o[vk] * h; } }
+  // velocitat del terra sota el heroi, en px/s (la mateixa que fa servir renderGround)
+  function groundPx() { const dd = (heroY - horizonY) / (H - horizonY); return camVel * K * (0.18 + 1.65 * dd); }
 
-  const GCOL = [null, ["#4fa3ff", "#9ad0ff", "#ffffff"], ["#ff5d5d", "#ffb08a", "#ffd24a"], ["#b58cff", "#e0c8ff", "#ffe27a"], ["#ffd24a", "#fff4a8", "#ff8a4a", "#ffffff"]];
-  function spawn(o) { parts.push(Object.assign({ x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 1, max: 1, col: "#fff", sz: 1, kind: "p", bounce: 0 }, o)); }
-  function gifts(tier) { const n = [0, 4, 7, 11, 18][tier], hx = W * A() - 20, hy = heroY - 8; for (let i = 0; i < n; i++) spawn({ kind: "gift", x: hx, y: hy, vx: -(14 + Math.random() * 46), vy: -(40 + Math.random() * 60), g: 220, life: 1.5 + Math.random() * 0.6, max: 2, col: GCOL[tier][i % GCOL[tier].length], sz: 5, bounce: 2, gy: heroY + 2 + Math.random() * 7 }); }
-  function firework(x, y, col) { spawn({ kind: "rocket", x, y: horizonY * 0.95, vx: 0, vy: -150, g: 60, life: Math.max(0.2, (horizonY * 0.95 - y) / 140), max: 1, col: "#ffe08a", fc: col }); }
-  function explode(x, y, cols) { for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, s = 28 + Math.random() * 26; spawn({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 38, life: 0.9 + Math.random() * 0.5, max: 1.4, col: cols[i % cols.length], sz: 2 }); } }
-  function burst(tier) {
-    tier = clamp(tier | 0, 1, 4); gifts(tier); if (!RM) tioPush = 0.8;
-    const hx = W * A(), hy = heroY - 16;
-    if (tier === 1) for (let i = 0; i < 10; i++) spawn({ x: hx, y: hy, vx: (Math.random() - 0.5) * 40, vy: -Math.random() * 34, g: 40, life: 0.6, max: 0.6, col: GCOL[1][i % 3], sz: 2 });
-    if (tier >= 2) for (let i = 0; i < 18 + tier * 6; i++) spawn({ x: hx, y: hy, vx: (Math.random() - 0.5) * 80, vy: -30 - Math.random() * 70, g: 120, life: 0.8 + Math.random() * 0.4, max: 1.2, col: GCOL[tier][i % GCOL[tier].length], sz: 1 + (i % 2) });
-    if (tier === 3) spawn({ kind: "ring", x: hx, y: hy, life: 0.7, max: 0.7, col: "#e0c8ff", sz: 40 });
-    if (tier === 4) { for (let k = 0; k < 6; k++) queue.push({ t: nowMs + k * 260, fn: () => firework(W * (0.12 + Math.random() * 0.76), horizonY * (0.12 + Math.random() * 0.4), GCOL[4]) }); spawn({ kind: "ring", x: hx, y: hy, life: 0.9, max: 0.9, col: "#ffe27a", sz: 70 }); }
-    if (!RM) { shakeA = [0, 0, 1, 2, 3.5][tier]; shakeD = [0, 0, 260, 420, 800][tier]; shakeT0 = nowMs; flash = { c: ["", "", "#ff5d5d", "#b58cff", "#ffe27a"][tier], a: [0, 0, 0.28, 0.4, 0.7][tier] }; if (tier === 4) slow = 0.4; }
+  // bandera: dues vores de corda verlet (9 punts) amb vent, gravetat i ones; la tela s'omple entre les dues vores
+  function stepFlag(dt, ax, ay, energy, t) {
+    const f = hero.flag, n = Math.max(1, Math.min(3, Math.round(dt * 60))), h = 1 / 60;
+    const wind = 55 + 560 * energy + Math.sin(t * 1.7) * 25, rip = 70 + 260 * energy;
+    for (let s = 0; s < n; s++) {
+      for (let c = 0; c < 2; c++) {
+        const ch = f[c];
+        ch[0].x = ax; ch[0].y = ay + 2 + c * 13; ch[0].px = ch[0].x; ch[0].py = ch[0].y;
+        for (let i = 1; i < 9; i++) {
+          const p = ch[i], vx = (p.x - p.px) * 0.955, vy = (p.y - p.py) * 0.955; p.px = p.x; p.py = p.y;
+          p.x += vx + (-wind - hero.ax * 0.5) * h * h; p.y += vy + (150 + Math.sin(t * 8 + i * 0.85 - c * 0.6) * rip * (i / 8)) * h * h;
+        }
+      }
+      for (let it = 0; it < 4; it++) {
+        for (let c = 0; c < 2; c++) for (let i = 0; i < 8; i++) { const a = f[c][i], b = f[c][i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - 3) / d * (i === 0 ? 1 : 0.5); if (i === 0) { b.x -= dx * k; b.y -= dy * k; } else { a.x += dx * k; a.y += dy * k; b.x -= dx * k; b.y -= dy * k; } }
+        for (let i = 1; i < 9; i++) { const a = f[0][i], b = f[1][i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - 13) / d * 0.5; a.x += dx * k; a.y += dy * k; b.x -= dx * k; b.y -= dy * k; }
+      }
+    }
   }
-  function celebrate() { for (let k = 0; k < 14; k++) queue.push({ t: nowMs + k * 220, fn: () => firework(W * (0.1 + Math.random() * 0.8), horizonY * (0.1 + Math.random() * 0.5), GCOL[4]) }); if (!RM) { flash = { c: "#fff", a: 0.6 }; shakeA = 2; shakeD = 500; shakeT0 = nowMs; } }
+  function drawFlag(c2, a) {
+    const f = hero.flag;
+    for (let c = 0; c < 25; c++) {
+      const u = c / 24 * 8, i = Math.min(7, Math.floor(u)), r = u - i, A0 = f[0][i], A1 = f[0][i + 1], B0 = f[1][i], B1 = f[1][i + 1];
+      const tx = A0.x + (A1.x - A0.x) * r, ty = A0.y + (A1.y - A0.y) * r, bx = B0.x + (B1.x - B0.x) * r, by = B0.y + (B1.y - B0.y) * r;
+      const sh = clamp(0.5 + (A1.y - A0.y) * 0.22 + (c < 3 ? 0.35 : 0), 0, 1), gi = sh > 0.62 ? 4 : 3, ri = sh > 0.62 ? 3 : sh < 0.32 ? 1 : 2;
+      for (let j = 0; j < 14; j++) { const q = j / 13; c2.fillStyle = Math.floor(j / 1.56) % 2 === 0 ? C_GOLD[gi] : C_RED[ri]; c2.fillRect(Math.round(tx + (bx - tx) * q), Math.round(ty + (by - ty) * q), 1, 2); }
+    }
+  }
+
+  function drawHero(dt) {
+    const h = hero, t = nowMs / 1000, V = VFX[run.tier], gp = groundPx(), mv = gp > 4, ph0 = run.ph, hbc = hbx;
+    if (!h.flag) h.flag = mkFlag();
+    // — marxa de 4 tempos: els peus clavats al terra durant el suport (el peu recula a la velocitat del terra)
+    h.S += ((mv ? clamp(7 + gp * 0.05, 7, 18) : 0) - h.S) * Math.min(1, dt * 9);
+    if (h.S > 0.4 && dt > 0) h.ph += clamp(mv ? gp * 0.6 / Math.max(5, h.S) : 1.2, 0, 8) * dt;
+    h.ax += ((gp - h.vOld) / Math.max(dt, 0.008) - h.ax) * 0.25; h.vOld = gp; if (dt === 0) h.ax = 0;
+    // — molles: squash & stretch, inclinació, enxaneta, avanç de càmera
+    let sqT = Math.sin(t * 2.1) * 0.45, pT = Math.sin(t * 1.3) * 0.5, lnT = 0, ldT = 0;
+    if (ph0 === ANT) { const a = sm(clamp(run.t / run.dur, 0, 1)); sqT = -V.crouch * a; pT = 1.6 * a; lnT = 2 * a; }
+    else if (ph0 === LAUNCH) { sqT = V.stretch; pT = 2.2; lnT = -4.5; ldT = V.lead; }
+    else if (ph0 === SPRINT) { sqT = 1 + run.e * 1.8; pT = 1.6 * run.e; lnT = -3.2 * run.e; ldT = V.lead; }
+    else if (ph0 === BRAKE) { const k = 1 - run.t / run.dur; sqT = 0; pT = -3 * k; lnT = 3.2 * k; ldT = 0; }
+    st(h, "sq", "sqv", sqT, 320, 17, dt); st(h, "tilt", "tiltv", pT, 150, 12, dt); st(h, "lean", "leanv", lnT, 120, 9, dt); st(h, "lead", "leadv", ldT, ph0 === BRAKE ? 38 : 90, ph0 === BRAKE ? 9 : 13, dt);
+    st(h, "tx", "tv", -clamp(gp * 0.025, 0, 5) + Math.sin(t * 2.4) * 0.4, 140, 7, dt); h.tv -= h.ax * 0.006 * dt * 60;
+    st(h, "hm", "hmv", -clamp(gp * 0.02, 0, 4), 110, 6, dt); h.hmv -= h.ax * 0.005 * dt * 60;
+    if (!RM) { h.hopT -= dt; if (h.hopT < 0 && ph0 === IDLE && !mv && h.hop === 0) { h.hopv = 70; h.hopT = 7 + Math.random() * 7; } }
+    if (h.hopv !== 0 || h.hop > 0) { h.hop += h.hopv * dt; h.hopv -= 420 * dt; if (h.hop <= 0) { if (h.hopv < -20) h.sqv -= 10; h.hop = 0; h.hopv = 0; } }
+    // — expressió, parpelleig i mirada enrere
+    h.exprT -= dt; h.push = Math.max(0, h.push - dt); h.salute = Math.max(0, h.salute - dt);
+    h.blinkT -= dt; if (h.blinkT < 0) { h.blink = 0.11; h.blinkT = 2 + Math.random() * 3.5; } h.blink -= dt;
+    h.lookT -= dt; if (h.lookT < 0) { h.look = 1.3; h.lookT = 6 + Math.random() * 5; } h.look -= dt;
+    let ex = "n";
+    if (ph0 === ANT) ex = run.tier === 4 ? "s" : "e"; else if (ph0 === LAUNCH || ph0 === SPRINT) ex = "e"; else if (ph0 === BRAKE) ex = h.push > 0 ? "e" : "h"; else if (h.exprT > 0 || h.salute > 0) ex = h.exprK;
+    // — cinemàtica del cos
+    const bob = Math.round((0.5 - 0.5 * Math.cos(h.ph * Math.PI * 8)) * Math.min(1, h.S / 8) * 2 + (mv ? 0 : Math.sin(t * 2.2) * 0.5 + 0.5))  /* contacte/down = cos més baix, pass = més alt */, hopY = Math.round(h.hop);
+    const jx = h.push > 0 ? Math.round(Math.sin(t * 70) * 1.3 * Math.min(1, h.push * 4)) : 0, sq = Math.round(h.sq);
+    const BB = HY - 7 + Math.round(Math.min(0, h.sq) * 0.7) - bob - hopY, dh = 24 + sq, dw = 40 - Math.round(sq * 0.7);
+    const destX = HX - 21 + ((40 - dw) >> 1) + jx, destTop = BB - Math.round(20 * dh / 24);
+    const ty = sx => Math.round(h.tilt * (sx - 20) / 20), mx = sx => destX + Math.floor(sx * dw / 40), my = sx => destTop + Math.floor(sx * dh / 24);
+    const ox = Math.round(W * A() + h.lead) - HX, oy = heroY - HY;
+    hbc.clearRect(0, 0, HW, HH);
+    // — cames amb genoll (cinemàtica inversa de dos ossos)
+    const LEG = [[-12, 0, -1], [-6, 0.5, -1], [7, 0.25, 1], [13, 0.75, 1]], bk = ph0 === BRAKE ? Math.round(3 * (1 - run.t / run.dur)) : 0;
+    for (let li = 0; li < 4; li++) {
+      const L = LEG[li], p = (h.ph + L[1]) % 1, be = 0.6, hipx = HX + jx + L[0], hipy = BB - 1 + ty(L[0] + 21);
+      let fx, lift = 0;
+      if (p < be) fx = hipx + h.S * (0.5 - p / be); else { const u = (p - be) / (1 - be); fx = hipx - h.S * 0.5 + h.S * sm(u); lift = Math.sin(u * Math.PI) * Math.min(5, 1 + h.S * 0.4); }
+      if (h.prevP[li] > p && h.S > 5 && gp > 18) spawn({ kind: "dust", x: ox + fx + 1, y: heroY, vx: -10 - Math.random() * 14, vy: -8 - Math.random() * 10, g: 0, life: 0.45 + Math.random() * 0.25, sz: 3, gnd: true, cols: [ROAD[4], ROAD[3], ROAD[2]] });
+      if (V.spark && run.e > 0.25 && h.prevP[li] < be && p >= be && h.S > 5) for (let q = 0; q < 1 + V.spark; q++) spawn({ kind: "spark", x: ox + fx, y: heroY - 1, vx: -30 - Math.random() * 60, vy: -20 - Math.random() * 45, g: 160, life: 0.25 + Math.random() * 0.25, cols: [GCOL[run.tier][0], "#ffe27a", "#ff9a3a"], sz: 1, gnd: true });
+      h.prevP[li] = p;
+      fx = Math.round(fx) + bk * (li > 1 ? 1 : 0.6) | 0; const fy = HY - Math.round(lift) - Math.round(hopY * 0.8);
+      const dx = fx - hipx, dy = fy - hipy, d = Math.max(1, Math.min(Math.hypot(dx, dy), 11.4)), l = Math.max(5.5, (HY - hipy) * 0.62), hh = Math.sqrt(Math.max(0, l * l - d * d / 4)) * L[2];
+      const kx = Math.round((hipx + fx) / 2 + (dy / d) * hh), ky = Math.round((hipy + fy) / 2 + (-dx / d) * hh);
+      const far = li === 1 || li === 3, c1 = far ? "#241420" : "#2a1822", c2 = far ? "#321c2a" : "#3a2230";
+      for (let q = 0; q < 2; q++) { ln(hipx + q, hipy, kx + q, ky, c1, hbc); ln(kx + q, ky, fx + q, fy - 1, c2, hbc); }
+      hbc.fillStyle = "#58122a"; hbc.fillRect(fx - 1, fy - 1, 4, 2); hbc.fillStyle = far ? "#7a1a2a" : "#98222e"; hbc.fillRect(fx - 1, fy - 1, 4, 1);
+    }
+    // — cos (files/columnes repetides, mai escalat no enter), amb inclinació per columnes
+    if (Math.abs(h.tilt) < 0.5) hbc.drawImage(TIO, 0, 0, 40, 24, destX, destTop, dw, dh);
+    else for (let c = 0; c < dw; c++) { const sc = Math.floor(c * 40 / dw); hbc.drawImage(TIO, sc, 0, 1, 24, destX + c, destTop + ty(sc), 1, dh); }
+    // faldilla de la manta amb molla (cada fila es retarda una mica més)
+    for (let r = 0; r < 3; r++) for (let sx = 13; sx <= 22; sx++) { const x = mx(sx) + Math.round(h.hm * (r + 1) / 3), y = BB + r + ty(sx); if (r === 2 && (sx & 1)) continue; hbc.fillStyle = Math.floor((sx - 13) / 2) % 2 ? C_GOLD[3 - (r > 0 ? 1 : 0)] : C_RED[2 - (r > 0 ? 1 : 0)]; hbc.fillRect(x, y, 1, 1); }
+    // cara (capa d'expressions) i borla de la barretina
+    const key = ex === "n" ? (h.blink > 0 ? "b" : "n") : ex, F = FACE[key], fimg = key === "n" ? F[h.look > 0 && ph0 === IDLE ? 1 : 0] : F;
+    hbc.drawImage(fimg, mx(31), my(9) + ty(34));
+    const tax = mx(28), tay = my(3) + ty(28), ttx = tax + Math.round(-2 + h.tx), tty = tay + Math.round(5 - Math.abs(h.tx) * 0.4);
+    ln(tax, tay, ttx, tty, C_RED[1], hbc); ln(tax, tay + 1, ttx, tty + 1, C_RED[0], hbc); hbc.fillStyle = C_GOLD[3]; hbc.fillRect(ttx - 1, tty, 3, 2); hbc.fillStyle = C_GOLD[4]; hbc.fillRect(ttx - 1, tty, 1, 1);
+    // — enxaneta: s'inclina enrere en l'esprint (follow-through), saluda a les fites
+    const rbob = mv ? Math.round(Math.sin(h.ph * Math.PI * 4 - 0.7) * 1.2) : 0, rx = mx(16), ry = my(5) + ty(18) - 24 + rbob, lean = h.lean;
+    for (let r = 0; r < 24; r++) hbc.drawImage(RIDER, 0, r, 18, 1, rx + Math.round(lean * Math.pow(1 - r / 23, 1.3)), ry + r, 18, 1);
+    const dxh = Math.round(lean * Math.pow(1 - 8 / 23, 1.3)), tipx = rx + 12 + Math.round(lean * 1.5), tipy = ry - 16;
+    ln(rx + 12 + dxh, ry + 9, tipx, tipy, C_WOOD[2], hbc); hbc.fillStyle = C_SKIN[2]; hbc.fillRect(rx + 12 + dxh, ry + 7, 1, 3); hbc.fillStyle = C_GOLD[3]; hbc.fillRect(tipx - 1, tipy - 1, 3, 2);
+    if (h.salute > 0) { const sw = Math.round(Math.sin(t * 16)), lx = rx + 3 + Math.round(lean * 0.5); hbc.fillStyle = C_SKIN[2]; hbc.fillRect(lx, ry - 4, 1, 8); hbc.fillRect(lx + sw - 1, ry - 6, 3, 3); hbc.fillStyle = C_SKIN[3]; hbc.fillRect(lx + sw, ry - 6, 1, 1); }
+    // — bandera (cordes verlet) i estela de cinta en l'esprint
+    stepFlag(dt, tipx, tipy, run.e + (ph0 === IDLE ? 0 : 0.1), t); drawFlag(hbc, 1);
+    if (run.e > 0.2 && dt > 0) { h.trT -= dt; if (h.trT <= 0) { h.trT = 0.03; const e = h.flag[0][8], e2 = h.flag[1][8]; h.trail.push({ x: ox + (e.x + e2.x) / 2, y: oy + (e.y + e2.y) / 2 }); if (h.trail.length > 16) h.trail.shift(); } }
+    else if (h.trail.length && dt > 0) h.trail.shift();
+    for (const q of h.trail) q.x -= gp * dt;
+    // — compon al món: ombra, cinta, fantasmes, heroi
+    const sw = 34 - Math.round(hopY * 0.8) + (h.sq < 0 ? 2 : 0), sx0 = ox + HX - (sw >> 1);
+    ctx.fillStyle = "rgba(10,8,30,.35)"; ctx.fillRect(sx0, heroY + 1, sw, 2); ctx.fillRect(sx0 + 3, heroY + 3, sw - 6, 1);
+    if (h.trail.length > 2) for (let i = 1; i < h.trail.length; i++) { const a = h.trail[i - 1], b = h.trail[i]; ctx.globalAlpha = i / h.trail.length * 0.85; ln(a.x, a.y, b.x, b.y, i % 4 < 2 ? C_GOLD[3] : C_RED[2]); ln(a.x, a.y + 1, b.x, b.y + 1, i % 4 < 2 ? C_GOLD[2] : C_RED[1]); } ctx.globalAlpha = 1;
+    const gn = RM ? 0 : V.ghosts;
+    if (gn && run.e > 0.12) {
+      gcx.globalCompositeOperation = "copy"; gcx.drawImage(hb, 0, 0); gcx.globalCompositeOperation = "source-atop"; gcx.globalAlpha = 0.62; gcx.fillStyle = GCOL[run.tier][0]; gcx.fillRect(0, 0, HW, HH); gcx.globalAlpha = 1; gcx.globalCompositeOperation = "source-over";
+      const gap = Math.round(4 + 8 * run.e);
+      for (let i = gn; i >= 1; i--) { ctx.globalAlpha = 0.42 * (1 - (i - 1) / gn) * clamp(run.e * 1.6, 0, 1); ctx.drawImage(gc, ox - i * gap, oy); } ctx.globalAlpha = 1;
+    }
+    ctx.drawImage(hb, ox, oy);
+    h.sx = ox + HX; h.sy = heroY;
+  }
+  // ───────────────────────── l'avanç èpic: màquina d'estats anticipació → llançament → esprint → frenada ─────────────────────────
+  const GCOL = [null, ["#4fa3ff", "#9ad0ff", "#ffffff"], ["#ff5d5d", "#ffb08a", "#ffd24a"], ["#b58cff", "#e0c8ff", "#ffe27a"], ["#ffd24a", "#fff4a8", "#ff8a4a", "#ffffff"]];
+  // Paràmetres per raresa (1..4)
+  const VFX = [null,
+    { ant: 0.18, launch: 0.08, brake: 0.30, crouch: 2, stretch: 2, lead: 5, ghosts: 2, lines: 10, flash: 0.10, shake: 0, shakeMs: 0, hit: 0, ca: 0, spark: 0, wave: 54, gain: 0.55, land: 2.5, dim: 0, slow: 0 },
+    { ant: 0.22, launch: 0.10, brake: 0.35, crouch: 2.5, stretch: 3, lead: 6, ghosts: 2, lines: 16, flash: 0.14, shake: 1.2, shakeMs: 240, hit: 0, ca: 0, spark: 1, wave: 66, gain: 0.7, land: 3, dim: 0, slow: 0 },
+    { ant: 0.28, launch: 0.12, brake: 0.42, crouch: 3, stretch: 3, lead: 7, ghosts: 3, lines: 24, flash: 0.20, shake: 2.2, shakeMs: 380, hit: 60, ca: 1, spark: 1, wave: 86, gain: 0.85, land: 3.5, dim: 0, slow: 0 },
+    { ant: 0.35, launch: 0.15, brake: 0.50, crouch: 3, stretch: 4, lead: 8, ghosts: 4, lines: 34, flash: 0.30, shake: 3.5, shakeMs: 600, hit: 120, ca: 2, spark: 2, wave: 110, gain: 1, land: 4.5, dim: 0.15, slow: 0.4 }];
+  let camVel = 0, camArmed = false, camStart = 0, camDurS = 0, gt = 0, hitMs = 0, slowMs = 0, caMs = 0, caPx = 1, pend = 0, pendT = 0, bloomK = 0, vigC = null;
+  const easeSp = u => 1 - Math.pow(1 - u, 2.8);                       // arrencada forta i frenada llarga
+  function shake(a, ms) { if (RM) return; shakeA = a; shakeD = ms; shakeT0 = nowMs; }
+  function startRun(tier) {
+    run.tier = tier; run.ph = ANT; run.t = 0; run.dur = VFX[tier].ant; run.dim = 0;
+    hero.exprT = 0; camArmed = false;
+    const h = hero, V = VFX[tier], hx = W * A();
+    // la pols s'aspira cap als peus
+    for (let i = 0; i < 10 + tier * 4; i++) { const a = Math.random() * Math.PI, r = 20 + Math.random() * 18, x0 = hx + Math.cos(a) * r * (Math.random() < 0.5 ? -1 : 1), y0 = heroY - 1 - Math.sin(a) * r * 0.25; spawn({ kind: "in", x: x0, y: y0, vx: (hx - x0) / run.dur, vy: (heroY - y0) / run.dur, life: run.dur * (0.7 + Math.random() * 0.3), col: ROAD[3], sz: 1 }); }
+    if (tier === 4) shake(0.6, 350);
+  }
+  function enterLaunch() {
+    const V = VFX[run.tier], tier = run.tier, hx = W * A() + hero.lead;
+    run.ph = LAUNCH; run.t = 0; run.dur = V.launch; camFrom = cam; camArmed = true; camStart = gt; camDurS = camDur;
+    hitMs = V.hit; if (V.ca) { caMs = 140; caPx = V.ca; }
+    flash = { c: tier === 4 ? "#fff6c8" : GCOL[tier][1], a: V.flash }; shake(V.shake, V.shakeMs);
+    spawn({ kind: "wave", x: hx, y: heroY + 1, life: 0.55, sz: V.wave, col: GCOL[tier][0], gnd: true });
+    if (tier >= 3) spawn({ kind: "wave", x: hx, y: heroY + 1, life: 0.7, sz: V.wave * 0.6, col: GCOL[tier][2], gnd: true });
+    for (let i = 0; i < 12 + tier * 5; i++) { const s = (i % 2 ? 1 : -1) * (30 + Math.random() * 70); spawn({ kind: "dust", x: hx + (Math.random() - 0.5) * 20, y: heroY, vx: s, vy: -4 - Math.random() * 16, life: 0.5 + Math.random() * 0.4, sz: 4, gnd: true, cols: [ROAD[4], ROAD[3], ROAD[2]] }); }
+    gifts(tier, true); h2sparks(tier, hx);
+    if (window.Sfx && Sfx.launch) Sfx.launch(tier);
+  }
+  // guspires de l'escapament (darrere del tió) en el llançament
+  function h2sparks(tier, hx) { for (let i = 0; i < 8 + tier * 6; i++) spawn({ kind: "spark", x: hx - 22, y: heroY - 10 + Math.random() * 6, vx: -(80 + Math.random() * 140) * (0.6 + tier * 0.25), vy: -10 - Math.random() * 50, g: 120, life: 0.3 + Math.random() * 0.3, cols: [GCOL[tier][0], "#ffe27a", "#ff9a3a"], sz: 1, gnd: true }); }
+  function enterBrake() {
+    const V = VFX[run.tier], tier = run.tier, h = hero, hx = W * A();
+    run.ph = BRAKE; run.t = 0; run.dur = V.brake; camArmed = false;
+    h.sqv = -V.land * 22; h.push = 0.55; h.hopv = 0; shake(V.shake * 0.5, 200);
+    for (let i = 0; i < 16; i++) spawn({ kind: "dust", x: hx - 6 + Math.random() * 30, y: heroY, vx: 20 + Math.random() * 50, vy: -3 - Math.random() * 12, life: 0.5 + Math.random() * 0.4, sz: 4, gnd: true, cols: [ROAD[4], ROAD[3], ROAD[2]] });
+    for (let k = 0; k < 2; k++) spawn({ kind: "skid", x: hx - 14, y: heroY + 3 + k * 5, life: 1.4, len: 12 + tier * 3, gnd: true });
+    if (tier >= 3) flash = { c: GCOL[tier][1], a: 0.08 };
+    if (tier === 4) { bloomK = 1; if (!RM) slowMs = 400; for (let k = 0; k < 6; k++) queue.push({ t: nowMs + k * 260, fn: () => firework(W * (0.12 + Math.random() * 0.76), horizonY * (0.12 + Math.random() * 0.4), GCOL[4]) }); spawn({ kind: "ring", x: hx, y: heroY - 16, life: 0.9, max: 0.9, col: "#ffe27a", sz: 70 }); }
+    if (window.Sfx && Sfx.land) Sfx.land(tier);
+  }
+  function updateRun(dt) {
+    const V = VFX[run.tier];
+    run.t += dt;
+    if (run.ph === ANT) { run.dim = V.dim * sm(clamp(run.t / run.dur, 0, 1)); if (run.t >= run.dur) enterLaunch(); }
+    else if (run.ph === LAUNCH) { if (run.t >= run.dur) { run.ph = SPRINT; run.t = 0; } }
+    else if (run.ph === BRAKE) { run.dim *= Math.pow(0.02, dt); if (run.t >= run.dur) { run.ph = IDLE; run.dim = 0; hero.exprK = "h"; hero.exprT = 1.4; } }
+    const eT = camArmed && camDur > 0 ? V.gain * (1 - 0.6 * run.prog) : 0;
+    run.e += (eT - run.e) * Math.min(1, dt * (eT > run.e ? 14 : 5));
+    if (run.ph === IDLE) run.dim = 0;
+    bloomK = Math.max(0, bloomK - dt * 0.7);
+  }
+
+  // línies de concentració (anticipació), línies de velocitat en 3 capes de parallax (esprint)
+  function drawSpeed() {
+    if (RM) return;
+    const V = VFX[run.tier], hx = (hero.sx || W * A()), hy = heroY - 18;
+    if (run.ph === ANT && run.tier >= 3) {
+      const p = sm(clamp(run.t / run.dur, 0, 1)), n = run.tier === 4 ? 26 : 14;
+      ctx.fillStyle = "#fff"; ctx.globalAlpha = 0.25 + 0.5 * p;
+      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + H1(k) * 0.4, r1 = lerp(W * 0.42, 34, p) + H1(k * 3.3) * 10, r0 = r1 + 10 + H1(k * 1.9) * 14; ln(hx + Math.cos(a) * r0, hy + Math.sin(a) * r0 * 0.75, hx + Math.cos(a) * r1, hy + Math.sin(a) * r1 * 0.75, "#fff"); }
+      ctx.globalAlpha = 1;
+    }
+    if (run.e < 0.05) return;
+    const L = [{ sp: 140, len: 16, th: 1, a: 0.30, ys: 0.16 }, { sp: 260, len: 26, th: 1, a: 0.42, ys: 0.4 }, { sp: 480, len: 40, th: 2, a: 0.55, ys: 0.7 }];
+    for (let l = 0; l < 3; l++) {
+      const Ly = L[l], n = Math.round(V.lines * (0.45 + l * 0.35) / 1.5), W2 = W + 80;
+      ctx.fillStyle = l === 0 ? GCOL[run.tier][1] : "#ffffff"; ctx.globalAlpha = Ly.a * clamp(run.e * 1.5, 0, 1);
+      for (let k = 0; k < n; k++) {
+        const x = (((H1(k * 7.7 + l * 5.1) * W2 - gt * Ly.sp * (0.5 + run.e)) % W2) + W2) % W2 - 40, y = Math.floor(lerp(horizonY * 0.3, H, Ly.ys * 0.5 + H1(k * 3.1 + l * 17) * 0.55));
+        ctx.fillRect(Math.round(x), y, Math.round(Ly.len * (0.6 + run.e * 0.6)), Ly.th);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  // el fons llunyà deixa rastre horitzontal proporcional a la velocitat
+  function smear() {
+    if (RM || run.e < 0.08) return;
+    const y0 = Math.floor(horizonY * 0.4), hh = horizonY - y0, px = Math.max(1, Math.round(run.e * 3));
+    ctx.globalAlpha = 0.34; ctx.drawImage(bufC, 0, y0, W, hh, -px, y0, W, hh); ctx.globalAlpha = 0.18; ctx.drawImage(bufC, 0, y0, W, hh, -px * 2, y0, W, hh); ctx.globalAlpha = 1;
+  }
+  function buildVig() {
+    const [c, x] = mk(W, H), id = x.createImageData(W, H), d = id.data;
+    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const dx = (xx / W - 0.5) * 1.15, dy = (y / H - 0.52) * 1.0, r = Math.sqrt(dx * dx + dy * dy), a = clamp((r - 0.34) * 2.2, 0, 1); if (a > bay(xx, y)) { const o = (y * W + xx) * 4; d[o] = 6; d[o + 1] = 4; d[o + 2] = 20; d[o + 3] = 255; } }
+    x.putImageData(id, 0, 0); vigC = c;
+  }
+
+  const lights = [];                                                      // fonts de llum registrades per al bloom: [x, y, r, color]
+  let GLOW = null;
+  function buildGlow() {
+    GLOW = [6, 12, 22].map(r => spr(r * 2 + 1, r * 2 + 1, (set) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const a = Math.pow(1 - Math.hypot(x, y) / r, 1.6); if (a > 0 && a * 1.1 > bay(x + r, y + r)) set(x + r, y + r, [255, 255, 255]); } }));
+  }
+  function drawBloom() {
+    if (!GLOW || !lights.length) return;
+    const k = clamp(0.28 + bloomK * 0.5 + Math.max(0, (cam - 300) / 400) * 0.25, 0, 1);
+    ctx.globalCompositeOperation = "lighter";
+    for (const l of lights) { const g = GLOW[l[2]]; if (!g) continue; ctx.globalAlpha = k * (l[4] == null ? 1 : l[4]); ctx.drawImage(g, Math.round(l[0] - g.width / 2), Math.round(l[1] - g.height / 2)); }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; lights.length = 0;
+  }
+
+  // ───────────────────────── partícules ─────────────────────────
+  function spawn(o) { if (parts.length > 700) return; const p = Object.assign({ x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 1, col: "#fff", sz: 1, kind: "p", bounce: 0, gnd: false }, o); p.max = p.max || p.life; parts.push(p); }
+  function gifts(tier, jet) { const n = [0, 4, 7, 11, 18][tier], sp = jet ? 1 + tier * 0.9 : 1, hx = W * A() + hero.lead - 20, hy = heroY - 8; for (let i = 0; i < n; i++) spawn({ kind: "gift", x: hx, y: hy, vx: -(14 + Math.random() * 46) * sp - (jet ? 40 : 0), vy: -(40 + Math.random() * 60) * (jet ? 0.8 + tier * 0.1 : 1), g: 220, life: 1.5 + Math.random() * 0.6, max: 2, col: GCOL[tier][i % GCOL[tier].length], sz: 5, bounce: 2, gy: heroY + 2 + Math.random() * 7, gnd: true }); }
+  function firework(x, y, col) { spawn({ kind: "rocket", x, y: horizonY * 0.95, vx: 0, vy: -150, g: 60, life: Math.max(0.2, (horizonY * 0.95 - y) / 140), max: 1, col: "#ffe08a", fc: col }); }
+  function explode(x, y, cols) { for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, s = 28 + Math.random() * 26; spawn({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 38, life: 0.9 + Math.random() * 0.5, max: 1.4, col: cols[i % cols.length], sz: 2 }); } lights.push([x, y, 2, "#ffd", 0.8]); }
+  function burst(tier) {
+    tier = clamp(tier | 0, 1, 4);
+    if (RM) { gifts(tier); return; }                                  // sense moviment: només els regals
+    pend = tier; pendT = nowMs;
+  }
+  function celebrate() { for (let k = 0; k < 14; k++) queue.push({ t: nowMs + k * 220, fn: () => firework(W * (0.1 + Math.random() * 0.8), horizonY * (0.1 + Math.random() * 0.5), GCOL[4]) }); if (!RM) { flash = { c: "#fff", a: 0.6 }; shake(2, 500); } }
   function updateParts(dt) {
+    const gp = groundPx() * dt;
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i]; p.life -= dt; if (p.life <= 0) { if (p.kind === "rocket") explode(p.x, p.y, p.fc); parts.splice(i, 1); continue; }
       if (p.kind === "ring") continue;
-      p.vy += p.g * dt; p.x += p.vx * dt - (sprinting ? 90 * dt : 0); p.y += p.vy * dt;
+      if (p.gnd) p.x -= gp;
+      if (p.kind === "wave" || p.kind === "skid") continue;
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.kind === "gift" && p.y > p.gy && p.vy > 0) { if (p.bounce > 0) { p.y = p.gy; p.vy *= -0.45; p.vx *= 0.6; p.bounce--; } else { p.y = p.gy; p.vy = 0; p.vx = 0; } }
       if (p.kind === "rocket" && Math.random() < 0.8) spawn({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 6, vy: 10, g: 0, life: 0.3, max: 0.3, col: "#ffcf5c", sz: 1 });
     }
   }
   function drawParts() {
     for (const p of parts) {
-      const a = clamp(p.life / (p.max * 0.5), 0, 1);
-      if (p.kind === "ring") { const t = 1 - p.life / p.max, r = p.sz * t; ctx.globalAlpha = 1 - t; ctx.fillStyle = p.col; for (let a2 = 0; a2 < 48; a2++) { const an = a2 / 48 * Math.PI * 2; ctx.fillRect(Math.round(p.x + Math.cos(an) * r), Math.round(p.y + Math.sin(an) * r * 0.55), 2, 1); } ctx.globalAlpha = 1; continue; }
+      const f = 1 - p.life / p.max, a = clamp(p.life / (p.max * 0.5), 0, 1), col = p.cols ? p.cols[Math.min(p.cols.length - 1, Math.floor(f * p.cols.length))] : p.col;
+      if (p.kind === "ring") { const r = p.sz * f; ctx.globalAlpha = 1 - f; ctx.fillStyle = p.col; for (let a2 = 0; a2 < 48; a2++) { const an = a2 / 48 * Math.PI * 2; ctx.fillRect(Math.round(p.x + Math.cos(an) * r), Math.round(p.y + Math.sin(an) * r * 0.55), 2, 1); } ctx.globalAlpha = 1; continue; }
+      if (p.kind === "wave") { const r = p.sz * (1 - Math.pow(1 - f, 2.2)), n = Math.max(24, Math.round(r * 1.1)); ctx.globalAlpha = Math.pow(1 - f, 1.3); ctx.fillStyle = col; for (let k = 0; k < n; k++) { const an = k / n * Math.PI * 2; ctx.fillRect(Math.round(p.x + Math.cos(an) * r), Math.round(p.y + Math.sin(an) * r * 0.26), 2, Math.sin(an) > 0 ? 2 : 1); } ctx.globalAlpha = 1; continue; }
+      if (p.kind === "skid") { ctx.globalAlpha = clamp(p.life / p.max, 0, 1) * 0.6; ctx.fillStyle = "#2a1822"; ctx.fillRect(Math.round(p.x - p.len), Math.round(p.y), p.len, 1); ctx.fillStyle = "#4a3030"; ctx.fillRect(Math.round(p.x - p.len + 3), Math.round(p.y + 1), p.len - 6, 1); ctx.globalAlpha = 1; continue; }
       ctx.globalAlpha = a;
       if (p.kind === "gift") { const x = Math.round(p.x), y = Math.round(p.y); ctx.fillStyle = "#2a1432"; ctx.fillRect(x - 1, y - 6, 7, 7); ctx.fillStyle = p.col; ctx.fillRect(x, y - 5, 5, 5); ctx.fillStyle = "#ffe27a"; ctx.fillRect(x + 2, y - 5, 1, 5); ctx.fillRect(x, y - 3, 5, 1); ctx.fillRect(x + 1, y - 7, 1, 2); ctx.fillRect(x + 3, y - 7, 1, 2); }
-      else { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.sz, p.sz); }
+      else if (p.kind === "dust") { const s = 1 + Math.floor(f * p.sz); ctx.globalAlpha = a * 0.75; ctx.fillStyle = col; ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s); }
+      else if (p.kind === "spark") { ctx.fillStyle = col; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); ctx.globalAlpha = a * 0.5; ctx.fillRect(Math.round(p.x - p.vx * 0.03), Math.round(p.y - p.vy * 0.03), 1, 1) }
+      else { ctx.fillStyle = col; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.sz, p.sz); }
       ctx.globalAlpha = 1;
     }
   }
@@ -584,25 +783,46 @@
 
   function frame(ts) {
     raf = requestAnimationFrame(frame);
-    let dt = Math.min(0.05, (ts - (lastTs || ts)) / 1000); lastTs = ts; nowMs = ts;
-    if (slow > 0) { slow = Math.max(0, slow - dt); dt *= 0.45; }
-    if (camDur > 0) { const t = clamp((nowMs - camT0) / camDur, 0, 1); cam = lerp(camFrom, camT, ease(t)); if (t >= 1) { cam = camT; camDur = 0; sprinting = false; } }
-    while (reached < LANDMARKS.length && cam >= LANDMARKS[reached].km - 0.01) { const lm = LANDMARKS[reached]; reached++; if (onLmCb) onLmCb(lm); if (lm.km >= RUTA_MAX) celebrate(); }
+    const rdt = Math.min(0.05, (ts - (lastTs || ts)) / 1000); lastTs = ts; nowMs = ts;
+    let dt = rdt;
+    if (hitMs > 0) { hitMs -= rdt * 1000; dt = 0; } else if (slowMs > 0) { slowMs -= rdt * 1000; dt *= 0.35; }
+    if (caMs > 0) caMs -= rdt * 1000;
+    gt += dt;
+    if (pend && nowMs - pendT > 160) { gifts(pend); pend = 0; }          // burst sense setDistance
+    // càmera: el tween només corre quan la seqüència l'arma (després de l'anticipació)
+    const pc = cam;
+    if (camDur > 0 && camArmed) {
+      const u = clamp((gt - camStart) / camDur, 0, 1); run.prog = u; cam = lerp(camFrom, camT, easeSp(u));
+      if (u >= 1) { cam = camT; camDur = 0; camArmed = false; if (run.ph === SPRINT || run.ph === LAUNCH) enterBrake(); }
+    }
+    if (dt > 0) camVel = lerp(camVel, (cam - pc) / dt, 0.5);
+    updateRun(dt);
+    while (reached < LANDMARKS.length && cam >= LANDMARKS[reached].km - 0.01) { const lm = LANDMARKS[reached]; reached++; hero.salute = 1.8; hero.exprK = "h"; if (!RM && hero.hop === 0) hero.hopv = 55; if (onLmCb) onLmCb(lm); if (lm.km >= RUTA_MAX) celebrate(); }
     const ki = Math.round(cam); if (ki !== lastKm) { lastKm = ki; if (onDistCb) onDistCb(cam); }
     for (let i = queue.length - 1; i >= 0; i--) if (nowMs >= queue[i].t) { const q = queue.splice(i, 1)[0]; q.fn(); }
     updateParts(dt);
     const T = tod(cam);
-    renderTop(T); ctx.putImageData(topImg, 0, 0); renderGround(T); ctx.putImageData(grdImg, 0, horizonY);
+    renderTop(T); ctx.putImageData(topImg, 0, 0); smear(); renderGround(T); ctx.putImageData(grdImg, 0, horizonY);
     drawClouds(); drawLandmarks(); lane(0.2, 0, 46, 11, 0.35); lane(0.36, 1, 58, 23, 0.4); drawCastell(); drawGegants(); drawFlyers(); drawDrac();
     ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(T[3]); ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
-    drawStarsMoon(); drawHero(dt); lane(0.93, 2, 90, 37, 0.6); drawParts(); drawSpeed(); drawSnow();
-    if (flash.a > 0.01) { ctx.globalAlpha = flash.a; ctx.fillStyle = flash.c; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; flash.a *= Math.pow(0.002, dt); }
+    if (run.dim > 0.01) { ctx.globalAlpha = run.dim; ctx.fillStyle = "#0a0620"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    drawStarsMoon(); drawHero(dt); lane(0.93, 2, 90, 37, 0.6); drawParts(); drawSpeed(); drawSnow(); drawBloom();
+    if (run.e > 0.05 && vigC && !RM) { ctx.globalAlpha = clamp(run.e * 0.9, 0, 0.8); ctx.drawImage(vigC, 0, 0); ctx.globalAlpha = 1; }
+    if (flash.a > 0.01) { ctx.globalAlpha = flash.a; ctx.fillStyle = flash.c; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; flash.a *= Math.pow(0.002, rdt); }
     present();
   }
-  // Bolcat del buffer al canvas visible: el shake és un desplaçament enter retallat; les vores es repeteixen (mai buides)
+  // Bolcat del buffer al canvas visible: shake com a desplaçament enter retallat (les vores es repeteixen, mai buides) i aberració cromàtica
+  let chC = null, chX = null;
   function present() {
     let dx = 0, dy = 0;
     if (shakeA > 0 && !RM) { const t = (nowMs - shakeT0) / shakeD; if (t >= 1) shakeA = 0; else { const m = shakeA * (1 - t); dx = Math.round((Math.random() - 0.5) * 2 * m); dy = Math.round((Math.random() - 0.5) * 2 * m); } }
+    if (caMs > 0 && !RM) {
+      if (!chC || chC.width !== W || chC.height !== H) [chC, chX] = mk(W, H);
+      cx.globalCompositeOperation = "source-over"; cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H); cx.globalCompositeOperation = "lighter";
+      const d = Math.max(1, Math.round(caPx * clamp(caMs / 140, 0.5, 1)));
+      for (const ch of [["#ff0000", d], ["#00ff00", 0], ["#0000ff", -d]]) { chX.globalCompositeOperation = "source-over"; chX.drawImage(bufC, 0, 0); chX.globalCompositeOperation = "multiply"; chX.fillStyle = ch[0]; chX.fillRect(0, 0, W, H); cx.drawImage(chC, dx + ch[1], dy); }
+      cx.globalCompositeOperation = "source-over"; return;
+    }
     cx.drawImage(bufC, dx, dy);
     if (dx > 0) cx.drawImage(bufC, 0, 0, 1, H, 0, dy, dx, H); else if (dx < 0) cx.drawImage(bufC, W - 1, 0, 1, H, W + dx, dy, -dx, H);
     if (dy > 0) cx.drawImage(bufC, 0, 0, W, 1, dx, 0, W, dy); else if (dy < 0) cx.drawImage(bufC, 0, H - 1, W, 1, dx, H + dy, W, -dy);
@@ -614,10 +834,17 @@
     distOf,
     landmarks() { return LANDMARKS; },
     init(el) { cv = el; resize(); buildLandmarks(); buildHero(); loadArt(); start(); window.addEventListener("resize", resize); if (window.ResizeObserver) new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - cssW) > 1 || Math.abs(r.height - cssH) > 1) resize(); }).observe(cv); document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else start(); }); },
-    setDistance(km, opt) { opt = opt || {}; const dist = Math.max(0, km - camT); camFrom = cam; camT = km; camT0 = nowMs; if (RM || opt.animate === false || dist < 0.01) { camDur = 0; cam = km; sprinting = false; } else { camDur = clamp(1000 + dist * 36, 1500, 3200); sprinting = true; } },
+    setDistance(km, opt) {
+      opt = opt || {}; const dist = Math.max(0, km - camT); camFrom = cam; camT = km;
+      if (RM || opt.animate === false || dist < 0.01) { camDur = 0; camArmed = false; cam = km; run.ph = IDLE; run.e = 0; if (pend) { gifts(pend); pend = 0; } return; }
+      camDur = clamp(1 + dist * 0.036, 1.5, 3.2); const tier = pend || 1; pend = 0;
+      if (run.ph === LAUNCH || run.ph === SPRINT) { camStart = gt; camArmed = true; run.tier = Math.max(run.tier, tier); if (run.ph === SPRINT) { run.t = 0; } }
+      else if (run.ph === ANT) run.tier = Math.max(run.tier, tier);
+      else startRun(tier);
+    },
     burst, celebrate,
     onLandmark(cb) { onLmCb = cb; }, onDist(cb) { onDistCb = cb; },
-    reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; sprinting = false; reached = 1; lastKm = -1; parts.length = 0; queue.length = 0; shakeA = 0; flash.a = 0; slow = 0;  },
+    reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; camArmed = false; run.ph = IDLE; run.e = 0; run.dim = 0; camVel = 0; pend = 0; hitMs = 0; slowMs = 0; caMs = 0; hero.trail.length = 0; reached = 1; lastKm = -1; parts.length = 0; queue.length = 0; shakeA = 0; flash.a = 0; },
     km() { return cam; },
     topAt(km) { let r = null; for (const lm of LANDMARKS) if (km >= lm.km - 0.01) r = lm; return r; },
   };
