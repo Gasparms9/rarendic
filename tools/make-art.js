@@ -54,34 +54,18 @@ function siurana() {
       after: (b) => { const gy = H - top; for (let k = 0; k < 8; k++) house(b, 4 + k * 9 + (k % 2) * 2, gy - 7 - (k % 3), 7 + (k % 3), 7 + (k % 3), wall, roof, wall[0]); b.rect(72, gy - 22, 78, gy, wall[2]); b.rect(72, gy - 22, 74, gy, wall[3]); for (let j = 0; j < 4; j++) b.pset(75, gy - 20 + j * 4, wall[0]);
         for (let i = 0; i < 60; i++) { const ty = H - 18 - Math.round(P.fbm(100 + i * 0.1, 0, 2, 6) * 5); if (i % 4 === 0) { b.rect(86 + i, ty - 5, 86 + i + 4, ty, rgb("#46685a")); b.rect(86 + i, ty - 5, 86 + i + 1, ty, rgb("#6a8c70")); } } } }));
 }
-// ── Mont-rebei: congost amb perspectiva. Dues parets altes que convergeixen cap a un punt de fuga, estrats que hi conflueixen,
-//    esquerdes (rockHeight + surface), vegetació penjant, riu turquesa en V que s'endinsa i passera penjada amb catenària.
+// ── Mont-rebei (ronda 3): dos penya-segats alts i verticals, VISTOS DE COSTAT, amb un buit al mig on continua la vista llunyana.
+//    Només van a la capa mitjana; el pont penjat i el riu turquesa són al terra (world.js). Estrats amb rockHeight + surface.
 function montrebei() {
-  const W = 176, H = 124, VX = 88, TOPV = 54, WLV = 84, WLB = H - 4;           // punt de fuga a (VX, ~TOPV..WLV)
-  const cols = ramp(6, 28, 0.2, 0.12, 0.74), shadow = ramp(6, 230, 0.2, 0.1, 0.5), moss = ramp(4, 100, 0.34, 0.12, 0.4, 30), turq = ramp(6, 178, 0.5, 0.16, 0.8, 30);
-  const b = new P.Buf(W, H), hf = P.rockHeight({ sx: 9, sy: 26, seed: 7, crack: 0.14, tilt: 1.2, warp: 6, sub: 0.55 });
-  const edges = (x) => { const u = Math.min(1, Math.abs(x - VX) / VX), top = TOPV * Math.pow(1 - u, 1.12) - 6 * u, wl = WLV + (WLB - WLV) * Math.pow(u, 0.9); return { u, top, wl }; };
-  // paret: coordenades de la cara (u = distància al fugat, v = alçada normalitzada) → textura amb perspectiva
-  for (const side of [-1, 1]) {
-    const inside = (x, y) => { if (side < 0 ? x >= VX - 3 : x < VX + 3) return false; const e = edges(x); return y >= e.top && y < H; };
-    const wh = (x, y) => { const e = edges(x), v = (y - e.top) / Math.max(1, e.wl - e.top), tx = 1 / (0.12 + 0.88 * e.u); return hf(tx * 20 * side + (side > 0 ? 40 : 0), v * 70 + (1 - e.u) * 4) + Math.sin(v * 34 + (x < VX ? 0.4 : 1.3)) * 0.12; };   // estrats que conflueixen
-    P.surface(b, { height: wh, cols: side < 0 ? cols : shadow, moss, mossUp: 0.15, mossCut: 0.6, mask: inside, relief: 3.4, light: [-0.5, -0.6, 0.6], gain: side < 0 ? 1.1 : 0.88, dither: 0.14,
-      shade: (x, y) => { const e = edges(x); return Math.max(0.35, 1.08 - 0.5 * (1 - e.u) * 0.7 - 0.3 * ((y - e.top) / Math.max(1, e.wl - e.top))); } });
-  }
-  // fons: boirina blava a l'escletxa i serralada llunyana
-  for (let y = TOPV - 4; y < WLV + 1; y++) for (let x = VX - 4; x <= VX + 4; x++) if (!(b.get(x, y) >>> 24)) b.pset(x, y, turq[P.band(0.75 - (y - TOPV) / 80, 6, x, y)]);
-  // riu en V (turquesa) que s'estreny cap al punt de fuga, amb ones i reflex
-  for (let y = WLV - 2; y < H; y++) { const t = (y - WLV) / (H - WLV), half = 2 + 54 * Math.pow(Math.max(0, t), 0.95); for (let x = Math.round(VX - half); x <= Math.round(VX + half); x++) { const e = Math.abs(x - VX) / half, wave = Math.sin(y * 1.6 + x * 0.35 + Math.sin(x * 0.2) * 2) * 0.5 + 0.5, l = 0.62 - e * 0.28 + wave * 0.13 + (h1(x * 1.7 + y * 3.3) > 0.94 ? 0.22 : 0) - (1 - t) * 0.08; b.pset(x, y, turq[P.band(P.clamp(l), 6, x, y)]); } }
-  // vegetació penjant i arbustos als cants
+  const W = 214, H = 100, GAP = 70, cw = (W - GAP) / 2, cols = ramp(6, 28, 0.2, 0.12, 0.74), moss = ramp(4, 100, 0.34, 0.12, 0.4, 30);
+  const cliff = (side, seed) => massif(cw, H, (x) => { const u = side < 0 ? x : cw - 1 - x, face = cw - 6; if (u >= face) return 0; return [H - 14 - u * 0.12 + (P.fbm(x * 0.12, seed, 3, seed) - 0.5) * 10, side * (u / face) * 0.5]; },
+    { cols, moss, mossUp: 0.3, mossCut: 0.55, rock: { sx: 10, sy: 34, seed, crack: 0.14, tilt: 1.1, warp: 6, sub: 0.55 }, relief: 3.4, side: 0.2, gain: side < 0 ? 1.08 : 0.9 });
+  const L = cliff(-1, 5), R = cliff(1, 14), b = new P.Buf(W, H);
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const c = L.get(x, y); if (c) b.px[y * W + x] = c; const d = R.get(x, y); if (d) b.px[y * W + (W - cw) + x] = d; }
   const g = ramp(4, 105, 0.36, 0.1, 0.42, 30);
-  for (let k = 0; k < 42; k++) { const side = k % 2 ? 1 : -1, u = 0.12 + h1(k * 3.1) * 0.8, x = Math.round(VX + side * VX * u), e = edges(x), len = 3 + Math.floor(h1(k * 7.7) * 9); for (let j = 0; j < len; j++) b.pset(x + (j % 3 === 2 ? 1 : 0), Math.round(e.top + 1 + j), g[1 + ((j + k) % 3)]); }
-  for (let k = 0; k < 24; k++) { const x = 6 + k * 7 + (k % 3) * 2; if (Math.abs(x - VX) < 8) continue; const e = edges(x), y = Math.round(e.wl) - 1; for (let j = 0; j < 4; j++) for (let i = -2; i <= 2; i++) if (Math.abs(i) + j < 5) b.pset(x + i, y - j, g[(i + j) & 1 ? 2 : 1]); }
-  // passera penjada (catenària) de paret a paret, amb cables i tauladets
-  const wood = ramp(4, 30, 0.4, 0.18, 0.62, 20), xa = 12, xb = W - 12, ya = 46, yb = 44;
-  for (let x = xa; x <= xb; x++) { const t = (x - xa) / (xb - xa), cat = Math.cosh((t - 0.5) * 2.6) - 1, y = Math.round(lerpv(ya, yb, t) + (1 - (cat / (Math.cosh(1.3) - 1))) * 9); b.pset(x, y, wood[3]); b.pset(x, y + 1, wood[1]); if ((x - xa) % 5 === 2) for (let j = 2; j < 4; j++) b.pset(x, y + j, wood[2]); }
-  save("lm260", P.selout(b, cols[3], cols[0]));
+  for (let k = 0; k < 40; k++) { const side = k % 2 ? 1 : -1, x = side < 0 ? Math.round(8 + h1(k * 3.1) * (cw - 14)) : Math.round(W - cw + 4 + h1(k * 3.1) * (cw - 12)); let y = 0; while (y < H && !(b.get(x, y) >>> 24)) y++; for (let j = 0; j < 3 + Math.floor(h1(k * 7.7) * 7); j++) b.pset(x + (j % 3 === 2 ? 1 : 0), y + 1 + j, g[1 + ((j + k) % 3)]); }
+  save("lm260", b);
 }
-const lerpv = (a, b, t) => a + (b - a) * t;
 // ── Aigüestortes: cims nevats, estany i avets
 function aiguestortes() {
   const W = 168, H = 92, cols = ramp(6, 218, 0.16, 0.14, 0.7);
