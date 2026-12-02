@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const RM = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
-  const RUTA_MAX = 480, K = 6, ANCHOR = 0.34;
+  const RUTA_MAX = 480, K = 8, ANCHOR = 0.34;
   window.RUTA_MAX = RUTA_MAX;   // l'usa index.html (barra de ruta)
   // Posició horitzontal de l'heroi: surt de l'esquerra (línia de sortida) i s'acomoda al 34 % en els primers ~20 km
   function A() { return lerp(0.14, ANCHOR, sm(clamp(cam / 20, 0, 1))); }
@@ -312,7 +312,6 @@
 
   // ───────────────────────── estat ─────────────────────────
   let cv, cx, ctx, bufC, S = 2, W = 200, H = 400, horizonY = 0, heroY = 0, cssW = 390, cssH = 487;
-  let topImg = null, grdImg = null;
   let cam = 0, camT = 0, camFrom = 0, camDur = 0, nowMs = 0, lastTs = 0, raf = 0, running = false;
   let reached = 1, onLmCb = null, onDistCb = null, lastKm = -1;
   
@@ -322,95 +321,320 @@
     const r = cv.getBoundingClientRect(), cw = Math.max(200, r.width || 390), ch = Math.max(160, r.height || 487);
     cssW = cw; cssH = ch;
     // resolució interna per alçada: ~216 px sempre; en pantalles amples es veu més món
-    S = Math.max(2, Math.round(ch / 216)); W = Math.ceil(cw / S); H = Math.ceil(ch / S);
+    S = Math.max(2, Math.round(ch / 160)); W = Math.ceil(cw / S); H = Math.ceil(ch / S);
     cv.width = W; cv.height = H; cx = cv.getContext("2d"); cx.imageSmoothingEnabled = false;
     [bufC, ctx] = mk(W, H);                                   // el món es dibuixa en un buffer; el shake retalla (sense vores buides)
-    horizonY = Math.round(H * 0.5); heroY = Math.round(H * 0.8);
+    layout();
 
-    topImg = ctx.createImageData(W, horizonY); grdImg = ctx.createImageData(W, H - horizonY);
   }
 
   const SUNR = R(["#ff7a3c", "#ffa24a", "#ffcf5c", "#fff08a", "#fffbe0"]);
-  function renderTop(T) {
-    const d = topImg.data, N = 9;                                     // cel en 9 bandes planes (estil HDMA de la GBA)
-    const colAt = u => (u < 0.55 ? mix(T[0], T[1], u / 0.55) : mix(T[1], T[2], (u - 0.55) / 0.45));
-    for (let y = 0; y < horizonY; y++) {
-      const k = Math.min(N - 1, Math.floor(y / horizonY * N)), c = colAt((k + 0.5) / N);
-      for (let x = 0; x < W; x++) { const o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
-    }
-    const ang = clamp(cam / 330, 0, 1.05), el = Math.sin(Math.PI * clamp(ang * 0.95 + 0.03, 0, 1));
+  // ───────────────────────── ESCENA GBA per capes (ronda 3) ─────────────────────────
+  // Cel (bandes) → núvols → cims llunyans → turons B → turons A + fites (ancorades al terra) → prat → capa propera (bardisses, marges, oliveres,
+  // tanques, pobles) → plaça d'esdeveniments → camí empedrat → heroi → capa de primer pla (parallax 1,4, silueta fosca) → partícules.
+  // Cada capa té la seva paleta i el seu desplaçament ENTER. El temps del dia són 5 paletes (alba, dia, hora daurada, capvespre, nit): es canvia a salts.
+  const PAR = { far: 0.1, hillB: 0.3, hillA: 0.5, near: 0.75, road: 1, fg: 1.4 };
+  let farBase = 0, hillBaseB = 0, hillBaseA = 0, nearY1 = 0, nearY2 = 0, roadTop = 0, roadBot = 0, fgTop = 0;
+  function layout() {
+    horizonY = Math.round(H * 0.42); heroY = Math.round(H * 0.8); farBase = horizonY + 6; hillBaseB = horizonY + 14; hillBaseA = horizonY + 26;
+    nearY1 = hillBaseA + 12; nearY2 = nearY1 + 14; roadTop = heroY - 5; roadBot = heroY + 9; fgTop = Math.round(H * 0.88);
+  }
+  // ─ paletes de temps del dia ─
+  const STOPS = [0, 55, 230, 310, 400];
+  const SKY5 = [["#5b3f8f", "#ec7a8a", "#ffc482"], ["#2c6ed2", "#6eb4f0", "#c8e6fa"], ["#3c5ab4", "#f0a06e", "#ffcd78"], ["#2c266e", "#be5a78", "#fa9664"], ["#040616", "#101238", "#3c326e"]].map(a => a.map(hex));
+  const TF = [{ t: [255, 150, 140], a: 0.22, k: 0.96 }, { t: [255, 255, 255], a: 0, k: 1 }, { t: [255, 176, 84], a: 0.26, k: 1 }, { t: [128, 84, 172], a: 0.32, k: 0.84 }, { t: [30, 48, 128], a: 0.44, k: 0.7 }];
+  const BASEC = {
+    farD: "#6a82be", farL: "#98b2de", farS: "#f4f8ff", farSs: "#c4d4f0",
+    hill0: ["#2c7a3c", "#48a04a", "#78c458", "#a8dc72"], hill1: ["#98682a", "#c29a40", "#e0c060", "#f4de8a"], hill2: ["#256a46", "#3c9460", "#66bc7a", "#96d89c"], hill3: ["#587a68", "#88b298", "#cfe0d6", "#ffffff"],
+    gr0: ["#3a8c3c", "#58b048", "#86d060", "#b4e67e"], gr1: ["#a47a30", "#cca648", "#e8c866", "#f8e496"], gr2: ["#2e7a50", "#46a468", "#72c882", "#a0e0a4"], gr3: ["#6a8a78", "#9cc0a8", "#d8e8e0", "#ffffff"],
+    hedge: ["#1a4e2e", "#287a3a", "#40a048", "#72c860"], wall: ["#544e44", "#857f70", "#b6ae9a", "#e2dac6"], wood: ["#46281e", "#78482e", "#a8683a", "#d49a5a"],
+    road: ["#3c2a2a", "#7c5c48", "#a47e5a", "#cca472", "#ecd29c"], roofR: ["#74262a", "#a63c38", "#d46844", "#f29a5c"], walC: ["#9a866c", "#cdb994", "#ecdcb6", "#fff4d6"],
+    water: ["#12546a", "#1c8294", "#32b4ae", "#78dccf", "#c4f4eb"], dark: ["#0e2418", "#173222", "#22452e"], rock: ["#3e4658", "#68728a", "#98a4b8", "#c8d2e2"],
+  };
+  const PALC = new Map();
+  function pstate(km) { let i = 0; while (i < 4 && km >= STOPS[i + 1]) i++; if (i === 4) return [4, 0]; const t = (km - STOPS[i]) / (STOPS[i + 1] - STOPS[i]); return t < 0.4 ? [i, 0] : t < 0.6 ? [i, 1] : [i + 1, 0]; }
+  function getPal(km) {
+    const st = pstate(km), key = st[0] * 2 + st[1]; let P = PALC.get(key); if (P) return P;
+    const i = st[0], a = TF[i], b = TF[Math.min(4, i + 1)], tf = st[1] ? { t: mix(a.t, b.t, 0.5), a: (a.a + b.a) / 2, k: (a.k + b.k) / 2 } : a;
+    const s5 = st[1] ? [0, 1, 2].map(j => mix(SKY5[i][j], SKY5[i + 1][j], 0.5)) : SKY5[i], N = 9, colAt = u => (u < 0.55 ? mix(s5[0], s5[1], u / 0.55) : mix(s5[1], s5[2], (u - 0.55) / 0.45));
+    const tr = c => { const o = [c[0] * tf.k, c[1] * tf.k, c[2] * tf.k]; return mix(o, tf.t, tf.a); };
+    const haze = s5[2], P2 = { key, tf, tr, sky: Array.from({ length: N }, (_, j) => css(colAt((j + 0.5) / N))), hazeRgb: haze, haze: css(haze), night: i === 4 ? 1 : i === 3 && st[1] ? 0.5 : 0, c: {}, cl: {}, lm: new Map() };
+    for (const [name, v] of Object.entries(BASEC)) P2.c[name] = Array.isArray(v) ? v.map(x => css(tr(hex(x)))) : css(tr(hex(v)));
+    for (let r = 0; r < 4; r++) P2.c["hillB" + r] = BASEC["hill" + r].map(x => css(mix(tr(hex(x)), haze, 0.3)));      // turons del fons: perspectiva atmosfèrica
+    P2.c.farD2 = css(mix(tr(hex(BASEC.farD)), haze, 0.18)); P2.c.farL2 = css(mix(tr(hex(BASEC.farL)), haze, 0.18));
+    P2.c.sunSh = css(mix(tr([20, 30, 20]), tf.t, 0.1));
+    PALC.set(key, P2); return P2;
+  }
+  const region = km => (km < 105 ? 0 : km < 250 ? 1 : km < 345 ? 2 : 3);
+  const kmAt = (x, par) => cam + (x - W * A()) / (K * par);
+  const offOf = par => Math.round(cam * K * par);
+  const hCol = (P, r, par) => P.c[(par === PAR.hillB ? "hillB" : "hill") + r];
+
+  // ─ tipografia de píxels 3x5 (rètols i fites quilomètriques) ─
+  const FONT = { A: "010101111101101", B: "110101110101110", C: "011100100100011", D: "110101101101110", E: "111100110100111", F: "111100110100100", G: "011100101101011", H: "101101111101101", I: "111010010010111", J: "001001001101010", K: "101101110101101", L: "100100100100111", M: "101111111101101", N: "110101101101101", O: "010101101101010", P: "110101110100100", Q: "010101101111011", R: "110101110101101", S: "011100010001110", T: "111010010010010", U: "101101101101111", V: "101101101101010", W: "101101111111101", X: "101101010101101", Y: "101101010010010", Z: "111001010100111", 0: "111101101101111", 1: "010110010010111", 2: "110001010100111", 3: "110001010001110", 4: "101101111001001", 5: "111100110001110", 6: "011100111101111", 7: "111001010010010", 8: "111101111101111", 9: "111101111001110", "-": "000000111000000", " ": "000000000000000", ".": "000000000000010" };
+  function textW(t) { return t.length * 4 - 1; }
+  function drawText(g, t, x, y, col) { g.fillStyle = col; for (let i = 0; i < t.length; i++) { const f = FONT[t[i]] || FONT[" "]; for (let k = 0; k < 15; k++) if (f[k] === "1") g.fillRect(x + i * 4 + (k % 3), y + ((k / 3) | 0), 1, 1); } }
+  const SIGNC = new Map();
+  function signCel(text, P) {                                       // rètol de fusta amb el nom del poble (es pinta una vegada per paleta)
+    const key = text + P.key; let c = SIGNC.get(key); if (c) return c;
+    const w = textW(text) + 7, [cc, g] = mk(w, 20); g.fillStyle = P.c.wood[0]; g.fillRect(w >> 1, 11, 2, 9); g.fillRect(0, 0, w, 11); g.fillStyle = P.c.wood[2]; g.fillRect(1, 1, w - 2, 9); g.fillStyle = P.c.wood[3]; g.fillRect(1, 1, w - 2, 1);
+    drawText(g, text, 3, 3, P.c.walC[3]); SIGNC.set(key, cc); return cc;
+  }
+  const MARKERS = [[0, "BARCELONA"], [25, "SAGRADA"], [60, "MONTSERRAT"], [110, "POBLET"], [150, "SIURANA"], [200, "LLEIDA"], [260, "MONT-REBEI"], [320, "AIGUESTORTES"], [400, "PICA D ESTATS"], [480, "ARAN"]];
+
+  // ─ cel, sol, núvols ─
+  function drawSky(P) {
+    const hh = farBase + 4, bh = hh / 9; for (let b = 0; b < 9; b++) { ctx.fillStyle = P.sky[b]; ctx.fillRect(0, Math.floor(b * bh), W, Math.ceil(bh) + 1); }
     SUN = null;
-    if (cam < 345) {
-      const sx = W * (0.14 + 0.72 * ang), sy = horizonY * (0.95 - 0.78 * el), r = 11, low = 1 - clamp(el * 3, 0, 1), GL = r * 3.6;
-      SUN = { x: Math.round(sx), y: Math.round(sy) }; lights.push([sx, sy, 2, 0, 0.5 + 0.3 * low]);
-      for (let y = Math.max(0, Math.floor(sy - GL)); y < Math.min(horizonY, Math.ceil(sy + GL)); y++) for (let x = Math.max(0, Math.floor(sx - GL)); x < Math.min(W, Math.ceil(sx + GL)); x++) {
-        const dd = Math.hypot(x - sx, y - sy); if (dd > GL) continue; const o = (y * W + x) * 4;
-        if (dd <= r) { const l = clamp(1 - dd / r * 0.55 + (x < sx ? 0.08 : -0.08) - low * 0.25, 0, 1), c = pick(SUNR, l, x, y); d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
-        else { const ring = dd < r * 1.45 ? 0.5 : dd < r * 2.1 ? 0.26 : 0; if (ring) { const g = mix([d[o], d[o + 1], d[o + 2]], SUNR[low > 0.4 ? 1 : 2], ring); d[o] = g[0]; d[o + 1] = g[1]; d[o + 2] = g[2]; } }
+    if (cam < 345) {                                               // sol: disc pla amb dos anells de halo
+      const ang = clamp(cam / 330, 0, 1.05), el = Math.sin(Math.PI * clamp(ang * 0.95 + 0.03, 0, 1)), sx = Math.round(W * (0.14 + 0.72 * ang)), sy = Math.round(horizonY * (0.95 - 0.78 * el)), r = 8, low = el < 0.33;
+      SUN = { x: sx, y: sy }; const cols = [low ? "#ff9a4a" : "#ffd860", low ? "#ffb85a" : "#ffe890", "#fff6c8"];
+      disc2(sx, sy, r * 2.1, css(mix(hex(low ? "#f08a6a" : "#bcd8f4"), P.hazeRgb, 0.4))); disc2(sx, sy, r * 1.55, css(mix(hex(low ? "#ffa060" : "#e0f0fc"), P.hazeRgb, 0.3)));
+      disc2(sx, sy, r, cols[0]); disc2(sx - 1, sy - 1, r - 2, cols[1]); disc2(sx - 2, sy - 2, r - 5, cols[2]);
+    }
+  }
+  const CDES = [[[8, 9, 7, 5], [16, 7, 6, 5], [23, 10, 5, 4]], [[10, 12, 9, 6], [21, 8, 9, 7], [33, 11, 8, 6], [22, 13, 15, 5]], [[12, 16, 11, 8], [26, 10, 11, 9], [40, 12, 10, 8], [52, 16, 9, 6], [30, 17, 24, 6], [18, 9, 7, 6]], [[10, 5, 9, 3], [24, 4, 12, 3], [40, 5, 10, 3], [28, 6, 22, 2]], [[7, 8, 6, 6], [13, 6, 6, 7], [19, 8, 5, 5]]];
+  function cloudCel(d, P) {
+    if (P.cl[d]) return P.cl[d];
+    const des = CDES[d]; let w = 0, h = 0; for (const e of des) { w = Math.max(w, e[0] + e[2] + 1); h = Math.max(h, e[1] + e[3] + 1); }
+    const base = h - 2, tones = ["#ffffff", "#d6e0f6", "#a2b0d8"].map(x => css(P.tr(hex(x)))), inside = (x, y) => { if (y > base) return false; for (const e of des) { const dx = (x + 0.5 - e[0]) / e[2], dy = (y + 0.5 - e[1]) / e[3]; if (dx * dx + dy * dy < 1) return true; } return false; };
+    const [c, g] = mk(w + 1, h + 1);
+    for (let y = 0; y <= h; y++) for (let x = 0; x <= w; x++) { if (!inside(x, y)) continue; const up = !inside(x, y - 1), left = !inside(x - 1, y), low = y >= base - 1 || !inside(x, y + 2); g.fillStyle = up || (left && y < base * 0.6) ? tones[0] : low ? tones[2] : tones[1]; g.fillRect(x, y, 1, 1); }
+    return (P.cl[d] = c);
+  }
+  function drawClouds(P) {
+    const fade = clamp(1.05 - Math.max(0, (cam - 380) / 60), 0.15, 1);
+    for (let layer = 0; layer < 2; layer++) {
+      const par = 0.04 + layer * 0.06, sp = 150 + layer * 60, off = Math.round(cam * K * par + tt / 1000 * (RM ? 0 : 2 + layer * 2));
+      for (let k = Math.floor((off - 70) / sp); k <= Math.floor((off + W + 70) / sp); k++) {
+        const r = H1(k * 5.7 + layer * 31), d = (Math.floor(r * 10) + layer * 2) % 5, c = cloudCel(d, P), x = Math.round(k * sp + r * 50 - off), y = Math.round(horizonY * (0.08 + 0.46 * H1(k * 2.3 + layer * 9)) + layer * 6);
+        ctx.globalAlpha = fade; ctx.drawImage(c, x, y); ctx.globalAlpha = 1;
       }
     }
-    const far = R(["#7480b8", "#8e9cc8", "#aab8da", "#c8d4ee"]), mid = R(["#3e5a86", "#587ca6", "#7a9ec2", "#a0bcd8"]), near = R(["#1d4a46", "#2e6c52", "#468e5c", "#6cb26a"]);
-    ridge(d, T, 0.07, horizonY, horizonY * 0.5, 0.02, 11, far, 0.7, false);
-    ridge(d, T, 0.16, horizonY, horizonY * 0.4, 0.034, 47, mid, 0.5, false);
-    ridge(d, T, 0.34, horizonY, horizonY * 0.26, 0.05, 93, near, 0.32, true);
-    drawMist(d, T);
   }
-  function ridge(d, T, par, base, ampPx, freq, seed, ramp, hazeA, trees) {
-    const off = Math.round(cam * K * par), hs = [], hx = W * A();
-    for (let x = -1; x <= W; x++) { const km = clamp(cam + (x - hx) / (K * par), 0, 480), a = regAmp(km), n = fbm((x + off) * freq + seed, 4), rg = 1 - Math.abs(2 * fbm((x + off) * freq * 0.7 + seed + 40, 3) - 1); hs[x + 1] = ampPx * (0.12 + 0.88 * (0.55 * rg + 0.45 * n)) * a * 0.72; }
+  // ─ cims llunyans: silueta amb 2 tons i neu des del km 250 ─
+  function drawFar(P) {
+    const off = offOf(PAR.far), hs = [], amps = [], hx = W * A();
+    for (let x = -1; x <= W; x++) { const km = clamp(kmAt(x, PAR.far), 0, 480), a = regAmp(km), wx = x + off, n = fbm(wx * 0.018 + 11, 4), rg = 1 - Math.abs(2 * fbm(wx * 0.011 + 51, 3) - 1); hs[x + 1] = H * 0.26 * (0.12 + 0.88 * (0.55 * rg + 0.45 * n)) * a * 0.8; amps[x + 1] = km; }
     for (let x = 0; x < W; x++) {
-      const h = hs[x + 1], top = Math.floor(base - h), sl = hs[x + 2] - hs[x], km = clamp(cam + (x - hx) / (K * par), 0, 480), snow = regSnow(km), snowH = ampPx * 0.42;
-      for (let y = Math.max(0, top); y < base; y++) {
-        const dep = (y - top) / Math.max(1, h); let l = 0.55 + sl * 0.2 - dep * 0.1 + (H1(x * 2.1 + y * 0.7) - 0.5) * 0.06; if (y < top + 1) l += 0.2;
-        let c = (snow > 0.05 && h > snowH && y < top + (h - snowH) * 0.6 * snow + (H1(x * 1.9) - 0.5) * 3) ? pick(RP.snow, clamp(l + 0.05, 0, 1), x, y) : pick(ramp, clamp(l, 0, 1), x, y);
-        if (hazeA * dep * dep * 1.4 > 0.45) c = mix(c, T[2], 0.5);
-        const o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2];
-      }
-      if (trees && H1(Math.floor((x + off) / 3) * 5.3) > 0.52 && h > 4 && regAmp(km) < 1.15) {
-        const th = 5 + Math.floor(H1(Math.floor((x + off) / 3)) * 4);
-        for (let r = 0; r < th; r++) { const hw = Math.floor((th - r) / 3), y = top - r + 1; if (y < 0) continue; for (let i = -hw; i <= hw; i++) { const xx = x + i; if (xx < 0 || xx >= W) continue; const c = RP.green[i <= 0 ? 2 : 0], o = (y * W + xx) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; } }
-      }
+      const h = hs[x + 1], top = Math.floor(farBase - h), sl = hs[x + 2] - hs[x], km = amps[x + 1], snow = sm(clamp((km - 235) / 50, 0, 1)), lit = sl > -0.2;
+      ctx.fillStyle = lit ? P.c.farL2 : P.c.farD2; ctx.fillRect(x, top, 1, farBase - top);
+      if (snow > 0.1 && h > H * 0.1) { const sh = Math.round((h - H * 0.09) * 0.55 * snow + (H1(x * 0.7 + off) - 0.5) * 2); if (sh > 0) { ctx.fillStyle = lit ? P.c.farS : P.c.farSs; ctx.fillRect(x, top, 1, sh); } }
     }
   }
-  function renderGround(T) {
-    const d = grdImg.data, GH = H - horizonY, hx = W * A(), ramps = [];
-    for (let x = 0; x < W; x += 4) ramps.push(groundRamp(clamp(cam + (x - hx) / K, 0, 480)));
-    const roadTop = heroY - 3 - horizonY, roadBot = heroY + 11 - horizonY, wt = tt / 1000, wk = [], wcol = [];
-    for (let x = 0; x < W; x += 4) { const kk = clamp(cam + (x - hx) / K, 0, 480); wk.push(waterK(kk)); wcol.push(kk < 296 ? 0 : 1); }
-    for (let yy = 0; yy < GH; yy++) {
-      const dd = (yy + 1) / GH, sp = 0.18 + 1.65 * dd, cell = Math.max(2, Math.round(2 + dd * 8)), off = Math.round(cam * K * sp), y = yy + horizonY, inRoad = yy >= roadTop && yy <= roadBot;
-      for (let x = 0; x < W; x++) {
-        const wx = x + off, cxn = Math.floor(wx / cell), cyn = Math.floor(yy / (cell * 0.6)), tv = H1(cxn * 7.13 + cyn * 3.71), ramp = ramps[x >> 2]; let c;
-        let wat = false;
-        const wkv = wk[x >> 2];
-        if (wkv > 0.08 && dd > 0.03 && dd < 0.42) { const cyc = 0.16 + 0.05 * Math.sin(wx * 0.0042 + 1.3) + 0.02 * Math.sin(wx * 0.013), hh = 0.1 * Math.sqrt(wkv) * (0.8 + 0.4 * vn(wx * 0.006)); wat = Math.abs(dd - cyc) < hh; if (wat) { const edge = Math.abs(dd - cyc) > hh - 0.012; const wv = Math.sin(wx * 0.2 / Math.max(1, cell * 0.4) + yy * 1.9 + wt * 1.6 + Math.sin(wx * 0.05) * 2) * 0.5 + 0.5; let l = 0.5 + wv * 0.22 - Math.abs(dd - cyc) / hh * 0.18; if (H1(Math.floor(wx / 3) * 5.1 + yy * 2.3 + Math.floor(wt * 2)) > 0.955) l += 0.3; c = pick(wcol[x >> 2] ? RP.sea : TURQ, clamp(edge ? 0.96 : l, 0, 1), x, y); c = mix(c, T[1], 0.28); } }
-        if (wat) { /* aigua */ } else if (inRoad) { const edge = yy - roadTop < 2 || roadBot - yy < 2, rut = (yy - roadTop === 4 || yy - roadTop === 8) ? 0.12 : 0; let l = 0.52 + (H1(Math.floor(wx / 2) * 3.3 + yy * 1.7) - 0.5) * 0.28 - rut + (edge ? -0.2 : 0); if (H1(Math.floor(wx / 3) * 9.7 + yy) > 0.93) l += 0.3; c = pick(ROAD, clamp(l, 0, 1), x, y); }
-        else {
-          // retalls de camps a gran escala + solcs en perspectiva + flors escadusseres (píxels petits, no ratlles)
-          const patch = fbm(wx / (cell * 8) + yy * 0.07 + 3.1, 3), furrow = (dd > 0.12 && yy % Math.max(3, Math.round(2 + dd * 6)) === 0) ? 0.75 : 0;
-          const v = 2 + (patch - 0.5) * 3.4 + (tv - 0.5) * 0.8 - furrow;
-          c = pick(ramp, clamp(v / 4, 0, 1), x, y);
-          if (dd > 0.3 && tv > 0.985 && (Math.floor(wx) % cell === (cell >> 1)) && yy % 2 === 0) c = tv > 0.993 ? RP.red[3] : RP.gold[3];
-          if (dd < 0.16) { c = mix(c, T[2], dd < 0.07 ? 0.55 : 0.3); } else if (dd > 0.8) c = mix(c, [0, 0, 20], (dd - 0.8) * 0.5);
-        }
-        const o = (yy * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+  // ─ turons: rodons, amb franges tonals, bosquets, vinyes (Penedès), terrasses i masies ─
+  function hillTop(wx, base, amp, s) { return base - amp * (0.4 + 0.6 * (0.5 + 0.5 * (0.6 * Math.sin(wx * 0.019 + s) + 0.4 * Math.sin(wx * 0.047 + s * 2.3)))); }
+  function clump(x, y, r, P, hc) { const c = hc; ctx.fillStyle = P.c.hedge[0]; disc2(x, y + 1, r + 1, P.c.hedge[0]); disc2(x, y, r, P.c.hedge[1]); disc2(x - 1, y - 1, r - 1.5, P.c.hedge[2]); ctx.fillStyle = P.c.hedge[3]; ctx.fillRect(x - 2, y - r + 1, 2, 1); }
+  function houseAt(x, y, w, h, P, wallN, lit, k) {            // masia: parets cremades, teulada vermella, finestres (encesos de nit)
+    ctx.fillStyle = P.c.walC[1]; ctx.fillRect(x, y - h, w, h); ctx.fillStyle = P.c.walC[0]; ctx.fillRect(x + w - 2, y - h, 2, h); ctx.fillStyle = P.c.walC[2]; ctx.fillRect(x, y - h, 1, h);
+    ctx.fillStyle = P.c.roofR[1]; ctx.fillRect(x - 1, y - h - 1, w + 2, 2); ctx.fillStyle = P.c.roofR[2]; ctx.fillRect(x + 1, y - h - 3, w - 2, 2); ctx.fillStyle = P.c.roofR[3]; ctx.fillRect(x + 2, y - h - 3, w - 5, 1);
+    const wc = lit ? "#ffd36a" : P.c.walC[0]; ctx.fillStyle = wc; ctx.fillRect(x + 2, y - h + 2, 2, 2); if (w > 9) ctx.fillRect(x + w - 5, y - h + 2, 2, 2); ctx.fillStyle = P.c.dark[0]; ctx.fillRect(x + (w >> 1) - 1, y - 3, 2, 3);
+    if (lit) lights.push([x + 3, y - h + 3, 0, 0, 0.8]);
+  }
+  function drawHills(P, par, base, amp, seed, isA) {
+    const off = offOf(par), B = hillBaseB, tops = [];
+    for (let x = 0; x < W; x++) tops[x] = Math.round(hillTop(x + off, base, amp, seed));
+    for (let x = 0; x < W; x++) {
+      const km = kmAt(x, par), r = region(km), cols = hCol(P, r, par), top = tops[x], bot = base + 4;
+      if (r === 1) {                                           // terrasses seques: franges esglaonades amb filet de pedra
+        for (let y = top, band = 0; y < bot; y += 6, band++) { ctx.fillStyle = band & 1 ? cols[1] : cols[2]; ctx.fillRect(x, y, 1, Math.min(6, bot - y)); ctx.fillStyle = P.c.wall[2]; if (band > 0 && (x & 3) !== 3) ctx.fillRect(x, y, 1, 1); }
+        ctx.fillStyle = cols[3]; ctx.fillRect(x, top, 1, 1);
+      } else {
+        ctx.fillStyle = cols[2]; ctx.fillRect(x, top, 1, bot - top); ctx.fillStyle = cols[3]; ctx.fillRect(x, top, 1, 2);
+        const mid = top + Math.round((bot - top) * 0.45); ctx.fillStyle = cols[1]; ctx.fillRect(x, mid, 1, bot - mid); ctx.fillStyle = cols[0]; ctx.fillRect(x, bot - 4, 1, 4);
       }
     }
+    // decoracions per «rajoles» de món (parallax enter)
+    const sl = 20, k0 = Math.floor((off - 10) / sl), k1 = Math.floor((off + W + 10) / sl);
+    for (let k = k0; k <= k1; k++) {
+      const x = k * sl + Math.floor(H1(k * 3.7 + seed) * 8) - off + 4; if (x < -12 || x > W + 12) continue; const km = kmAt(x, par), r = region(km), top = tops[clamp(x, 0, W - 1)], hv = H1(k * 1.9 + seed * 3);
+      if (r === 0 && km > 14 && km < 92 && isA && hv < 0.28) {   // vinyes: files paral·leles
+        const vw = 26; ctx.fillStyle = P.c.hill0[0]; for (let yy = top + 5; yy < base + 1; yy += 3) ctx.fillRect(x - 2, yy, vw, 1); ctx.fillStyle = P.c.hill0[3]; for (let yy = top + 6; yy < base + 1; yy += 6) ctx.fillRect(x, yy, vw - 4, 1);
+      } else if (hv > 0.52 && r !== 1 && !(r === 3 && km > 400)) clump(x, top + 3, 3 + (hv > 0.8 ? 2 : 0), P);
+      else if (hv > 0.46 && hv <= 0.52 && isA) houseAt(x - 4, top + 8, 9, 6, P, 0, P.night > 0.4 && H1(k * 9.1) < 0.8, k);
+    }
   }
-  function drawLandmarks() {
-    const hx = W * A(), base = horizonY + Math.round((H - horizonY) * 0.24);
-    for (const lm of LANDMARKS) { const c = LM[lm.km]; if (!c) continue; const x = Math.round(hx + W * 0.3 + (lm.km - cam) * K * 0.7 - c.width / 2); if (x > W + 4 || x + c.width < -4) continue; ctx.drawImage(c, x, base - c.height); }
+  // ─ fites: dempeus SOBRE els turons, amb un mont de terra a la base (contacte amb el terra), recolorides a la paleta actual ─
+  function lmTinted(c, P) {
+    let t = P.lm.get(c); if (t) return t;
+    t = recolor(c, (d) => { for (let o = 0; o < d.length; o += 4) { if (!d[o + 3]) continue; const m = P.tr([d[o], d[o + 1], d[o + 2]]); d[o] = m[0]; d[o + 1] = m[1]; d[o + 2] = m[2]; } });
+    P.lm.set(c, t); return t;
+  }
+  function drawLandmarks(P) {
+    const hx = W * A(), base = hillBaseA + 3;
+    for (const lm of LANDMARKS) {
+      const c = LM[lm.km]; if (!c) continue; const w = c.width, xc = hx + (lm.km === 260 ? 0 : W * 0.3) + (lm.km - cam) * K * PAR.hillA, x = Math.round(xc - w / 2); if (x > W + 4 || x + w < -4) continue;
+      const r = region(lm.km), cols = P.c["hill" + r];
+      if (lm.km !== 260) {                                          // mont de terra: la fita no flota
+        const mw = Math.min(w + 26, 150), mx = Math.round(xc - mw / 2);
+        for (let j = 0; j < 7; j++) { const ins = Math.max(0, 8 - Math.round(j * 1.4)); ctx.fillStyle = j === 0 ? cols[3] : j < 3 ? cols[2] : j < 5 ? cols[1] : cols[0]; ctx.fillRect(mx + ins, base - 3 + j, mw - 2 * ins, 1); }
+        clump(mx + 6, base - 2, 3, P); clump(mx + mw - 7, base - 2, 3, P);
+      }
+      ctx.drawImage(lmTinted(c, P), x, base + 1 - c.height + (lm.km === 260 ? 22 : 0));
+    }
     drawStartArch();
   }
-  // Arc de sortida damunt el camí: dos pals de fusta, tela de senyera i banderes a quadres
+  // ─ gorja de Mont-rebei: el riu turquesa travessa el terra i el camí passa per un pont penjat (x en coordenades de pantalla) ─
+  function gorgeRange() { const hx = W * A(), x1 = Math.round(hx + (254 - cam) * K), x2 = Math.round(hx + (266 - cam) * K); return (x2 < -4 || x1 > W + 4) ? null : [x1, x2]; }
+  function drawRiver(P, g) {
+    const [x1, x2] = g, wc = P.c.water, y0 = hillBaseA + 6, fr = (af >> 2) % 3;
+    for (let x = Math.max(0, x1); x < Math.min(W, x2); x++) {
+      const e = Math.min(x - x1, x2 - x), bank = e < 4;
+      for (let y = y0; y < H; y += 2) { const d = (y - y0) / (H - y0); let c = bank ? P.c.rock[1 + (e & 1)] : wc[1 + (d > 0.5 ? 0 : 1)]; if (!bank) { const wave = ((x + y * 2 + fr * 3) % 9) < 2; c = wave ? wc[3] : (((x >> 1) + y + fr) % 7 === 0 ? wc[4] : c); } ctx.fillStyle = c; ctx.fillRect(x, y, 1, 2); }
+    }
+    ctx.fillStyle = P.c.rock[0]; ctx.fillRect(x1, y0, 1, H - y0); ctx.fillRect(x2 - 1, y0, 1, H - y0); ctx.fillStyle = P.c.rock[3]; ctx.fillRect(x1 + 1, y0, 1, H - y0);
+  }
+  function drawBridge(P, g) {
+    const [x1, x2] = g, wd = P.c.wood, top = roadTop - 1, bot = roadBot + 1;
+    for (let x = x1 - 4; x < x2 + 4; x++) { if (x < 0 || x >= W) continue; for (let y = top; y <= bot; y++) { ctx.fillStyle = (x - x1) % 5 === 0 ? wd[0] : y === top ? wd[3] : y > bot - 2 ? wd[1] : wd[2]; ctx.fillRect(x, y, 1, 1); } }
+    const sag = 7, railY = top - 11;                                           // baranes: cables en catenària amb muntants
+    for (let x = x1 - 4; x < x2 + 4; x++) { if (x < 0 || x >= W) continue; const t = (x - x1 + 4) / (x2 - x1 + 8); ctx.fillStyle = wd[3]; ctx.fillRect(x, railY + Math.round((1 - Math.pow(2 * t - 1, 2)) * sag), 1, 1); }
+    for (let x = x1 - 4; x < x2 + 4; x += 10) { if (x < 0 || x >= W) continue; const t = (x - x1 + 4) / (x2 - x1 + 8), ry = railY + Math.round((1 - Math.pow(2 * t - 1, 2)) * sag); ctx.fillStyle = wd[1]; ctx.fillRect(x, ry, 2, top - ry); ctx.fillStyle = wd[3]; ctx.fillRect(x, ry, 1, top - ry); }
+  }
+  // ─ prat base (franges planes per regió, en blocs de 8 px) ─
+  function drawGround(P, g) {
+    const off = offOf(PAR.near), y0 = hillBaseA + 3;
+    for (let x0 = -(off % 8 + 8) % 8 - 8 + 8; x0 < W + 8; x0 += 8) {
+      const xx = x0 - 8, km = kmAt(xx + 4, PAR.near), r = region(km), cs = P.c["gr" + r];
+      ctx.fillStyle = cs[1]; ctx.fillRect(xx, y0, 8, nearY2 - y0 - 2); ctx.fillStyle = cs[2]; ctx.fillRect(xx, nearY2 - 2, 8, roadTop - nearY2 + 2); ctx.fillStyle = cs[0]; ctx.fillRect(xx, y0, 8, 2);
+      ctx.fillStyle = cs[0]; ctx.fillRect(xx, roadBot, 8, H - roadBot);
+      if (((xx + off) >> 3) % 3 === 0) { ctx.fillStyle = cs[3]; ctx.fillRect(xx + 2, y0 + 6, 3, 1); ctx.fillRect(xx + 4, nearY2 + 2, 3, 1); }
+    }
+  }
+  function hedge(x, y, w, P) { for (let i = 0; i < w; i++) { const h = 5 + Math.round(1.6 * Math.sin(i * 0.8) + (i % 7 === 3 ? 1 : 0)); ctx.fillStyle = P.c.hedge[1]; ctx.fillRect(x + i, y - h, 1, h); ctx.fillStyle = P.c.hedge[2]; ctx.fillRect(x + i, y - h, 1, 2); if (i % 5 === 2) { ctx.fillStyle = P.c.hedge[3]; ctx.fillRect(x + i, y - h, 1, 1); } ctx.fillStyle = P.c.hedge[0]; ctx.fillRect(x + i, y - 2, 1, 2); } }
+  function stoneWall(x, y, w, P) { ctx.fillStyle = P.c.wall[1]; ctx.fillRect(x, y - 6, w, 6); ctx.fillStyle = P.c.wall[3]; ctx.fillRect(x, y - 6, w, 1); ctx.fillStyle = P.c.wall[0]; ctx.fillRect(x, y - 1, w, 1); for (let r = 0; r < 2; r++) for (let i = (r & 1) * 3; i < w; i += 6) { ctx.fillStyle = P.c.wall[2]; ctx.fillRect(x + i, y - 5 + r * 2, 5, 1); ctx.fillStyle = P.c.wall[0]; ctx.fillRect(x + i + 5, y - 5 + r * 2, 1, 2); } }
+  function fence(x, y, w, P) { ctx.fillStyle = P.c.wood[1]; for (let i = 0; i < w; i += 8) ctx.fillRect(x + i, y - 8, 2, 8); ctx.fillStyle = P.c.wood[2]; ctx.fillRect(x, y - 6, w, 1); ctx.fillRect(x, y - 3, w, 1); ctx.fillStyle = P.c.wood[3]; for (let i = 0; i < w; i += 8) ctx.fillRect(x + i, y - 8, 1, 1); }
+  function village(x, y, P, k) {                                    // poble: cases amb campanar, silueta una mica velada per la distància
+    const n = 5 + Math.floor(H1(k * 2.2) * 3), lit = P.night > 0.4;
+    for (let j = 0; j < n; j++) { const w = 8 + Math.floor(H1(k + j * 3) * 5), h = 7 + Math.floor(H1(k * 7 + j) * 6); houseAt(x + j * 9, y - (j & 1) * 2, w, h, P, 0, lit && H1(k * 5 + j) < 0.8, k); }
+    const tx = x + n * 9 + 2; ctx.fillStyle = P.c.walC[1]; ctx.fillRect(tx, y - 24, 5, 24); ctx.fillStyle = P.c.walC[0]; ctx.fillRect(tx + 3, y - 24, 2, 24); ctx.fillStyle = P.c.roofR[1]; ctx.fillRect(tx - 1, y - 26, 7, 2); ctx.fillRect(tx + 1, y - 29, 3, 3); ctx.fillStyle = lit ? "#ffd36a" : P.c.dark[1]; ctx.fillRect(tx + 1, y - 19, 2, 3);
+  }
+  function drawNear(P, g) {
+    const off = offOf(PAR.near), hx = W * A();
+    const slot = 36, k0 = Math.floor((off - 60) / slot), k1 = Math.floor((off + W + 60) / slot);
+    for (let k = k0; k <= k1; k++) {                                   // fila del fons (bardisses, pobles, oliveres)
+      const x = k * slot - off, km = kmAt(x, PAR.near), r = region(km), v = H1(k * 4.3 + 1.1); if (g && x > g[0] - 14 && x < g[1] + 4) continue;
+      if (v < 0.07 && km > 5) village(x, nearY1, P, k); else if (v < 0.5) hedge(x, nearY1, 22 + Math.floor(H1(k * 2.1) * 14), P);
+      else if (v < 0.7 && r !== 3) drawTree(r === 1 ? "olive" : r === 2 ? "pine" : "oak", 0, x + 8, nearY1 + 2, k, km); else if (v < 0.8) drawTree("bush", 1, x + 6, nearY1 + 1, k, km);
+    }
+    for (let k = Math.floor((off - 60) / 48); k <= Math.floor((off + W + 60) / 48); k++) {         // fila del davant (marges, tanques, arbres)
+      const x = k * 48 - off + Math.floor(H1(k * 1.7) * 8), km = kmAt(x, PAR.near), r = region(km), v = H1(k * 6.7 + 2.3); if (g && x > g[0] - 22 && x < g[1] + 6) continue;
+      if (v < 0.3) stoneWall(x, nearY2 + 2, 30 + Math.floor(H1(k * 3.3) * 18), P); else if (v < 0.5 && r !== 3) fence(x, nearY2 + 2, 32, P);
+      else if (v < 0.78) drawTree(r === 1 ? (v < 0.6 ? "olive" : "oak") : r === 2 || r === 3 ? "pine" : (v < 0.62 ? "oak" : v < 0.7 ? "cypress" : "oak"), v < 0.64 ? 1 : 0, x + 14, nearY2 + 4, k * 3 + 1, km);
+      else if (v < 0.9) drawTree("rock", 1, x + 6, nearY2 + 3, k, km);
+    }
+  }
+  // ─ camí empedrat: filera clara a la vora, rajoles de 8x4 desfasades, filera d'ombra; fites kilomètriques i rètols de poble ─
+  function drawRoad(P, g) {
+    const off = offOf(PAR.road), rc = P.c.road, h = roadBot - roadTop + 1;
+    ctx.fillStyle = rc[2]; ctx.fillRect(0, roadTop, W, h);
+    for (let row = 0; row < 3; row++) {
+      const y = roadTop + 1 + row * 4, sh = row * 4 + 3; ctx.fillStyle = rc[1]; ctx.fillRect(0, y + 3, W, 1);
+      for (let x = -((off + (row & 1) * 4) % 8) - 8; x < W; x += 8) { const kk = Math.floor((x + off + (row & 1) * 4) / 8); ctx.fillStyle = H1(kk * 1.3 + row * 7) > 0.6 ? rc[3] : rc[2]; ctx.fillRect(x, y, 7, 3); ctx.fillStyle = rc[1]; ctx.fillRect(x + 7, y, 1, 3); if (H1(kk * 2.9 + row) > 0.8) { ctx.fillStyle = rc[4]; ctx.fillRect(x + 2, y, 3, 1); } }
+    }
+    ctx.fillStyle = rc[4]; ctx.fillRect(0, roadTop, W, 1); ctx.fillStyle = rc[0]; ctx.fillRect(0, roadBot, W, 1);
+    const hx = W * A(), k0 = Math.floor(cam - 2 - hx / K), k1 = Math.ceil(cam + (W - hx) / K + 2);
+    for (let km = Math.max(0, Math.floor(k0 / 10) * 10); km <= k1; km += 10) {                 // fita kilomètrica cada 10 km
+      const x = Math.round(hx + (km - cam) * K); if (x < -10 || x > W + 10 || (g && x > g[0] - 6 && x < g[1] + 6)) continue;
+      const tw = textW(String(km)) + 3; ctx.fillStyle = P.c.wall[0]; ctx.fillRect(x - 3, roadTop - 11, tw + 1, 11); ctx.fillStyle = P.c.wall[3]; ctx.fillRect(x - 3, roadTop - 11, tw, 10); ctx.fillStyle = P.c.wall[2]; ctx.fillRect(x - 3, roadTop - 11, tw, 1); drawText(ctx, String(km), x - 3 + 1, roadTop - 9, P.c.dark[0]);
+    }
+    for (const m of MARKERS) {                                                                  // rètols amb el nom del poble, 6 km abans de cada fita
+      const c = signCel(m[1], P), sx = Math.round(hx + (m[0] - 6 - cam) * K) - (c.width >> 1); if (sx > W + 4 || sx + c.width < -4 || (g && sx > g[0] - 10 && sx < g[1] + 4)) continue;
+      ctx.drawImage(c, sx, roadTop - c.height + 2);
+    }
+  }
   function drawStartArch() {
-    const ax = Math.round(W * A() + (-6 - cam) * K); if (ax < -30 || ax > W + 30) return;
-    const top = heroY - 46, bot = heroY + 10;
-    for (const px of [ax - 14, ax + 14]) { for (let y = top; y < bot; y++) { ctx.fillStyle = css(RP.wood[y % 7 === 0 ? 1 : 2]); ctx.fillRect(px, y, 3, 1); ctx.fillStyle = css(RP.wood[3]); ctx.fillRect(px, y, 1, 1); ctx.fillStyle = css(RP.wood[0]); ctx.fillRect(px + 2, y, 1, 1); } ctx.fillStyle = css(RP.wood[0]); ctx.fillRect(px - 1, bot, 5, 2); }
-    for (let i = -14; i <= 16; i++) for (let j = 0; j < 12; j++) { const wv = Math.round(Math.sin(i * 0.3 + tt / 300) * 1); ctx.fillStyle = Math.floor(j / 1.7) % 2 === 0 ? css(RP.gold[3]) : css(RP.red[2]); ctx.fillRect(ax + i, top + 2 + j + wv, 1, 1); }
-    for (let i = -14; i <= 16; i++) { ctx.fillStyle = css(RP.wood[0]); ctx.fillRect(ax + i, top + 1, 1, 1); ctx.fillRect(ax + i, top + 14, 1, 1); }
+    const P = getPal(cam), ax = Math.round(W * A() + (-6 - cam) * K); if (ax < -30 || ax > W + 30) return;
+    const top = roadTop - 44, bot = roadBot, wd = P.c.wood;
+    for (const px of [ax - 14, ax + 14]) { ctx.fillStyle = wd[1]; ctx.fillRect(px, top, 3, bot - top); ctx.fillStyle = wd[3]; ctx.fillRect(px, top, 1, bot - top); ctx.fillStyle = wd[0]; ctx.fillRect(px + 2, top, 1, bot - top); ctx.fillRect(px - 1, bot, 5, 2); }
+    for (let i = -14; i <= 16; i++) for (let j = 0; j < 12; j++) { const wv = ((i + (af >> 2)) & 3) < 2 ? 0 : 1; ctx.fillStyle = Math.floor(j / 1.7) % 2 === 0 ? C_GOLD[3] : C_RED[2]; ctx.fillRect(ax + i, top + 2 + j + wv, 1, 1); }
+    for (let i = -14; i <= 16; i++) { ctx.fillStyle = wd[0]; ctx.fillRect(ax + i, top + 1, 1, 1); ctx.fillRect(ax + i, top + 14, 1, 1); }
     for (let k = 0; k < 8; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? "#20182c" : "#fff4e0"; ctx.fillRect(ax - 14 + k * 4, top + 16 + j * 3, 4, 3); }
   }
+  // ─ primer pla (parallax 1,4): silueta fosca d'herba, flors, mates, roques i, de tant en tant, un tronc que passa DAVANT de l'heroi ─
+  function drawFg(P, g) {
+    const off = offOf(PAR.fg), dk = P.c.dark, y0 = fgTop;
+    ctx.fillStyle = dk[1]; ctx.fillRect(0, y0 + 3, W, H - y0 - 3); ctx.fillStyle = dk[2]; ctx.fillRect(0, y0 + 3, W, 1);
+    const sl = 9, k0 = Math.floor((off - 30) / sl), k1 = Math.floor((off + W + 30) / sl);
+    for (let k = k0; k <= k1; k++) {
+      const x = k * sl - off + Math.floor(H1(k * 3.1) * 6), v = H1(k * 5.9 + 0.7), y = y0 + 3 + Math.floor(H1(k * 8.3) * (H - y0 - 4)); if (g && x > g[0] - 6 && x < g[1] + 6) continue;
+      if (v < 0.5) { ctx.fillStyle = dk[0]; ctx.fillRect(x, y - 5, 1, 5); ctx.fillRect(x + 2, y - 7, 1, 7); ctx.fillRect(x + 4, y - 4, 1, 4); ctx.fillRect(x + 1, y - 3, 3, 3); }
+      else if (v < 0.68) { ctx.fillStyle = dk[0]; ctx.fillRect(x + 1, y - 6, 1, 6); ctx.fillRect(x + 4, y - 5, 1, 5); const fc = ["#ffe27a", "#ffffff", "#ff8aa8", "#ff6a5a"][k & 3]; ctx.fillStyle = fc; ctx.fillRect(x, y - 8, 3, 2); ctx.fillRect(x + 3, y - 7, 3, 2); ctx.fillStyle = dk[2]; ctx.fillRect(x, y - 2, 6, 2); }
+      else if (v < 0.82) { ctx.fillStyle = dk[0]; disc2(x + 4, y - 3, 4, dk[0]); disc2(x + 3, y - 5, 3, dk[1]); ctx.fillStyle = dk[2]; ctx.fillRect(x + 1, y - 6, 3, 1); }
+      else if (v < 0.9) { ctx.fillStyle = dk[0]; disc2(x + 3, y - 2, 3, dk[0]); ctx.fillStyle = P.c.rock[0]; ctx.fillRect(x + 1, y - 3, 3, 2); }
+    }
+    const ts = 520, t0 = Math.floor((off - 40) / ts), t1 = Math.floor((off + W + 40) / ts);
+    for (let k = t0; k <= t1; k++) {                                                              // tronc gruixut en primer pla
+      if (H1(k * 7.7 + 3) < 0.55) continue; const x = k * ts + 120 + Math.floor(H1(k * 2.3) * 200) - off, w = 9; if (x < -20 || x > W + 20 || (g && x > g[0] - 10 && x < g[1] + 10)) continue;
+      ctx.fillStyle = dk[0]; ctx.fillRect(x, 0, w, H); ctx.fillStyle = dk[2]; ctx.fillRect(x, 0, 1, H); ctx.fillStyle = dk[1]; for (let y = 6; y < H; y += 12) ctx.fillRect(x + 3 + ((y >> 2) & 3), y, 1, 6);
+      ctx.fillStyle = dk[0]; ctx.fillRect(x - 5, H - 14, w + 10, 14); ctx.fillStyle = dk[2]; ctx.fillRect(x - 5, H - 14, 1, 14);
+    }
+  }
+  // ─ plaça d'esdeveniments al costat del camí: terra empedrada, garlandes, fila de gent minúscula, gegants / castell ─
+  const CROWD = ["#e04a4a", "#4a7ae0", "#f0c040", "#3ab07a", "#e08ad0", "#ffffff"];
+  function drawPlazaBack(km, P, wide) {
+    const hx = W * A(), cxp = Math.round(hx + (km - cam) * K), hw = wide >> 1; if (cxp + hw < -10 || cxp - hw > W + 10) return;
+    const py0 = roadTop - 16, pw = wide;
+    ctx.fillStyle = P.c.wall[2]; ctx.fillRect(cxp - hw, py0, pw, roadTop - py0); ctx.fillStyle = P.c.wall[3]; ctx.fillRect(cxp - hw, py0, pw, 1);
+    for (let y = py0 + 1; y < roadTop; y += 3) for (let x = cxp - hw + ((y / 3 | 0) & 1) * 4; x < cxp + hw; x += 8) { ctx.fillStyle = P.c.wall[1]; ctx.fillRect(x, y, 1, 3); } ctx.fillStyle = P.c.wall[0]; ctx.fillRect(cxp - hw, py0 + 1, 1, roadTop - py0);
+    for (const px of [cxp - hw + 3, cxp + hw - 4]) { ctx.fillStyle = P.c.wood[1]; ctx.fillRect(px, py0 - 52, 2, 52); ctx.fillStyle = P.c.wood[3]; ctx.fillRect(px, py0 - 52, 1, 52); }
+    const x0 = cxp - hw + 4, x1 = cxp + hw - 3, FC = ["#ffd24a", "#e04a4a", "#ffffff", "#4a7ae0"];     // garlanda amb banderoles
+    for (let x = x0; x <= x1; x++) { const t = (x - x0) / (x1 - x0), y = py0 - 52 + Math.round(10 * (1 - Math.pow(2 * t - 1, 2))); ctx.fillStyle = P.c.wood[0]; ctx.fillRect(x, y, 1, 1); if ((x - x0) % 6 === 3) { ctx.fillStyle = FC[((x - x0) / 6 | 0) & 3]; const sw = ((af >> 2) + ((x - x0) / 6 | 0)) & 1; ctx.fillRect(x - 1, y + 1, 3, 3); ctx.fillRect(x, y + 4 + sw, 1, 1); } }
+    for (let i = 0; i < Math.floor(pw / 7); i++) {                                                  // gent
+      const x = cxp - hw + 6 + i * 7, bob = RM ? 0 : ((af >> 1) + i * 3) % 6 === 0 ? 1 : 0, y = roadTop - 4 - bob, sk = ["#ffcfa0", "#e8a47c", "#c07858"][i % 3];
+      ctx.fillStyle = CROWD[(i * 5 + (km | 0)) % 6]; ctx.fillRect(x, y - 5, 4, 5); ctx.fillStyle = P.c.dark[0]; ctx.fillRect(x, y, 4, 1); ctx.fillStyle = sk; ctx.fillRect(x + 1, y - 8, 2, 3); ctx.fillStyle = P.c.dark[1]; ctx.fillRect(x + 1, y - 9, 2, 1);
+      if (bob) { ctx.fillStyle = sk; ctx.fillRect(x - 1, y - 8, 1, 3); }
+    }
+  }
+  // Esdeveniments a la plaça (al costat del camí, no a l'horitzó): castell (~2,2x el tió) i gegants (~1,6x) ballant davant de la gent
+  const sxKm = km => Math.round(W * A() + (km - cam) * K);
+  const castA = [], PLAZAS = [[16, "castell", 96], [104, "gegants", 118], [196, "gegants", 118]];
+  function drawPlazas(P) {
+    for (const pz of PLAZAS) {
+      drawPlazaBack(pz[0], P, pz[2]);
+      if (pz[1] === "castell") drawCastell(pz[0]); else drawGegants(pz[0]);
+    }
+  }
+  function drawCastell(km) {
+    const im = ANIM.castell; if (!im) return;
+    const x = sxKm(km) - (im.width >> 1); if (x > W + 4 || x + im.width < -4) return;
+    const prog = clamp((cam - (km - 13)) / 9, 0, 1), fy = roadTop - 1, NF = 7, fh = Math.ceil(im.height / NF);
+    for (let f = 0; f < NF; f++) {                                  // f = 0 és el pis de baix; cada pis rebota 1 px en 2 cels
+      if (prog < (f + 1) / NF * 0.92) { castA[f] = null; continue; }
+      if (castA[f] == null) castA[f] = af; const age = af - castA[f], bounce = RM ? 0 : age === 0 ? 1 : age === 1 ? -1 : 0;
+      const sy0 = Math.max(0, im.height - (f + 1) * fh), hh = im.height - f * fh - sy0; if (hh <= 0) continue;
+      ctx.drawImage(im, 0, sy0, im.width, hh, x, fy - (im.height - sy0) - bounce, im.width, hh);
+    }
+    if (prog >= 1 && !RM) {
+      const topY = fy - im.height, wv = (af >> 1) & 1, mxx = x + (im.width >> 1);
+      ctx.fillStyle = css(RP.skin[2]); ctx.fillRect(mxx + 2, topY - 7, 1, 7); ctx.fillRect(mxx + 1 + wv, topY - 9, 3, 3); ctx.fillStyle = css(RP.skin[3]); ctx.fillRect(mxx + 2 + wv, topY - 9, 1, 1);
+      const cols = ["#2cc4a0", "#ffffff", "#d93a3a", "#ffe27a"]; for (let k = 0; k < 24; k++) { const p = (af * 0.06 + k / 24) % 1; ctx.fillStyle = cols[k % 4]; ctx.fillRect(Math.round(x - 6 + H1(k * 3.7) * (im.width + 12) + ((k + af) % 3) - 1), Math.round(fy - im.height + p * im.height * 1.05), 2, 1); }
+    }
+  }
+  // Gegants: 3 formes (frontal, 3/4, perfil + miralls) x 2 cels de faldilla, precuinades; el gir és canviar de cel; saltet de 2 px
+  const GC = [];
+  function giantCels(i) {
+    if (GC[i]) return GC[i]; const g = ANIM.gegants[i], w = g.width, h = g.height, set = {};
+    const shape = (sc, sk, mir) => {
+      const w2 = Math.max(6, Math.round(w * sc)), [c, x] = mk(w2 + 3, h);
+      for (let y = 0; y < h; y++) { const low = y / h > 0.55 && sk, ww = w2 + (low ? 2 : 0), dx = (low ? 0 : 1); x.drawImage(g, 0, y, w, 1, dx, y, ww, 1); }
+      if (!mir) return c; const [m, mx] = mk(c.width, h); mx.translate(c.width, 0); mx.scale(-1, 1); mx.drawImage(c, 0, 0); return m;
+    };
+    for (const [n, sc, mir] of [["F", 1, 0], ["Q", 0.7, 0], ["S", 0.42, 0], ["Qm", 0.7, 1], ["Sm", 0.42, 1]]) set[n] = [shape(sc, 0, mir), shape(sc, 1, mir)];
+    return (GC[i] = set);
+  }
+  const TURN = ["F", "F", "Q", "S", "S", "Q", "F", "F", "Qm", "Sm", "Sm", "Qm"], HOP2 = [0, 0, 2, 2, 0, 0, 0, 0];
+  function drawGegants(km) {
+    const G = ANIM.gegants; for (let i = 0; i < 3; i++) if (!G[i]) return;
+    let total = 0; for (let i = 0; i < 3; i++) total += G[i].width + 10;
+    const x0 = sxKm(km) - (total >> 1); if (x0 > W + 8 || x0 + total < -8) return;
+    const fy = roadTop - 1; let xx = x0; const hop = RM ? 0 : HOP2[af & 7];
+    for (let i = 0; i < 3; i++) {
+      const gw = G[i].width, gh = G[i].height, set = giantCels(i), step = RM ? 0 : (Math.floor(af / 3) + (i === 1 ? 6 : i * 4)) % TURN.length, c = set[TURN[step]][(af >> 1) & 1];
+      ctx.drawImage(c, xx + ((gw - c.width) >> 1), fy - gh - hop); xx += gw + 10;
+    }
+  }
+
   function regKind(km, k) {
     const r = H1(k * 5.1);
     if (km < 22) return r < 0.1 ? "palm" : r < 0.4 ? "oak" : r < 0.6 ? "cypress" : r < 0.85 ? "bush" : "rock";
@@ -452,10 +676,6 @@
       ctx.fillStyle = L === 0 ? "#c4d4f2" : "#ffffff"; ctx.fillRect(Math.round(x), Math.round(y), big ? 2 : 1, big ? 2 : 1);
     }
   }
-  function lane(dd, sz, spacing, seed, skip) {
-    const sp = 0.18 + 1.65 * dd, y = Math.round(horizonY + (H - horizonY) * dd), off = Math.round(cam * K * sp), hx = W * A(), k0 = Math.floor((off - 40) / spacing), k1 = Math.floor((off + W + 40) / spacing);
-    for (let k = k0; k <= k1; k++) { if (H1(k * 3.3 + seed) < skip) continue; const wx = k * spacing + H1(k * 1.7 + seed) * spacing * 0.6, x = Math.round(wx - off), km = clamp(cam + (x - hx) / K, 0, 480); drawTree(regKind(km, k * 7 + seed), sz, x, y, k, km); }
-  }
   function drawFlyers() {
     const t = af / 12;                                                // ocells: poses a 12 fps
     if (cam < 190) for (let g = 0; g < 7; g++) { const gx = ((g * 83 - cam * K * 0.1 - t * (10 + g * 2)) % (W + 40) + (W + 40)) % (W + 40) - 20, gy = horizonY * (0.16 + 0.12 * ((g * 37) % 5) / 4) + Math.sin(t * 2 + g) * 2, fl = Math.floor(t * 5 + g) % 2; ctx.fillStyle = "#fff"; ctx.fillRect(gx - 3, gy + fl, 3, 1); ctx.fillRect(gx, gy, 1, 1); ctx.fillRect(gx + 1, gy + fl, 3, 1); }
@@ -466,7 +686,6 @@
   }
   // ───────── animacions catalanes (sprites a art/, vegeu tools/anim-refs) ─────────
   const ANIM = { castell: null, drac: null, gegants: [] };
-  const sxKm = km => Math.round(W * A() + (km - cam) * K);          // x de pantalla d'un punt de la ruta, a la velocitat del terra
   function poly(pts, col, c2) {
     const ctx = c2 || ctxMain();                                          // farciment per escombrat, sense antialiàsing
     let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
@@ -476,52 +695,6 @@
   const ctxMain = () => ctx;
   function ln(x0, y0, x1, y1, col, c2) { const c = c2 || ctx; const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); c.fillStyle = col; for (let i = 0; i <= n; i++) c.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); }
   function disc2(cx, cy, r, col) { ctx.fillStyle = col; for (let yy = -Math.ceil(r); yy <= Math.ceil(r); yy++) { const hw = Math.sqrt(Math.max(0, r * r - yy * yy)); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), Math.round(2 * hw) + 1, 1); } }
-  // El castell es munta pis a pis (un pis per pas, cada un amb un rebot d'1 px de 2 cels); l'enxaneta saluda a dalt de tot (2 cels) i hi cau confeti
-  const castA = [];
-  function drawCastell() {
-    const im = ANIM.castell; if (!im) return;
-    const x = sxKm(16) - (im.width >> 1); if (x > W + 4 || x + im.width < -4) return;
-    const prog = clamp((cam - 3) / 9, 0, 1), fy = heroY - 3, NF = 7, fh = Math.ceil(im.height / NF);
-    for (let f = 0; f < NF; f++) {                                  // f = 0 és el pis de baix
-      if (prog < (f + 1) / NF * 0.92) { castA[f] = null; continue; }
-      if (castA[f] == null) castA[f] = af; const age = af - castA[f], bounce = RM ? 0 : age === 0 ? 1 : age === 1 ? -1 : 0;
-      const sy0 = Math.max(0, im.height - (f + 1) * fh), hh = im.height - f * fh - sy0; if (hh <= 0) continue;
-      ctx.drawImage(im, 0, sy0, im.width, hh, x, fy - (im.height - sy0) - bounce, im.width, hh);
-    }
-    if (prog >= 1 && !RM) {
-      const topY = fy - im.height, wv = (af >> 1) & 1, mxx = x + (im.width >> 1);
-      ctx.fillStyle = css(RP.skin[2]); ctx.fillRect(mxx + 2, topY - 7, 1, 7); ctx.fillRect(mxx + 1 + wv, topY - 9, 3, 3); ctx.fillStyle = css(RP.skin[3]); ctx.fillRect(mxx + 2 + wv, topY - 9, 1, 1);
-      const cols = ["#2cc4a0", "#ffffff", "#d93a3a", "#ffe27a"]; for (let k = 0; k < 30; k++) { const p = (af * 0.06 + k / 30) % 1; ctx.fillStyle = cols[k % 4]; ctx.fillRect(Math.round(x - 6 + H1(k * 3.7) * (im.width + 12) + ((k + af) % 3) - 1), Math.round(fy - im.height + p * im.height * 1.05), 2, 1); }
-    }
-  }
-  // Gegants: 3 formes per gegant (frontal, 3/4, de perfil; la resta en mirall) x 2 cels de faldilla, precuinades una vegada.
-  // El gir és canviar de cel (cada 3 cels d'animació); el saltet és de 2 px, 2 cels amunt i 2 avall.
-  const GC = [];
-  function giantCels(i) {
-    if (GC[i]) return GC[i]; const g = ANIM.gegants[i], w = g.width, h = g.height, set = {};
-    const shape = (sc, sk, mir) => {
-      const w2 = Math.max(6, Math.round(w * sc)), [c, x] = mk(w2 + 3, h);
-      for (let y = 0; y < h; y++) { const low = y / h > 0.55 && sk, ww = w2 + (low ? 2 : 0), dx = (low ? 0 : 1); x.drawImage(g, 0, y, w, 1, dx, y, ww, 1); }
-      if (!mir) return c; const [m, mx] = mk(c.width, h); mx.translate(c.width, 0); mx.scale(-1, 1); mx.drawImage(c, 0, 0); return m;
-    };
-    for (const [n, sc, mir] of [["F", 1, 0], ["Q", 0.7, 0], ["S", 0.42, 0], ["Qm", 0.7, 1], ["Sm", 0.42, 1]]) set[n] = [shape(sc, 0, mir), shape(sc, 1, mir)];
-    return (GC[i] = set);
-  }
-  const TURN = ["F", "F", "Q", "S", "S", "Q", "F", "F", "Qm", "Sm", "Sm", "Qm"], HOP2 = [0, 0, 2, 2, 0, 0, 0, 0];
-  function drawGegants() {
-    const G = ANIM.gegants; for (let i = 0; i < 3; i++) if (!G[i]) return;
-    let total = 0; for (let i = 0; i < 3; i++) total += G[i].width + 6;
-    for (const km of [104, 196]) {
-      const x0 = sxKm(km) - (total >> 1); if (x0 > W + 8 || x0 + total < -8) continue;
-      const fy = heroY - 2; let xx = x0;
-      const hop = RM ? 0 : HOP2[af & 7];
-      for (let i = 0; i < 3; i++) {
-        const gw = G[i].width, gh = G[i].height, set = giantCels(i), step = RM ? 0 : (Math.floor(af / 3) + (i === 1 ? 6 : i * 4)) % TURN.length, c = set[TURN[step]][(af >> 1) & 1];
-        ctx.drawImage(c, xx + ((gw - c.width) >> 1), fy - gh - hop);
-        xx += gw + 6;
-      }
-    }
-  }
   // Drac de correfoc: cap real + cos imaginat. Ales de 4 cels precuinades (perspectiva de la membrana), cos que fa passos al rellotge d'animació,
   // i alè de foc fet de sprites de 5 fotogrames (blanc → groc → taronja → vermell → gris) llançats a ràfegues.
   const WG = ["#0d1218", "#1a232c", "#2b3a47", "#47596a"], WING = {}, drac = { last: -1 };
@@ -624,14 +797,14 @@
     if (!a[tier]) { const [cc, g] = mk(c.width, c.height); g.drawImage(c, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = GCOL[tier][0]; g.fillRect(0, 0, c.width, c.height); a[tier] = cc; }
     return a[tier];
   }
-  function groundPx() { const dd = (heroY - horizonY) / (H - horizonY); return camVel * K * (0.18 + 1.65 * dd); }
+  function groundPx() { return camVel * K; }                      // velocitat del camí (parallax 1) en px/s
 
   function drawHero(dt) {
     const h = hero, V = VFX[run.tier], gp = groundPx(), cruise = run.ph === LAUNCH || run.ph === SPRINT;
     let cel, rd = RCEL.idle[Math.floor(af / 6) & 1];
     if (run.ph === ANT) cel = CEL.ant;
     else if (run.ph === LAUNCH) { cel = CEL.launch; rd = RCEL.lean; }
-    else if (run.ph === SPRINT) { if (gp > 90) { cel = CEL.run[Math.floor(tt / 55) % 6]; rd = RCEL.lean; } else cel = CEL.walk[af % 6]; }
+    else if (run.ph === SPRINT) { const sc = cam * K; if (gp > 90) { cel = CEL.run[((Math.floor(sc / 5) % 6) + 6) % 6]; rd = RCEL.lean; } else cel = CEL.walk[((Math.floor(sc / 2.5) % 6) + 6) % 6]; }   // el cicle va lligat al camí recorregut: els peus no llisquen
     else if (run.ph === BRAKE) cel = run.t < 0.17 ? CEL.land : CEL.recover;
     else cel = CEL.idle[IDLESEQ[af % 24]];
     h.salute = Math.max(0, h.salute - dt);
@@ -641,7 +814,7 @@
     const ox = Math.round(W * A()) + h.lead - CX, oy = heroY - CY - hop;
     h.sx = ox + CX;
     const sw = 34 - hop * 2 + (cel === CEL.ant || cel === CEL.land ? 2 : 0), sx0 = ox + CX - (sw >> 1);
-    ctx.fillStyle = "rgba(10,8,30,.35)"; ctx.fillRect(sx0, heroY + 1, sw, 2); ctx.fillRect(sx0 + 3, heroY + 3, sw - 6, 1);
+    const shc = getPal(cam).c.road[0]; ctx.fillStyle = shc; ctx.fillRect(sx0 + 4, heroY - 1, sw - 8, 1); ctx.fillRect(sx0, heroY, sw, 2); ctx.fillRect(sx0 + 4, heroY + 2, sw - 8, 1);   // ombra de contacte sòlida
     const rcx = ox + cel.rx - 2, rcy = oy + cel.ry - 18;
     if (cruise && !RM) {                                              // imatges residuals: siluetes opaques que parpellegen en fotogrames alterns (com un sprite de GBA)
       const n = Math.min(3, V.ghosts);
@@ -796,58 +969,6 @@
   const dawnK = km => clamp(1 - km / 75, 0, 1), duskK = km => sm(clamp((km - 215) / 40, 0, 1)) * (1 - sm(clamp((km - 345) / 40, 0, 1)));
   const warmK = km => Math.max(dawnK(km), duskK(km));
   // Núvols il·luminats pel sol: vora clara, ventre fosc i tint càlid a l'alba/capvespre (3 graus de tint, a la memòria cau)
-  const CTINT = new Map();
-  function cloudTint(src, idx, lvl) {
-    const key = idx * 4 + lvl; if (CTINT.has(key)) return CTINT.get(key);
-    const warm = lvl / 3, out = recolor(src, (d, w, h) => {
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const o = (y * w + x) * 4; if (!d[o + 3]) continue; const l = (d[o] + d[o + 1] + d[o + 2]) / 765, up = y < h * 0.45, belly = y > h * 0.62;
-        let r = d[o], g = d[o + 1], b = d[o + 2];
-        if (belly) { r *= 0.8; g *= 0.74; b *= 0.82; }                    // ventre fosc
-        if (up && l > 0.8) { r = Math.min(255, r + 10 * warm); g = Math.min(255, g + 6); }
-        if (warm > 0) { r = r + (255 - r) * 0.28 * warm * l + 20 * warm; g = g * (1 - 0.18 * warm) + 40 * warm * l; b = b * (1 - 0.32 * warm); }
-        d[o] = clamp(r, 0, 255); d[o + 1] = clamp(g, 0, 255); d[o + 2] = clamp(b, 0, 255);
-      }
-    });
-    CTINT.set(key, out); return out;
-  }
-  // Boira animada a les valls: bandes de soroll que es desplacen, amb dither (substitueix l'estàtica)
-  let MISTN = null;
-  function mistAt(km) { return Math.max(clamp(1 - km / 45, 0, 1) * 0.8, 0.55 * Math.exp(-Math.pow((km - 290) / 40, 2)), 0.5 * Math.exp(-Math.pow((km - 118) / 20, 2)), 0.4 * Math.exp(-Math.pow((km - 340) / 25, 2))); }
-  function drawMist(d, T) {
-    const mist = mistAt(cam); if (mist < 0.03) return;
-    if (!MISTN || MISTN.length < W + 400) { MISTN = new Float32Array(W + 400); for (let i = 0; i < MISTN.length; i++) MISTN[i] = fbm(i * 0.035 + 7, 3); }
-    const t = RM ? 0 : tt / 1000, hgt = 30, y0 = Math.max(0, horizonY - hgt), sh = Math.floor(t * 7);
-    for (let y = y0; y < horizonY; y++) {
-      const u = (y - y0) / hgt, base = mist * (0.25 + 0.75 * Math.pow(u, 1.2)), band = 0.75 + 0.5 * Math.sin(y * 0.9 + t * 0.35);
-      for (let x = 0; x < W; x++) {
-        const n = MISTN[(x + sh + y * 7 + 400) % (W + 400)], fa = base * band * (0.35 + n * 0.9); if (fa > 0.42) { const o = (y * W + x) * 4, g = mix([d[o], d[o + 1], d[o + 2]], T[2], 0.72); d[o] = g[0]; d[o + 1] = g[1]; d[o + 2] = g[2]; }
-      }
-    }
-  }
-  // Pobles llunyans a l'horitzó: masies i campanars; de nit s'encenen finestres que parpellegen (i fan bloom)
-  function drawVillages(T) {
-    const par = 0.3, off = Math.round(cam * K * par), sp = 170, night = clamp((cam - 290) / 60, 0, 1), t = tt / 1000, hz = horizonY, hx = W * A();
-    for (let k = Math.floor((off - 60) / sp); k <= Math.floor((off + W + 60) / sp); k++) {
-      if (H1(k * 4.1 + 3) < 0.42) continue;
-      const x0 = Math.round(k * sp + H1(k * 1.7) * 70 - off), km = clamp(cam + (x0 - hx) / (K * par), 0, 480); if (km > 395 || km < 3) continue;
-      const nH = 4 + Math.floor(H1(k * 2.2) * 4), hz2 = 0.5;
-      for (let j = 0; j < nH; j++) {
-        const bx = x0 + j * 7 + Math.floor(H1(k * 5 + j) * 3), w = 5 + Math.floor(H1(k + j * 3) * 3), h = 4 + Math.floor(H1(k * 7 + j) * 3), by = hz - 1 - (j % 2);
-        const wall = mix(RP.sand[2], T[2], 0.42), wallS = mix(RP.sand[1], T[2], 0.42), roof = mix(RP.roof[j % 2 ? 2 : 1], T[2], 0.35);
-        ctx.fillStyle = css(wall); ctx.fillRect(bx, by - h, w, h); ctx.fillStyle = css(wallS); ctx.fillRect(bx + w - 1, by - h, 1, h);
-        ctx.fillStyle = css(roof); ctx.fillRect(bx - 1, by - h - 1, w + 2, 1); ctx.fillRect(bx, by - h - 2, w, 1);
-        if (night > 0.15 && H1(k * 9 + j * 13) < 0.8) { const on = H1(Math.floor(t * 1.3 + j * 7 + k) * 3.1 + j) < 0.88; if (on) { ctx.fillStyle = "#ffd36a"; ctx.fillRect(bx + 1 + (j & 1), by - h + 2, 1, 1); if (w > 6) ctx.fillRect(bx + w - 3, by - h + 2, 1, 1); lights.push([bx + 1.5, by - h + 2.5, 0, 0, 0.8 * night]); } }
-      }
-      const tx = x0 + nH * 7 + 4;                                           // campanar
-      ctx.fillStyle = css(mix(RP.sand[2], T[2], 0.4)); ctx.fillRect(tx, hz - 15, 3, 14); ctx.fillStyle = css(mix(RP.roof[1], T[2], 0.35)); ctx.fillRect(tx, hz - 17, 3, 2); ctx.fillRect(tx + 1, hz - 19, 1, 2);
-      if (night > 0.15) { ctx.fillStyle = "#ffd36a"; ctx.fillRect(tx + 1, hz - 12, 1, 2); lights.push([tx + 1.5, hz - 11, 0, 0, 0.8 * night]); }
-    }
-  }
-  // Aigua a Mont-rebei (riu turquesa) i Aigüestortes (estanys): franja al terra amb reflex del cel i ones
-  const TURQ = R(["#0e4a5a", "#1a7a84", "#2aa6a4", "#62cfc0", "#b0f0e0"]);
-  function waterK(km) { return Math.max(Math.exp(-Math.pow((km - 272) / 22, 2)), Math.exp(-Math.pow((km - 330) / 26, 2))); }
-  // Aurora al tram final: cintes ondulants verdes/violetes (columnes de 2 px amb alçades alternes = dither) + estels fugaços
   function drawAurora() {
     const a = clamp((cam - 395) / 60, 0, 1); if (a <= 0.02) return;
     const t = RM ? 3 : tt / 1000, off = cam * K * 0.05;
@@ -868,15 +989,6 @@
     const pet = clamp(1 - (cam - 30) / 40, 0, 1); if (pet > 0.02) for (let k = 0; k < 26; k++) { if (H1(k * 1.3) > pet) continue; const x = (((H1(k * 3.1) * W2 - t * (9 + (k % 5) * 3) - cam * K * 0.25) % W2) + W2) % W2 - 20, y = (H1(k * 7.7) * H + t * (11 + (k % 4) * 4)) % H, sw = Math.sin(t * 1.8 + k) * 3; ctx.fillStyle = k % 3 ? "#ffc4d6" : "#fff0f4"; ctx.fillRect(Math.round(x + sw), Math.round(y), 2, (Math.floor(t * 3 + k) & 1) ? 1 : 2); }
     const lf = sm(clamp((cam - 150) / 30, 0, 1)) * (1 - sm(clamp((cam - 290) / 30, 0, 1))); if (lf > 0.02) for (let k = 0; k < 24; k++) { if (H1(k * 2.9) > lf) continue; const x = (((H1(k * 4.1) * W2 - t * (14 + (k % 4) * 5) - cam * K * 0.3) % W2) + W2) % W2 - 20, y = (H1(k * 6.3) * H * 1.1 + t * (16 + (k % 3) * 6)) % (H + 10) - 5, sw = Math.sin(t * 2.2 + k * 1.7) * 5; ctx.fillStyle = ["#e07a2a", "#c0482a", "#f0b43a", "#9a5a2a"][k % 4]; ctx.fillRect(Math.round(x + sw), Math.round(y), 2, 1); ctx.fillRect(Math.round(x + sw) + (Math.floor(t * 4 + k) & 1), Math.round(y) + 1, 1, 1); }
     const ff = clamp((cam - 255) / 25, 0, 1) * (1 - clamp((cam - 410) / 30, 0, 1)); if (ff > 0.02) for (let k = 0; k < 18; k++) { const x = (H1(k * 5.3) * W + Math.sin(t * 0.6 + k * 2) * 14 - cam * K * 0.2 % W + W) % W, y = horizonY + (H - horizonY) * (0.12 + 0.55 * H1(k * 8.1)) + Math.sin(t * 0.9 + k) * 5, bl = Math.pow(Math.max(0, Math.sin(t * 1.7 + k * 2.3)), 2); if (bl < 0.15) continue; ctx.globalAlpha = bl * ff; ctx.fillStyle = "#e8ff7a"; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; lights.push([x, y, 0, 0, 0.55 * bl * ff]); }
-  }
-  function drawClouds() {
-    for (let layer = 0; layer < 3; layer++) {
-      const par = 0.1 + layer * 0.08, sp = 70 + layer * 40, off = Math.round(cam * K * par + tt / 1000 * (RM ? 0 : 2 + layer));
-      for (let k = Math.floor((off - 60) / sp); k <= Math.floor((off + W + 60) / sp); k++) {
-        const r = H1(k * 5.7 + layer * 31), c = CLOUDS[(Math.floor(r * 10) + layer) % CLOUDS.length], x = Math.round(k * sp + r * 30 - off), y = Math.round(horizonY * (0.1 + 0.4 * H1(k * 2.3 + layer * 9)) + layer * 8);
-        const ci = (Math.floor(r * 10) + layer) % CLOUDS.length, wl = Math.round(warmK(cam) * 3); ctx.globalAlpha = clamp(1.05 - Math.max(0, (cam - 380) / 60), 0.15, 1); ctx.drawImage(cloudTint(c, ci, wl), x, y); ctx.globalAlpha = 1;
-      }
-    }
   }
   let MOON = null;
   function drawStarsMoon() {
@@ -910,12 +1022,11 @@
     for (let i = queue.length - 1; i >= 0; i--) if (nowMs >= queue[i].t) { const q = queue.splice(i, 1)[0]; q.fn(); }
     updateParts(dt);
     lights.length = 0;
-    const T = tod(cam);
-    renderTop(T); ctx.putImageData(topImg, 0, 0); drawVillages(T); renderGround(T); ctx.putImageData(grdImg, 0, horizonY);
-    drawClouds(); drawLandmarks(); lane(0.2, 0, 46, 11, 0.35); lane(0.36, 1, 58, 23, 0.4); drawCastell(); drawGegants(); drawFlyers(); drawDrac();
-    ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(T[3]); ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
+    const P = getPal(cam), gg = gorgeRange();
+    drawSky(P); drawStarsMoon(); drawAurora(); drawClouds(P); drawFar(P); drawHills(P, PAR.hillB, hillBaseB, 15, 3.1, false); drawFlyers(); drawHills(P, PAR.hillA, hillBaseA, 19, 7.7, true);
+    drawDrac(); drawLandmarks(P); drawGround(P, gg); if (gg) drawRiver(P, gg); drawNear(P, gg); drawPlazas(P); drawRoad(P, gg); if (gg) drawBridge(P, gg);
     if (run.dim > 0.01) { ctx.globalAlpha = run.dim; ctx.fillStyle = "#0a0620"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    drawStarsMoon(); drawAurora(); drawHero(dt); lane(0.93, 2, 90, 37, 0.6); drawParts(); drawSpeed(); drawAmbient(); drawSnow();
+    drawHero(dt); drawFg(P, gg); drawParts(); drawSpeed(); drawAmbient(); drawSnow();
     if (flashF > 0) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); flashF--; }          // flaix GBA: pantalla blanca N fotogrames exactes
     present();
   }
