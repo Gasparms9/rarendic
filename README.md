@@ -1,6 +1,6 @@
 # Rarèndic — La Travessa
 
-Joc de lèxic en català. Cada paraula té una raresa (Habitual, Sorprenent, Excepcional, Rarèndic) i, com més rara és, més lluny arribes.
+Joc de lèxic en català. Cada paraula té una raresa (Garrofa, Avellana, Tòfona, Safrà) i, com més rara és, més lluny arribes.
 
 ## La Travessa
 

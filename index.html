@@ -44,14 +44,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div id="nx" class="hide"><button id="next" type="button">Següent</button></div>
   </div>
   <div id="start" class="ov pixframe">
+    <div class="senyera" aria-hidden="true"></div>
     <h1 class="title" aria-label="Rarèndic"><span class="t-ghost t-cyan">RARÈNDIC</span><span class="t-ghost t-pink">RARÈNDIC</span><span class="t-main">RARÈNDIC</span></h1>
     <div class="subtitle">La Travessa</div>
-    <p id="intro">Deu preguntes, 30 segons per respondre. Si falles, pots tornar-ho a provar mentre quedi temps. Com més rara és la paraula, més lluny arribes.</p>
-    <div class="row"><button id="begin" type="button" class="bigbtn">▶ Comença la Travessa ◀</button></div>
+    <div class="rules"><span>10 preguntes</span><span>30 s cadascuna</span></div>
+    <div class="legend" id="legend"></div>
+    <p class="bonus">Com més rara la paraula, més lluny arribes. Respondre de pressa i encadenar encerts dona punts extra.</p>
+    <div class="row"><button id="begin" type="button" class="bigbtn">Comença la Travessa</button></div>
     <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2.</p>
   </div>
   <div id="end" class="ov hide">
     <h2 id="eh">Has recorregut</h2>
+    <div id="rank"></div>
     <div id="big"></div>
     <div id="lm"></div>
     <div id="score"></div>
@@ -66,9 +70,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
 <script src="world.js"></script>
 <script>
 // Nivells: [nom, punts, color de la raresa]
-const T={1:["Habitual",10,"#4fa3ff"],2:["Sorprenent",30,"#ff5d5d"],3:["Excepcional",60,"#b58cff"],4:["Rarèndic",100,"#f4b942"]};
+const T={1:["Garrofa",10,"#5b8c2a"],2:["Avellana",30,"#d2691e"],3:["Tòfona",60,"#a3265f"],4:["Safrà",100,"#d4a017"]};
+const RANKS=[[0,"Pastoret"],[60,"Pagès"],[150,"Bastoner"],[300,"Gegant"],[480,"Rei de la Travessa"]];
 
-// Preguntes confirmades: llistes tancades de respostes per nivell (1 = Habitual ... 4 = Rarèndic)
+// Preguntes confirmades: llistes tancades de respostes per nivell (1 = Garrofa ... 4 = Safrà)
 const POOL=[
 {q:"Una paraula que comenci per al·le",lv:{
  1:"al·legar, al·legoria, al·lèrgia, al·lèrgic, al·lèrgica",
@@ -178,7 +183,7 @@ const dayseed=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()
 let Q=pick(Math.floor(Math.random()*4294967296));   // 10 preguntes a l’atzar a cada partida
 
 const LIMIT=30,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let i=0,total=0,tiers=[],busy=true,tm=null,deadline=0,expired=false,hist=[],msgT=null,lastTick=0;
+let i=0,total=0,base=0,streak=0,sPressa=0,sRatxa=0,curLeft=30,tiers=[],busy=true,tm=null,deadline=0,expired=false,hist=[],msgT=null,lastTick=0;
 
 // ---- Distància (La Travessa): la càmera avança amb els punts
 const HOLD={1:1500,2:1700,3:2100,4:2900};
@@ -209,7 +214,7 @@ function clamp01(v){return v<0?0:v>1?1:v;}
 function stopTimer(){clearInterval(tm);tm=null;}
 function startTimer(){stopTimer();deadline=Date.now()+LIMIT*1000;tick();tm=setInterval(tick,200);}
 function tick(){
-  const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+  const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));curLeft=left;$("hc").style.setProperty("--f",(left/LIMIT*100).toFixed(1)+"%");
   $("tv").textContent=left;$("hc").classList.toggle("low",left<=10);
   if(left<=5&&left>0&&left!==lastTick){lastTick=left;Sfx.tick();}
   if(left<=0){stopTimer();expired=true;if(!busy){busy=true;finish(0,"","Temps esgotat");}}
@@ -227,15 +232,20 @@ function show(){
 async function finish(tier,word,msg){
   clearTimeout(msgT);
   ["a","go","skip"].forEach(id=>{$(id).disabled=true;});
-  const m=tier?T[tier][1]:0;
+  const b=tier?T[tier][1]:0;
+  streak=tier?streak+1:0;
+  const pressa=tier?Math.round(curLeft/LIMIT*20):0;          // 0-20 segons que sobren
+  const ratxa=tier&&streak>1?Math.min(15,(streak-1)*3):0;    // encerts seguits
+  const m=b+pressa+ratxa;
+  base+=b;sPressa+=pressa;sRatxa+=ratxa;
   total+=m;tiers.push(tier);hist.push({q:Q[i],word,tier,m,msg});
   $("sc").textContent=total;
   if(tier){
     Sfx.burst(tier);World.burst(tier);
-    banner(T[tier][0].toUpperCase(),`+${m} PUNTS`,T[tier][2],HOLD[tier],tier===4);
+    banner(T[tier][0].toUpperCase(),`+${b}`+(pressa?` · PRESSA +${pressa}`:"")+(ratxa?` · RATXA x${streak}`:""),T[tier][2],HOLD[tier],tier===4);
     Sfx.whoosh();
   }
-  World.setDistance(World.distOf(total),{animate:true});
+  World.setDistance(World.distOf(base),{animate:true});
   const line=tier?`<span style="color:${T[tier][2]}">${esc(word)}</span> · ${T[tier][0]} · +${m}`:(word?`${esc(word)} · `:"")+esc(msg||"Sense resposta")+" · +0";
   if(tier)$("panel").classList.add("hide");   // després del banner no cal el record de la resposta
   else{$("res").innerHTML=line;$("qt").classList.add("hide");$("res").classList.remove("hide");}
@@ -285,22 +295,23 @@ $("next").onclick=async()=>{
   if(i<Q.length-1){i++;show();return;}
   stopTimer();["ctl","nx","panel"].forEach(id=>$(id).classList.add("hide"));
   World.celebrate();Sfx.celebrate();
-  const fin=World.distOf(total);
+  const fin=World.distOf(base);
   const km=Math.round(fin);
   const top=World.topAt(fin);
   $("eh").textContent="Has recorregut";
   $("big").textContent=km.toLocaleString("ca")+" km";
   $("lm").textContent=top?`${top.n} — ${top.l}`:"";
-  $("score").textContent=`${total} punts`;
-  $("share").textContent=`Rarèndic\n${tiers.map(t=>["⬛","🔵","🔴","🟣","🟡"][t]).join("")}\n${total} punts · 🪵 ${km} km${top?` · ${top.n}`:""}`;
+  $("rank").textContent=RANKS.filter(r=>km>=r[0]).pop()[1];
+  $("score").innerHTML=`Raresa <b>${base}</b> + pressa <b>${sPressa}</b> + ratxa <b>${sRatxa}</b><br>= <b>${total} punts</b>`;
+  $("share").textContent=`Rarèndic\n${tiers.map(t=>["⬛","🟢","🟠","🟣","🟡"][t]).join("")}\n${total} punts · 🪵 ${km} km${top?` · ${top.n}`:""}`;
   renderRows();
   $("end").classList.remove("hide");
 };
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copy").textContent="Copiat";}catch(e){$("copy").textContent="No s’ha pogut copiar";}};
-$("again").onclick=()=>{hist=[];Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;tiers=[];World.reset();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
+$("again").onclick=()=>{hist=[];Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;sPressa=0;sRatxa=0;tiers=[];World.reset();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
 $("begin").onclick=()=>{Sfx.unlock();$("start").classList.add("hide");World.reset();show();};
 $("snd").onclick=()=>{const m=Sfx.toggle();$("snd").textContent=m?"🔇":"🔊";$("snd").setAttribute("aria-label",m?"Activa el so":"Silencia");};
-$("intro").textContent=`${Q.length} preguntes, 30 segons per respondre. Si falles, pots tornar-ho a provar mentre quedi temps. Com més rara és la paraula, més lluny arribes.`;
+$("legend").innerHTML=[1,2,3,4].map(t=>`<div style="--c:${T[t][2]}"><i></i>${T[t][0]}<em>${T[t][1]}</em></div>`).join("");
 World.onLandmark(lm=>{toast(`${lm.n} — ${esc(lm.l)}`);Sfx.landmark();});
 World.onDist(km=>{updateKm(km);});
 World.init($("world"));

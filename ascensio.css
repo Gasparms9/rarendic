@@ -3,17 +3,18 @@
    exterior, blau marí interior) i resplendor subtil. */
 
 :root {
-  --ink: #fff4dc;
-  --navy: #0b1a30;
-  --navy2: #12263f;
-  --cyan: #4de3ff;
-  --cy2: #9feaff;
-  --lure: #f4b942;
-  --t1: #4fa3ff;
-  --t2: #ff5d5d;
-  --t3: #b58cff;
-  --t4: #f4b942;
-  color-scheme: dark;
+  --ink: #2b1810;
+  --navy: #f1e0b8;
+  --navy2: #fff3d6;
+  --cyan: #b3262e;
+  --cy2: #1f5f9a;
+  --lure: #b3262e;
+  --edge: #3a1c10;
+  --t1: #5b8c2a;
+  --t2: #d2691e;
+  --t3: #a3265f;
+  --t4: #d4a017;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -94,11 +95,11 @@ html, body {
   background: var(--navy);
   border: 3px solid var(--cyan);
   box-shadow:
-    0 0 0 3px #04121f,
-    0 0 0 4px var(--cyan),
-    0 0 16px rgba(77, 227, 255, 0.35),
-    inset 0 2px 0 rgba(159, 234, 255, 0.2),
-    inset 0 -2px 0 rgba(4, 18, 31, 0.6);
+    0 0 0 3px var(--edge),
+    0 0 0 4px var(--navy),
+    0 3px 0 rgba(58, 28, 16, 0.35),
+    inset 0 2px 0 rgba(255, 250, 230, 0.6),
+    inset 0 -2px 0 rgba(58, 28, 16, 0.3);
 }
 .pixframe::before {
   content: "";
@@ -106,10 +107,10 @@ html, body {
   inset: -7px;
   pointer-events: none;
   background:
-    linear-gradient(45deg, transparent 7px, #04121f 0) top left,
-    linear-gradient(-45deg, transparent 7px, #04121f 0) top right,
-    linear-gradient(-135deg, transparent 7px, #04121f 0) bottom right,
-    linear-gradient(135deg, transparent 7px, #04121f 0) bottom left;
+    linear-gradient(45deg, transparent 7px, var(--edge) 0) top left,
+    linear-gradient(-45deg, transparent 7px, var(--edge) 0) top right,
+    linear-gradient(-135deg, transparent 7px, var(--edge) 0) bottom right,
+    linear-gradient(135deg, transparent 7px, var(--edge) 0) bottom left;
   background-size: 52% 52%;
   background-repeat: no-repeat;
   z-index: -1;
@@ -130,7 +131,7 @@ html, body {
   padding: 5px 2px 4px;
   background: var(--navy);
   border: 2px solid var(--cyan);
-  box-shadow: 0 0 0 2px #04121f, 0 0 10px rgba(77, 227, 255, 0.3), inset 0 2px 0 rgba(159, 234, 255, 0.15);
+  box-shadow: 0 0 0 2px var(--edge), 0 3px 0 rgba(58, 28, 16, 0.35), inset 0 2px 0 rgba(255, 250, 230, 0.6);
   text-align: center;
 }
 .plaque small {
@@ -167,7 +168,7 @@ html, body {
   height: 14px;
   background: var(--navy);
   border: 2px solid var(--cyan);
-  box-shadow: 0 0 0 2px #04121f, 0 0 8px rgba(77, 227, 255, 0.3), inset 0 1px 0 rgba(159, 234, 255, 0.15);
+  box-shadow: 0 0 0 2px var(--edge), 0 3px 0 rgba(58, 28, 16, 0.35), inset 0 1px 0 rgba(255, 250, 230, 0.6);
 }
 #rbar::before {
   content: "";
@@ -186,7 +187,7 @@ html, body {
   height: 10px;
   margin-left: -2px;
   background: var(--cy2);
-  box-shadow: 0 0 3px rgba(77, 227, 255, 0.8);
+  box-shadow: 0 3px 0 rgba(58, 28, 16, 0.35);
 }
 .pip.finish { background: var(--lure); box-shadow: 0 0 4px rgba(244, 185, 66, 0.9); }
 #rmark {
@@ -207,7 +208,7 @@ html, body {
   font-size: 9px;
   color: var(--cyan);
   text-align: center;
-  text-shadow: 1px 1px 0 #04121f;
+  text-shadow: 1px 1px 0 var(--edge);
 }
 
 /* ---------- botó de so ---------- */
@@ -225,7 +226,7 @@ html, body {
   border: 2px solid var(--cyan);
   color: var(--ink);
   cursor: pointer;
-  box-shadow: 0 0 0 1px #04121f, 0 0 8px rgba(77, 227, 255, 0.3);
+  box-shadow: 0 0 0 1px var(--edge), 0 3px 0 rgba(58, 28, 16, 0.35);
 }
 #snd:active { transform: translateY(2px); }
 
@@ -240,10 +241,10 @@ html, body {
   text-align: left;
   background: var(--navy);
   border: 2px solid var(--cyan);
-  box-shadow: 0 0 0 2px #04121f, 0 0 14px rgba(77, 227, 255, 0.4);
+  box-shadow: 0 0 0 2px var(--edge), 0 3px 0 rgba(58, 28, 16, 0.35);
   font-size: 19px;
   color: var(--ink);
-  text-shadow: 1px 1px 0 #04121f;
+  text-shadow: 1px 1px 0 var(--edge);
   z-index: 8;
   animation: toastIn 0.32s cubic-bezier(0.2, 1.2, 0.4, 1) forwards;
 }
@@ -260,7 +261,7 @@ html, body {
   text-align: center;
   background: var(--navy);
   border: 3px solid var(--c, var(--lure));
-  box-shadow: 0 0 0 2px #04121f, 0 0 22px var(--c, var(--lure)), inset 0 2px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 2px var(--edge), 0 0 22px var(--c, var(--lure)), inset 0 2px 0 rgba(255, 255, 255, 0.14);
   z-index: 9;
 }
 #bt {
@@ -272,7 +273,7 @@ html, body {
   letter-spacing: 0.04em;
   text-shadow: 2px 2px 0 #1a0605;
 }
-#bt.chroma { text-shadow: 2px 0 #4de3ff, -2px 0 #ff4de3; }
+#bt.chroma { text-shadow: 2px 2px 0 #b3262e, 4px 4px 0 #000; }
 #bp {
   display: block;
   margin-top: 8px;
@@ -302,7 +303,7 @@ html, body {
 #panel {
   background: var(--navy);
   border: 3px solid var(--cyan);
-  box-shadow: 0 0 0 2px #04121f, 0 0 16px rgba(77, 227, 255, 0.35), inset 0 2px 0 rgba(159, 234, 255, 0.15);
+  box-shadow: 0 0 0 2px var(--edge), 0 3px 0 rgba(58, 28, 16, 0.35), inset 0 2px 0 rgba(255, 250, 230, 0.6);
   padding: 8px 10px;
   text-align: center;
 }
@@ -321,7 +322,7 @@ input {
   border: 2px solid var(--cyan);
   background: var(--navy2);
   color: var(--ink);
-  box-shadow: inset 0 2px 0 rgba(4, 18, 31, 0.7);
+  box-shadow: inset 0 2px 0 rgba(58, 28, 16, 0.25);
 }
 button {
   font: inherit;
@@ -330,18 +331,19 @@ button {
   text-transform: uppercase;
   font-weight: 700;
   border: 2px solid var(--cyan);
-  background: var(--cyan);
-  color: #04121f;
+  background: #f2c94e;
+  border-color: var(--edge);
+  color: var(--edge);
   padding: 6px 14px;
   cursor: pointer;
-  box-shadow: 0 0 0 2px #04121f, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 2px var(--edge), inset 0 2px 0 rgba(255, 255, 255, 0.35);
   transition: transform 0.04s;
 }
 button:hover { filter: brightness(1.12); }
-button:active { transform: translateY(2px); box-shadow: 0 0 0 2px #04121f, inset 0 2px 0 rgba(255, 255, 255, 0.1); }
+button:active { transform: translateY(2px); box-shadow: 0 0 0 2px var(--edge), inset 0 2px 0 rgba(255, 255, 255, 0.1); }
 button.ghost { background: var(--navy); color: var(--ink); padding: 6px 12px; }
-input:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-input.shake { animation: shake 0.38s; border-color: var(--t2); }
+input:focus-visible, button:focus-visible { outline: 3px solid #1f5f9a; outline-offset: 2px; }
+input.shake { animation: shake 0.38s; border-color: #b3262e; }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-5px); }
@@ -364,7 +366,7 @@ input.shake { animation: shake 0.38s; border-color: var(--t2); }
   text-align: center;
   background: var(--navy);
   border: 3px solid var(--cyan);
-  box-shadow: 0 0 0 2px #04121f, 0 0 24px rgba(77, 227, 255, 0.4), inset 0 2px 0 rgba(159, 234, 255, 0.14);
+  box-shadow: 0 0 0 2px var(--edge), 0 3px 0 rgba(58, 28, 16, 0.35), inset 0 2px 0 rgba(255, 250, 230, 0.6);
   z-index: 7;
   overflow: auto;
 }
@@ -381,28 +383,13 @@ input.shake { animation: shake 0.38s; border-color: var(--t2); }
 }
 .title span { display: block; }
 .t-ghost { position: absolute; inset: 0; pointer-events: none; }
-.t-cyan { color: #4de3ff; transform: translate(3px, 2px); opacity: 0.7; }
-.t-pink { color: #ff4de3; transform: translate(-3px, 2px); opacity: 0.7; }
+.t-cyan { display: none !important; }
+.t-pink { display: none !important; }
 .t-main {
   position: relative;
-  background: linear-gradient(180deg, #fff8e0 0%, #ffd95e 45%, #e8a81a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 0 #4a2c10);
+  color: #b3262e;
+  text-shadow: 3px 3px 0 #f2c94e, 5px 5px 0 var(--edge);
 }
-.title::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 34%;
-  left: -40%;
-  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.8), transparent);
-  animation: glint 4.5s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes glint { 0%, 55% { left: -40%; } 85%, 100% { left: 110%; } }
 
 .subtitle {
   position: relative;
@@ -420,16 +407,16 @@ input.shake { animation: shake 0.38s; border-color: var(--t2); }
   height: 5px;
   margin: 6px auto 0;
   background: repeating-linear-gradient(90deg, #f2c94e 0 12px, #c82020 12px 26px, #f2c94e 26px 38px, #c82020 38px 52px, #f2c94e 52px 64px, #c82020 64px 72px);
-  box-shadow: 0 0 0 1px #04121f;
+  box-shadow: 0 0 0 1px var(--edge);
 }
 #start p { font-size: 20px; margin: 10px 0 18px; }
 #start .bigbtn {
   font-family: "Press Start 2P", monospace;
   font-size: 12px;
   padding: 14px 16px;
-  background: var(--lure);
-  border-color: var(--lure);
-  color: #1c1300;
+  background: #f2c94e;
+  border-color: var(--edge);
+  color: var(--edge);
   animation: bob 1.6s ease-in-out infinite;
 }
 @keyframes bob { 50% { transform: translateY(-4px); } }
@@ -447,12 +434,8 @@ input.shake { animation: shake 0.38s; border-color: var(--t2); }
   font-weight: 400;
   font-size: clamp(30px, 10vw, 54px);
   margin: 10px 0 6px;
-  color: var(--ink);
-  background: linear-gradient(180deg, #fff8e0, #ffd95e);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 0 #4a2c10);
+  color: #b3262e;
+  text-shadow: 3px 3px 0 #f2c94e, 5px 5px 0 var(--edge);
 }
 #lm { font-size: 21px; color: var(--lure); margin-bottom: 4px; }
 #score { font-size: 19px; color: var(--cy2); margin-bottom: 8px; }
@@ -470,7 +453,7 @@ input.shake { animation: shake 0.38s; border-color: var(--t2); }
   margin: 8px 0;
   -webkit-overflow-scrolling: touch;
 }
-#rows details { border-top: 1px solid rgba(244, 185, 66, 0.3); padding: 8px 0; }
+#rows details { border-top: 1px solid rgba(58, 28, 16, 0.25); padding: 8px 0; }
 #rows summary { cursor: pointer; font-size: 19px; list-style: none; }
 #rows summary::-webkit-details-marker { display: none; }
 #rows summary::after { content: " ▾"; color: var(--cy2); }
@@ -482,18 +465,80 @@ input.shake { animation: shake 0.38s; border-color: var(--t2); }
 
 .credit {
   margin: 10px 0 2px;
-  color: #8fb0b8;
+  color: #6b5a44;
   font-size: 13px;
 }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .title::after, .slam, input.shake, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, input.shake, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
-  .title .t-main, #big { background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--ink); filter: none; }
 }
 
 @media (min-width: 760px) { #dock { margin: 0; } }
 
 /* aspecte GBA: sense línies d'exploració ni vinyeta de CRT */
 .scanlines, .vignette { display: none; }
+
+
+/* ================= Rarèndic: identitat pròpia (fusta, pergamí i ceràmica) ================= */
+/* HUD: cartells de fusta penjats; el temps és una metxa que es consumeix */
+.plaque {
+  background: linear-gradient(180deg, #7a4a24 0, #5d3519 100%);
+  border: 2px solid var(--edge);
+  box-shadow: 0 3px 0 var(--edge), inset 0 2px 0 rgba(255, 220, 160, 0.3), inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  position: relative;
+}
+.plaque::before, .plaque::after {
+  content: ""; position: absolute; top: 3px; width: 3px; height: 3px; background: #e8c27a;
+}
+.plaque::before { left: 3px; } .plaque::after { right: 3px; }
+.plaque small { color: #f2c94e; }
+.plaque b { color: #fff4dc; text-shadow: 1px 1px 0 var(--edge); }
+#hc { background: linear-gradient(90deg, #b3262e var(--f, 100%), #5d3519 var(--f, 100%)); }
+#hc.low b { color: #fff; }
+#rbar { background: #d9b97a; }
+#rbar::before { background: repeating-linear-gradient(90deg, var(--edge) 0 5px, transparent 5px 9px); opacity: 0.55; }
+.pip { background: #b3262e; box-shadow: none; }
+.pip.finish { background: #f2c94e; outline: 1px solid var(--edge); }
+#rkm { color: #fff4dc; text-shadow: 1px 1px 0 var(--edge), -1px 1px 0 var(--edge); }
+#snd { background: #f2c94e; }
+
+/* marcs: vora de rajola catalana (franges grogues i vermelles) */
+.pixframe, #banner, #toast {
+  border: 3px solid var(--edge);
+  box-shadow: 0 0 0 3px #f2c94e, 0 0 0 5px var(--edge), 0 6px 0 5px rgba(58, 28, 16, 0.4);
+}
+.pixframe::before { display: none; }
+#panel { box-shadow: 0 3px 0 var(--edge), inset 0 2px 0 rgba(255, 250, 230, 0.6); border-color: var(--edge); }
+input { border-color: var(--edge); background: var(--navy2); }
+#banner { background: #3a1c10; }
+#bt { text-shadow: 2px 2px 0 #000; }
+#bp { color: #fff4dc; }
+#toast { color: var(--ink); text-shadow: none; }
+#toast b { color: #b3262e; }
+
+/* menú d'inici */
+#start { padding-top: 0; }
+#start .senyera { height: 18px; margin: 0 -16px 12px; background: repeating-linear-gradient(180deg, #f2c94e 0 4px, #b3262e 4px 8px); border-bottom: 3px solid var(--edge); }
+.subtitle { color: var(--cy2); }
+.rules { display: flex; justify-content: center; gap: 8px; margin: 10px 0 8px; flex-wrap: wrap; }
+.rules span { background: var(--navy2); border: 2px solid var(--edge); padding: 3px 8px; font-size: 17px; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 14px; text-align: left; }
+.legend div { display: flex; align-items: center; gap: 7px; font-size: 17px; line-height: 1.1; }
+.legend i { flex: none; width: 14px; height: 14px; border: 2px solid var(--edge); background: var(--c); }
+.legend em { margin-left: auto; font-style: normal; font-family: "Press Start 2P", monospace; font-size: 8px; color: #6b5a44; }
+.bonus { font-size: 16px; color: #6b5a44; margin: 0 0 12px; }
+
+/* pantalla final: passaport amb segell */
+#rank {
+  display: inline-block; margin: 2px 0 6px; padding: 6px 12px; transform: rotate(-3deg);
+  font-family: "Press Start 2P", monospace; font-size: 10px; color: #b3262e;
+  border: 3px double #b3262e; background: rgba(179, 38, 46, 0.06);
+}
+#score { color: var(--ink); font-size: 18px; line-height: 1.25; }
+#score b { color: #b3262e; font-weight: 400; }
+.ov h2 { color: var(--cy2); }
+
+.ov, #panel, #toast, #rows, button.ghost { color: var(--ink); }
+#banner { color: #fff4dc; }

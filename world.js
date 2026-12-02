@@ -712,8 +712,19 @@
     poly(pts, s > 0 ? WG[1] : WG[0], g); for (const tp of tips) ln(rx, ry, tp[0], tp[1], WG[3], g); for (let q = 0; q < pts.length - 1; q++) ln(pts[q][0], pts[q][1], pts[q + 1][0], pts[q + 1][1], WG[2], g);
     return (WING[key] = { c, AX, AY });
   }
+  // El drac es dibuixa a mida completa en un canvas fora de pantalla i es copia reduït (DSC) a l'escena.
+  const DSC = 0.62, DPAD = 220; let dracC = null, dracO = { x: 0, y: 0 };
+  const dmap = (x, y) => [dracO.x + (x - dracO.x) * DSC, dracO.y + (y - dracO.y) * DSC];
   function drawDrac() {
-    const hd = ANIM.drac; if (!hd || cam < 330 || cam >= 480) return;
+    const hd = ANIM.drac; if (!hd || cam < 40 || cam >= 480) return;
+    if (!dracC || dracC.width !== W + DPAD || dracC.height !== H) { dracC = document.createElement("canvas"); dracC.width = W + DPAD; dracC.height = H; }
+    const main = ctx, dc = dracC.getContext("2d"); dc.imageSmoothingEnabled = false; dc.setTransform(1, 0, 0, 1, 0, 0); dc.clearRect(0, 0, dracC.width, H); dc.translate(DPAD, 0);
+    ctx = dc; try { drawDracBody(hd); } finally { ctx = main; dc.setTransform(1, 0, 0, 1, 0, 0); }
+    const s = DSC, ox = dracO.x, oy = dracO.y;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(dracC, 0, 0, dracC.width, H, Math.round(ox - (ox + DPAD) * s), Math.round(oy - oy * s), Math.round(dracC.width * s), Math.round(H * s));
+  }
+  function drawDracBody(hd) {   // surt aviat: la majoria de partides acaben entre 100 i 250 km
     const ta = RM ? 0 : af / 12, ph = ta * 2.2, sh = hd.height, neckTop = 57 / 98 * sh, neckBot = 88 / 98 * sh, neckR = (neckBot - neckTop) / 2, neckY = (neckBot + neckTop) / 2, k = RM ? 1 : af & 3;
     const hx = Math.round(-20 + ((tt / 1000 * 18 + cam * 0.6) % (W + 300))), hy = Math.round(horizonY * 0.16 + [0, 2, 4, 2][(af >> 1) & 3]), nx = hx, ny = hy + neckY;
     const DG = ["#0f1a0b", "#1b2d12", "#2a451a", "#3c6126", "#5a8238"];
@@ -725,8 +736,8 @@
       for (let q = 0; q < 7; q++) { const a = q * 0.9 + (i % 2) * 0.45 + 3.6, rr = r * (0.35 + 0.3 * ((i + q) % 2)); ctx.fillStyle = DG[4]; ctx.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1); }
     }
     for (let i = 1; i < segs - 4; i += 2) { const [x, y, r] = P2[i], hh = 3 + r * 0.3; poly([[x - 2, y - r + 1], [x + 1, y - r - hh], [x + 3, y - r + 1]], css(RP.red[2])); poly([[x - 2, y - r + 1], [x + 1, y - r - hh], [x, y - r + 1]], css(RP.red[3])); }
-    ctx.drawImage(hd, hx, hy);
-    const mx = hx + hd.width - 8, my = hy + Math.round(32 / 98 * sh);
+    ctx.drawImage(hd, hx, hy); dracO.x = hx; dracO.y = hy;
+    const [mx, my] = dmap(hx + hd.width - 8, hy + Math.round(32 / 98 * sh));
     if (!RM && hx < W && hx > -hd.width && af % 6 === 0 && af !== drac.last) {
       drac.last = af;
       for (let q = 0; q < 3; q++) spawn({ kind: "fire", x: mx + q * 6, y: my + (q & 1) * 2, vx: 70 + q * 18, vy: -4 + q * 3, life: 0.5, g: -6 });
@@ -846,7 +857,7 @@
   }
   const lights = [];                                                      // llums registrades (finestres, cuques de llum): ja no fan bloom
   // ───────────────────────── l'avanç èpic: anticipació → llançament → esprint → frenada (estil GBA) ─────────────────────────
-  const GCOL = [null, ["#4fa3ff", "#9ad0ff", "#ffffff"], ["#ff5d5d", "#ffb08a", "#ffd24a"], ["#b58cff", "#e0c8ff", "#ffe27a"], ["#ffd24a", "#fff4a8", "#ff8a4a", "#ffffff"]];
+  const GCOL = [null, ["#7fbf3a", "#c3e88d", "#ffffff"], ["#ff8a3d", "#ffc08a", "#ffd24a"], ["#d6407f", "#ff9cc4", "#ffe27a"], ["#ffd24a", "#fff4a8", "#ff8a4a", "#ffffff"]];
   // Paràmetres per raresa (1..4). hit = fotogrames (60 Hz) d'hit-stop de TOTA l'escena; flash = fotogrames de pantalla blanca
   const VFX = [null,
     { ant: 0.25, launch: 0.10, brake: 0.30, lead: 5, ghosts: 2, lines: 10, flash: 0, hit: 0, shake: 0, spark: 0, wave: 54, land: 1 },
@@ -1041,7 +1052,7 @@
     lights.length = 0;
     const P = getPal(cam), gg = gorgeRange();
     drawSky(P); drawStarsMoon(); drawAurora(); drawClouds(P); drawFar(P); drawHills(P, PAR.hillB, hillBaseB, 15, 3.1, false); drawFlyers(); drawHills(P, PAR.hillA, hillBaseA, 19, 7.7, true);
-    drawDrac(); drawLandmarks(P); drawGround(P, gg); if (gg) drawRiver(P, gg); drawNear(P, gg); drawPlazas(P); drawRoad(P, gg); if (gg) drawBridge(P, gg);
+    drawLandmarks(P); drawGround(P, gg); if (gg) drawRiver(P, gg); drawDrac(); drawNear(P, gg); drawPlazas(P); drawRoad(P, gg); if (gg) drawBridge(P, gg);
     if (run.dim > 0.01) { ctx.globalAlpha = run.dim; ctx.fillStyle = "#0a0620"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     drawHero(dt); drawFg(P, gg); drawParts(); drawSpeed(); drawAmbient(); drawSnow();
     if (flashF > 0) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); flashF--; }          // flaix GBA: pantalla blanca N fotogrames exactes
