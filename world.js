@@ -456,24 +456,46 @@
   }
   function ln(x0, y0, x1, y1, col, c2) { const c = c2 || ctx; const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); c.fillStyle = col; for (let i = 0; i <= n; i++) c.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); }
   function disc2(cx, cy, r, col) { ctx.fillStyle = col; for (let yy = -Math.ceil(r); yy <= Math.ceil(r); yy++) { const hw = Math.sqrt(Math.max(0, r * r - yy * yy)); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), Math.round(2 * hw) + 1, 1); } }
-  // El castell es va muntant pis a pis quan hi passes (km 16) i acaba amb confeti
+  // El castell es munta pis a pis (cada pis rebota en arribar), l'enxaneta aixeca l'aleta a dalt de tot i hi cau confeti
+  const castT = [];
   function drawCastell() {
     const im = ANIM.castell; if (!im) return;
     const x = sxKm(16) - (im.width >> 1); if (x > W + 4 || x + im.width < -4) return;
-    const prog = clamp((cam - 3) / 9, 0, 1), rows = Math.round(im.height * sm(prog)), fy = heroY - 3;
-    if (rows > 0) ctx.drawImage(im, 0, im.height - rows, im.width, rows, x, fy - rows, im.width, rows);
-    if (prog >= 1 && !RM) { const t = nowMs / 1000, cols = ["#2cc4a0", "#ffffff", "#d93a3a", "#ffe27a"]; for (let k = 0; k < 30; k++) { const p = (t * 0.5 + k / 30) % 1; ctx.fillStyle = cols[k % 4]; ctx.fillRect(Math.round(x - 6 + H1(k * 3.7) * (im.width + 12) + Math.sin(p * 9 + k) * 3), Math.round(fy - im.height + p * im.height * 1.05), 2, 1); } }
+    const prog = clamp((cam - 3) / 9, 0, 1), fy = heroY - 3, NF = 7, fh = Math.ceil(im.height / NF), t = nowMs / 1000;
+    for (let f = 0; f < NF; f++) {                                  // f = 0 és el pis de baix
+      const need = (f + 1) / NF * 0.92; if (prog < need) { castT[f] = 0; continue; }
+      if (!castT[f]) castT[f] = nowMs; const age = (nowMs - castT[f]) / 1000;
+      const bounce = RM ? 0 : Math.round(Math.max(0, 1 - age * 2.4) * (5 + f) * Math.abs(Math.cos(age * 11)) * (age < 0.45 ? 1 : 0));
+      const sy0 = Math.max(0, im.height - (f + 1) * fh), hh = im.height - f * fh - sy0; if (hh <= 0) continue;
+      ctx.drawImage(im, 0, sy0, im.width, hh, x, fy - (im.height - sy0) - bounce, im.width, hh);
+    }
+    if (prog >= 1 && !RM) {
+      const topY = fy - im.height, wv = Math.round(Math.sin(t * 14)), mxx = x + (im.width >> 1);
+      ctx.fillStyle = css(RP.skin[2]); ctx.fillRect(mxx + 2, topY - 7, 1, 7); ctx.fillRect(mxx + 1 + wv, topY - 9, 3, 3); ctx.fillStyle = css(RP.skin[3]); ctx.fillRect(mxx + 2 + wv, topY - 9, 1, 1);
+      const cols = ["#2cc4a0", "#ffffff", "#d93a3a", "#ffe27a"]; for (let k = 0; k < 30; k++) { const p = (t * 0.5 + k / 30) % 1; ctx.fillStyle = cols[k % 4]; ctx.fillRect(Math.round(x - 6 + H1(k * 3.7) * (im.width + 12) + Math.sin(p * 9 + k) * 3), Math.round(fy - im.height + p * im.height * 1.05), 2, 1); }
+    }
   }
-  // Tres gegants ballant (balanceig per files) a prop de Poblet i de la Seu Vella
+  // Tres gegants ballant: gir fals (escalat per columnes segons |cos θ| i mirall en passar 90°), faldilla que s'obre en girar,
+  // balanceig dels braços (cisalla pujant) i saltet coordinat; el primer i el segon ballen en parella (gir contrari)
   function drawGegants() {
     const G = ANIM.gegants; for (let i = 0; i < 3; i++) if (!G[i]) return;
-    const t = nowMs / 1000; let total = 0; for (let i = 0; i < 3; i++) total += G[i].width;
+    const t = nowMs / 1000; let total = 0; for (let i = 0; i < 3; i++) total += G[i].width + 6;
     for (const km of [104, 196]) {
       const x0 = sxKm(km) - (total >> 1); if (x0 > W + 8 || x0 + total < -8) continue;
       const fy = heroY - 2; let xx = x0;
-      for (let i = 0; i < 3; i++) { const g = G[i], ph = RM ? 0 : t * 2.4 + i * 0.3, bob = RM ? 0 : Math.max(0, Math.sin(t * 4.8 + i * 1.7)) * 2.2;
-        for (let y = 0; y < g.height; y++) { const dx = Math.round(5 * Math.pow(1 - y / g.height, 1.25) * Math.sin(ph)); ctx.drawImage(g, 0, y, g.width, 1, xx + dx, Math.round(fy - g.height + y - bob), g.width, 1); }
-        xx += g.width; }
+      const beat = RM ? 0 : Math.max(0, Math.sin(t * 3.2)), hop = Math.round(beat * 2.4);          // saltet coordinat
+      for (let i = 0; i < 3; i++) {
+        const g = G[i], gw = g.width, gh = g.height, th = RM ? 0.4 : t * 0.85 * (i === 1 ? -1 : 1) + i * 0.9, co = Math.cos(th), si = Math.abs(Math.sin(th)), sway = RM ? 0 : Math.sin(t * 2.4 + i * 1.3);
+        const cx0 = xx + (gw >> 1);
+        for (let y = 0; y < gh; y += 2) {
+          const k = y / gh, flare = k > 0.5 ? (k - 0.5) * 2 * 0.5 * si : 0;                        // faldilla oberta
+          const sc = clamp(Math.max(0.3, Math.abs(co)) + flare, 0.3, 1.15), w2 = Math.max(4, Math.round(gw * sc)), dx = Math.round(5 * Math.pow(1 - k, 1.25) * sway);
+          const dy = Math.round(fy - gh + y - hop), arms = (k > 0.28 && k < 0.5) ? Math.round(Math.sin(t * 4 + i) * 1.5 * (1 - k)) : 0;
+          if (co >= 0) ctx.drawImage(g, 0, y, gw, 2, cx0 - (w2 >> 1) + dx + arms, dy, w2, 2);
+          else { ctx.save(); ctx.translate(cx0 + (w2 >> 1) + dx + arms, dy); ctx.scale(-1, 1); ctx.drawImage(g, 0, y, gw, 2, 0, 0, w2, 2); ctx.restore(); }
+        }
+        xx += gw + 6;
+      }
     }
   }
   // Drac de correfoc: cap real passat a píxels + cos imaginat (escates, espines, ales, cua) i guspires de bengala
@@ -481,9 +503,9 @@
     const hd = ANIM.drac; if (!hd || cam < 330 || cam >= 480) return;
     const t = nowMs / 1000, ph = RM ? 0 : t * 2.2, sh = hd.height, neckTop = 57 / 98 * sh, neckBot = 88 / 98 * sh, neckR = (neckBot - neckTop) / 2, neckY = (neckBot + neckTop) / 2;
     const hx = Math.round(-20 + ((t * 18 + cam * 0.6) % (W + 300))), hy = Math.round(horizonY * 0.16 + Math.sin(t * 1.1) * 4), nx = hx, ny = hy + neckY;
-    const DG = ["#0f1a0b", "#1b2d12", "#2a451a", "#3c6126", "#5a8238"], WG = ["#0d1218", "#1a232c", "#2b3a47", "#47596a"], flap = Math.sin(ph) * 14;
+    const DG = ["#0f1a0b", "#1b2d12", "#2a451a", "#3c6126", "#5a8238"], WG = ["#0d1218", "#1a232c", "#2b3a47", "#47596a"], flap = Math.sin(ph) * 14, wy = 0.55 + 0.45 * Math.abs(Math.cos(ph));       // wy: escurçament vertical de la membrana (perspectiva)
     for (const s of [-1, 1]) { const rx = nx - 26 - (s < 0 ? 8 : 0), ry = ny - neckR - 1, fa = flap * (s > 0 ? 1 : 0.8), sc = s > 0 ? 1 : 0.8;
-      const tips = [[-30, -48], [-62, -38], [-86, -12]].map(p => [rx + p[0] * sc, ry + p[1] * sc - fa * (0.6 + Math.abs(p[0]) / 90)]);
+      const tips = [[-30, -48], [-62, -38], [-86, -12]].map(p => [rx + p[0] * sc, ry + p[1] * sc * wy - fa * (0.6 + Math.abs(p[0]) / 90)]);
       const pts = [[rx, ry]]; for (let k = 0; k < 3; k++) { pts.push(tips[k]); if (k < 2) pts.push([(tips[k][0] + tips[k + 1][0]) / 2 + 3, (tips[k][1] + tips[k + 1][1]) / 2 + 12]); } pts.push([rx - 40, ry + 8]);
       poly(pts, s > 0 ? WG[1] : WG[0]); for (const tp of tips) ln(rx, ry, tp[0], tp[1], WG[3]); for (let k = 0; k < pts.length - 1; k++) ln(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], WG[2]); }
     const segs = 44, P2 = [];
@@ -493,7 +515,10 @@
     for (let i = 1; i < segs - 4; i += 2) { const [x, y, r] = P2[i], hh = 3 + r * 0.3; poly([[x - 2, y - r + 1], [x + 1, y - r - hh], [x + 3, y - r + 1]], css(RP.red[2])); poly([[x - 2, y - r + 1], [x + 1, y - r - hh], [x, y - r + 1]], css(RP.red[3])); }
     ctx.drawImage(hd, hx, hy);
     const mx = hx + hd.width - 8, my = hy + Math.round(32 / 98 * sh);
-    if (!RM) for (let k = 0; k < 70; k++) { const p = (t * 1.1 + k / 70) % 1, ang = -0.35 - H1(k * 3.1) * 0.9, v = 40 + H1(k * 7.7) * 90; ctx.fillStyle = p < 0.25 ? "#ffffff" : p < 0.55 ? "#ffe27a" : "#ff9a3a"; ctx.fillRect(Math.round(mx + Math.cos(ang) * v * p), Math.round(my + Math.sin(ang) * v * p + 60 * p * p), 1, 1); }
+    if (!RM && hx < W && hx > -hd.width) for (let k = 0; k < 3; k++) {                                   // alè de foc: blanc → groc → taronja → vermell → fum
+      spawn({ kind: "dust", x: mx, y: my + Math.random() * 3, vx: 70 + Math.random() * 90, vy: -8 + Math.random() * 14, g: -10, life: 0.7 + Math.random() * 0.5, sz: 4, cols: ["#ffffff", "#ffe27a", "#ffb43a", "#e8602a", "#a02828", "#5a5662"] });
+      if (k === 0) spawn({ kind: "spark", x: mx + 8, y: my, vx: 60 + Math.random() * 80, vy: -10 + Math.random() * 20, g: 140, life: 0.9 + Math.random() * 0.6, cols: ["#ffe27a", "#ff9a3a", "#d03c3c"], sz: 1 });
+    }
   }
   // ───────────────────────── caga tió + enxaneta: animació amb molles ─────────────────────────
   // El heroi es pinta en un buffer propi (hb) amb el contacte amb el terra a (HX,HY); després es compon al món,
