@@ -39,3 +39,6 @@ Totes fan servir [codixel](https://github.com/mankidev/codixel) (MIT); indica'n 
 - `make-art.js`: massissos (Montserrat, Pica d'Estats, Siurana, Aigüestortes) i el congost de Mont-rebei amb perspectiva (`ONLY=montrebei` per regenerar-ne només un).
 - `make-trees.js`: roure, pollancre, olivera, pi i avet (3 mides x estiu/tardor/nevat) a `art/trees/` amb `P.branchTree`, `P.conifer` i `P.hueRamp`.
 - `places-to-pixels.js`, `fetch-places.js`, `anim-refs/`: sprites de les fites i de les animacions catalanes (gegants, castell, drac).
+
+## Aspecte i moviment «GBA»
+Animació a cels (tió, enxaneta, senyera, gegants, drac) precuinades una vegada i mostrades a un rellotge de 12 fps; efectes fets de petits sprites (pols, ona expansiva, impacte, espurnes, regals que giren), flaix i shake per fotogrames, hit-stop de tota l'escena, càmera d'esprint amb creuer constant, cel en bandes planes i sprites sense dither. `tools/gba-clean.js` requantitza les fites i les animacions (14-16 colors, sense dither).
