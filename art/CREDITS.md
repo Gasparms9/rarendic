@@ -11,3 +11,5 @@ Sprites derivats de fotos de Wikimedia Commons (només com a referència; passad
 - **aiguestortes** (km 320): File:ESTANY DE SANT MAURICI. Espot (17056540715).jpg — Enric  Rubio Ros from Terrassa, Spain — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:ESTANY_DE_SANT_MAURICI._Espot_(17056540715).jpg
 - **pica** (km 400): File:El cim de la Pica d'Estats des del collet del pic Baix.jpeg — Lluís Marià Vidal i Carreras — Public domain — https://commons.wikimedia.org/wiki/File:El_cim_de_la_Pica_d%27Estats_des_del_collet_del_pic_Baix.jpeg
 - **aran** (km 480): File:Crotz occitana Vielha.jpg — Raymond Trencavel — CC0 — https://commons.wikimedia.org/wiki/File:Crotz_occitana_Vielha.jpg
+
+Nota: la Barceloneta (km 0) s'ha retirat del joc; el punt de sortida és simplement «Barcelona». Els arbres (`art/trees/`) i el congost de Mont-rebei (`art/lm260.png`) estan dibuixats amb codixel i no deriven de cap foto.
