@@ -315,7 +315,7 @@
   let topImg = null, grdImg = null;
   let cam = 0, camT = 0, camFrom = 0, camDur = 0, nowMs = 0, lastTs = 0, raf = 0, running = false;
   let reached = 1, onLmCb = null, onDistCb = null, lastKm = -1;
-  let shakeA = 0, shakeD = 0, shakeT0 = 0, flash = { c: "#fff", a: 0 };
+  
   const parts = [], queue = [];
 
   function resize() {
@@ -326,8 +326,7 @@
     cv.width = W; cv.height = H; cx = cv.getContext("2d"); cx.imageSmoothingEnabled = false;
     [bufC, ctx] = mk(W, H);                                   // el món es dibuixa en un buffer; el shake retalla (sense vores buides)
     horizonY = Math.round(H * 0.5); heroY = Math.round(H * 0.8);
-    if (!hb) { [hb, hbx] = mk(HW, HH); [gc, gcx] = mk(HW, HH); }
-    buildVig(); if (!GLOW) buildGlow();
+
     topImg = ctx.createImageData(W, horizonY); grdImg = ctx.createImageData(W, H - horizonY);
   }
 
@@ -376,7 +375,7 @@
   function renderGround(T) {
     const d = grdImg.data, GH = H - horizonY, hx = W * A(), ramps = [];
     for (let x = 0; x < W; x += 4) ramps.push(groundRamp(clamp(cam + (x - hx) / K, 0, 480)));
-    const roadTop = heroY - 3 - horizonY, roadBot = heroY + 11 - horizonY, wt = nowMs / 1000, wk = [], wcol = [];
+    const roadTop = heroY - 3 - horizonY, roadBot = heroY + 11 - horizonY, wt = tt / 1000, wk = [], wcol = [];
     for (let x = 0; x < W; x += 4) { const kk = clamp(cam + (x - hx) / K, 0, 480); wk.push(waterK(kk)); wcol.push(kk < 296 ? 0 : 1); }
     for (let yy = 0; yy < GH; yy++) {
       const dd = (yy + 1) / GH, sp = 0.18 + 1.65 * dd, cell = Math.max(2, Math.round(2 + dd * 8)), off = Math.round(cam * K * sp), y = yy + horizonY, inRoad = yy >= roadTop && yy <= roadBot;
@@ -408,7 +407,7 @@
     const ax = Math.round(W * A() + (-6 - cam) * K); if (ax < -30 || ax > W + 30) return;
     const top = heroY - 46, bot = heroY + 10;
     for (const px of [ax - 14, ax + 14]) { for (let y = top; y < bot; y++) { ctx.fillStyle = css(RP.wood[y % 7 === 0 ? 1 : 2]); ctx.fillRect(px, y, 3, 1); ctx.fillStyle = css(RP.wood[3]); ctx.fillRect(px, y, 1, 1); ctx.fillStyle = css(RP.wood[0]); ctx.fillRect(px + 2, y, 1, 1); } ctx.fillStyle = css(RP.wood[0]); ctx.fillRect(px - 1, bot, 5, 2); }
-    for (let i = -14; i <= 16; i++) for (let j = 0; j < 12; j++) { const wv = Math.round(Math.sin(i * 0.3 + nowMs / 300) * 1); ctx.fillStyle = Math.floor(j / 1.7) % 2 === 0 ? css(RP.gold[3]) : css(RP.red[2]); ctx.fillRect(ax + i, top + 2 + j + wv, 1, 1); }
+    for (let i = -14; i <= 16; i++) for (let j = 0; j < 12; j++) { const wv = Math.round(Math.sin(i * 0.3 + tt / 300) * 1); ctx.fillStyle = Math.floor(j / 1.7) % 2 === 0 ? css(RP.gold[3]) : css(RP.red[2]); ctx.fillRect(ax + i, top + 2 + j + wv, 1, 1); }
     for (let i = -14; i <= 16; i++) { ctx.fillStyle = css(RP.wood[0]); ctx.fillRect(ax + i, top + 1, 1, 1); ctx.fillRect(ax + i, top + 14, 1, 1); }
     for (let k = 0; k < 8; k++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (k + j) % 2 ? "#20182c" : "#fff4e0"; ctx.fillRect(ax - 14 + k * 4, top + 16 + j * 3, 4, 3); }
   }
@@ -437,7 +436,7 @@
     if (art) c = art; else if (r < snowF) c = variant(kind, sz, "snow"); else if (r < autF * 0.6 && kind !== "pine" && kind !== "cypress" && kind !== "palm") c = variant(kind, sz, "autumn");
     const px = x - (c.width >> 1), py = y - c.height;
     if (RM) { ctx.drawImage(c, px, py); return; }
-    ctx.drawImage(treeCels(c)[(Math.floor(nowMs / 250) + k) % 3], px, py);       // vent: bucle de 3 cels a 4 fps (el cim es decanta 0/1/0 px)
+    ctx.drawImage(treeCels(c)[((Math.floor(tt / 250) + k) % 3 + 3) % 3], px, py);       // vent: bucle de 3 cels a 4 fps (el cim es decanta 0/1/0 px)
   }
   const TCELS = new Map();
   function treeCels(c) {
@@ -447,10 +446,10 @@
   }
   // Neu amb vent (ràfegues) i dues mides, en 3 capes de parallax
   function drawSnow() {
-    const inten = clamp((cam - 285) / 100, 0, 1); if (inten <= 0 || RM) return; const t = nowMs / 1000, n = Math.round(130 * inten), gust = Math.sin(t * 0.37) * 0.5 + Math.sin(t * 0.91) * 0.3 + 0.35, WW = W + 40;
+    const inten = clamp((cam - 285) / 100, 0, 1); if (inten <= 0 || RM) return; const t = tt / 1000, n = Math.round(130 * inten), gust = Math.sin(t * 0.37) * 0.5 + Math.sin(t * 0.91) * 0.3 + 0.35, WW = W + 40;
     for (let k = 0; k < n; k++) {
       const L = k % 3, fall = 12 + L * 10 + (k % 4) * 4, x = (((H1(k * 3.1) * WW - cam * K * (0.2 + L * 0.2) - t * (6 + gust * 22 * (0.5 + L * 0.4)) + Math.sin(t * 0.9 + k) * 5) % WW) + WW) % WW - 20, y = (H1(k * 7.7) * H + t * fall) % H, big = L === 2 && k % 4 !== 1 || k % 9 === 0;
-      ctx.fillStyle = L === 0 ? "rgba(214,226,250,.7)" : "#ffffff"; ctx.fillRect(Math.round(x), Math.round(y), big ? 2 : 1, big ? 2 : 1);
+      ctx.fillStyle = L === 0 ? "#c4d4f2" : "#ffffff"; ctx.fillRect(Math.round(x), Math.round(y), big ? 2 : 1, big ? 2 : 1);
     }
   }
   function lane(dd, sz, spacing, seed, skip) {
@@ -458,7 +457,7 @@
     for (let k = k0; k <= k1; k++) { if (H1(k * 3.3 + seed) < skip) continue; const wx = k * spacing + H1(k * 1.7 + seed) * spacing * 0.6, x = Math.round(wx - off), km = clamp(cam + (x - hx) / K, 0, 480); drawTree(regKind(km, k * 7 + seed), sz, x, y, k, km); }
   }
   function drawFlyers() {
-    const t = nowMs / 1000;
+    const t = af / 12;                                                // ocells: poses a 12 fps
     if (cam < 190) for (let g = 0; g < 7; g++) { const gx = ((g * 83 - cam * K * 0.1 - t * (10 + g * 2)) % (W + 40) + (W + 40)) % (W + 40) - 20, gy = horizonY * (0.16 + 0.12 * ((g * 37) % 5) / 4) + Math.sin(t * 2 + g) * 2, fl = Math.floor(t * 5 + g) % 2; ctx.fillStyle = "#fff"; ctx.fillRect(gx - 3, gy + fl, 3, 1); ctx.fillRect(gx, gy, 1, 1); ctx.fillRect(gx + 1, gy + fl, 3, 1); }
     if (cam > 300 && cam < 480 && !ANIM.drac) { const dx = (W + 80) - ((t * 22 + cam * 0.5) % (W + 90)), dy = horizonY * 0.38 + Math.sin(t * 1.6) * 6, fl = Math.floor(t * 6) % 2;
       for (let i = 0; i < 18; i++) { const bx = dx + i * 1.6, by = dy + Math.sin(i * 0.5 + t * 4) * 2; ctx.fillStyle = css(RP.red[i % 3 === 0 ? 3 : 2]); ctx.fillRect(bx, by, 3, 3); ctx.fillStyle = "#2a1020"; ctx.fillRect(bx, by + 3, 3, 1); }
@@ -468,362 +467,334 @@
   // ───────── animacions catalanes (sprites a art/, vegeu tools/anim-refs) ─────────
   const ANIM = { castell: null, drac: null, gegants: [] };
   const sxKm = km => Math.round(W * A() + (km - cam) * K);          // x de pantalla d'un punt de la ruta, a la velocitat del terra
-  function poly(pts, col) {                                          // farciment per escombrat, sense antialiàsing
+  function poly(pts, col, c2) {
+    const ctx = c2 || ctxMain();                                          // farciment per escombrat, sense antialiàsing
     let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     ctx.fillStyle = col;
     for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) { const sy = y + 0.5, xs = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= sy && b[1] > sy) || (b[1] <= sy && a[1] > sy)) xs.push(a[0] + (sy - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((p, q) => p - q); for (let i = 0; i + 1 < xs.length; i += 2) ctx.fillRect(Math.round(xs[i]), y, Math.round(xs[i + 1]) - Math.round(xs[i]) + 1, 1); }
   }
+  const ctxMain = () => ctx;
   function ln(x0, y0, x1, y1, col, c2) { const c = c2 || ctx; const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); c.fillStyle = col; for (let i = 0; i <= n; i++) c.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); }
   function disc2(cx, cy, r, col) { ctx.fillStyle = col; for (let yy = -Math.ceil(r); yy <= Math.ceil(r); yy++) { const hw = Math.sqrt(Math.max(0, r * r - yy * yy)); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), Math.round(2 * hw) + 1, 1); } }
-  // El castell es munta pis a pis (cada pis rebota en arribar), l'enxaneta aixeca l'aleta a dalt de tot i hi cau confeti
-  const castT = [];
+  // El castell es munta pis a pis (un pis per pas, cada un amb un rebot d'1 px de 2 cels); l'enxaneta saluda a dalt de tot (2 cels) i hi cau confeti
+  const castA = [];
   function drawCastell() {
     const im = ANIM.castell; if (!im) return;
     const x = sxKm(16) - (im.width >> 1); if (x > W + 4 || x + im.width < -4) return;
-    const prog = clamp((cam - 3) / 9, 0, 1), fy = heroY - 3, NF = 7, fh = Math.ceil(im.height / NF), t = nowMs / 1000;
+    const prog = clamp((cam - 3) / 9, 0, 1), fy = heroY - 3, NF = 7, fh = Math.ceil(im.height / NF);
     for (let f = 0; f < NF; f++) {                                  // f = 0 és el pis de baix
-      const need = (f + 1) / NF * 0.92; if (prog < need) { castT[f] = 0; continue; }
-      if (!castT[f]) castT[f] = nowMs; const age = (nowMs - castT[f]) / 1000;
-      const bounce = RM ? 0 : Math.round(Math.max(0, 1 - age * 2.4) * (5 + f) * Math.abs(Math.cos(age * 11)) * (age < 0.45 ? 1 : 0));
+      if (prog < (f + 1) / NF * 0.92) { castA[f] = null; continue; }
+      if (castA[f] == null) castA[f] = af; const age = af - castA[f], bounce = RM ? 0 : age === 0 ? 1 : age === 1 ? -1 : 0;
       const sy0 = Math.max(0, im.height - (f + 1) * fh), hh = im.height - f * fh - sy0; if (hh <= 0) continue;
       ctx.drawImage(im, 0, sy0, im.width, hh, x, fy - (im.height - sy0) - bounce, im.width, hh);
     }
     if (prog >= 1 && !RM) {
-      const topY = fy - im.height, wv = Math.round(Math.sin(t * 14)), mxx = x + (im.width >> 1);
+      const topY = fy - im.height, wv = (af >> 1) & 1, mxx = x + (im.width >> 1);
       ctx.fillStyle = css(RP.skin[2]); ctx.fillRect(mxx + 2, topY - 7, 1, 7); ctx.fillRect(mxx + 1 + wv, topY - 9, 3, 3); ctx.fillStyle = css(RP.skin[3]); ctx.fillRect(mxx + 2 + wv, topY - 9, 1, 1);
-      const cols = ["#2cc4a0", "#ffffff", "#d93a3a", "#ffe27a"]; for (let k = 0; k < 30; k++) { const p = (t * 0.5 + k / 30) % 1; ctx.fillStyle = cols[k % 4]; ctx.fillRect(Math.round(x - 6 + H1(k * 3.7) * (im.width + 12) + Math.sin(p * 9 + k) * 3), Math.round(fy - im.height + p * im.height * 1.05), 2, 1); }
+      const cols = ["#2cc4a0", "#ffffff", "#d93a3a", "#ffe27a"]; for (let k = 0; k < 30; k++) { const p = (af * 0.06 + k / 30) % 1; ctx.fillStyle = cols[k % 4]; ctx.fillRect(Math.round(x - 6 + H1(k * 3.7) * (im.width + 12) + ((k + af) % 3) - 1), Math.round(fy - im.height + p * im.height * 1.05), 2, 1); }
     }
   }
-  // Tres gegants ballant: gir fals (escalat per columnes segons |cos θ| i mirall en passar 90°), faldilla que s'obre en girar,
-  // balanceig dels braços (cisalla pujant) i saltet coordinat; el primer i el segon ballen en parella (gir contrari)
+  // Gegants: 3 formes per gegant (frontal, 3/4, de perfil; la resta en mirall) x 2 cels de faldilla, precuinades una vegada.
+  // El gir és canviar de cel (cada 3 cels d'animació); el saltet és de 2 px, 2 cels amunt i 2 avall.
+  const GC = [];
+  function giantCels(i) {
+    if (GC[i]) return GC[i]; const g = ANIM.gegants[i], w = g.width, h = g.height, set = {};
+    const shape = (sc, sk, mir) => {
+      const w2 = Math.max(6, Math.round(w * sc)), [c, x] = mk(w2 + 3, h);
+      for (let y = 0; y < h; y++) { const low = y / h > 0.55 && sk, ww = w2 + (low ? 2 : 0), dx = (low ? 0 : 1); x.drawImage(g, 0, y, w, 1, dx, y, ww, 1); }
+      if (!mir) return c; const [m, mx] = mk(c.width, h); mx.translate(c.width, 0); mx.scale(-1, 1); mx.drawImage(c, 0, 0); return m;
+    };
+    for (const [n, sc, mir] of [["F", 1, 0], ["Q", 0.7, 0], ["S", 0.42, 0], ["Qm", 0.7, 1], ["Sm", 0.42, 1]]) set[n] = [shape(sc, 0, mir), shape(sc, 1, mir)];
+    return (GC[i] = set);
+  }
+  const TURN = ["F", "F", "Q", "S", "S", "Q", "F", "F", "Qm", "Sm", "Sm", "Qm"], HOP2 = [0, 0, 2, 2, 0, 0, 0, 0];
   function drawGegants() {
     const G = ANIM.gegants; for (let i = 0; i < 3; i++) if (!G[i]) return;
-    const t = nowMs / 1000; let total = 0; for (let i = 0; i < 3; i++) total += G[i].width + 6;
+    let total = 0; for (let i = 0; i < 3; i++) total += G[i].width + 6;
     for (const km of [104, 196]) {
       const x0 = sxKm(km) - (total >> 1); if (x0 > W + 8 || x0 + total < -8) continue;
       const fy = heroY - 2; let xx = x0;
-      const beat = RM ? 0 : Math.max(0, Math.sin(t * 3.2)), hop = Math.round(beat * 2.4);          // saltet coordinat
+      const hop = RM ? 0 : HOP2[af & 7];
       for (let i = 0; i < 3; i++) {
-        const g = G[i], gw = g.width, gh = g.height, th = RM ? 0.4 : t * 0.85 * (i === 1 ? -1 : 1) + i * 0.9, co = Math.cos(th), si = Math.abs(Math.sin(th)), sway = RM ? 0 : Math.sin(t * 2.4 + i * 1.3);
-        const cx0 = xx + (gw >> 1);
-        for (let y = 0; y < gh; y += 2) {
-          const k = y / gh, flare = k > 0.5 ? (k - 0.5) * 2 * 0.5 * si : 0;                        // faldilla oberta
-          const sc = clamp(Math.max(0.3, Math.abs(co)) + flare, 0.3, 1.15), w2 = Math.max(4, Math.round(gw * sc)), dx = Math.round(5 * Math.pow(1 - k, 1.25) * sway);
-          const dy = Math.round(fy - gh + y - hop), arms = (k > 0.28 && k < 0.5) ? Math.round(Math.sin(t * 4 + i) * 1.5 * (1 - k)) : 0;
-          if (co >= 0) ctx.drawImage(g, 0, y, gw, 2, cx0 - (w2 >> 1) + dx + arms, dy, w2, 2);
-          else { ctx.save(); ctx.translate(cx0 + (w2 >> 1) + dx + arms, dy); ctx.scale(-1, 1); ctx.drawImage(g, 0, y, gw, 2, 0, 0, w2, 2); ctx.restore(); }
-        }
+        const gw = G[i].width, gh = G[i].height, set = giantCels(i), step = RM ? 0 : (Math.floor(af / 3) + (i === 1 ? 6 : i * 4)) % TURN.length, c = set[TURN[step]][(af >> 1) & 1];
+        ctx.drawImage(c, xx + ((gw - c.width) >> 1), fy - gh - hop);
         xx += gw + 6;
       }
     }
   }
-  // Drac de correfoc: cap real passat a píxels + cos imaginat (escates, espines, ales, cua) i guspires de bengala
+  // Drac de correfoc: cap real + cos imaginat. Ales de 4 cels precuinades (perspectiva de la membrana), cos que fa passos al rellotge d'animació,
+  // i alè de foc fet de sprites de 5 fotogrames (blanc → groc → taronja → vermell → gris) llançats a ràfegues.
+  const WG = ["#0d1218", "#1a232c", "#2b3a47", "#47596a"], WING = {}, drac = { last: -1 };
+  function wingCel(s, k) {
+    const key = s * 10 + k; if (WING[key]) return WING[key];
+    const [c, g] = mk(150, 96), AX = 124, AY = 74, flap = [-14, 0, 14, 0][k], wy = [1, 0.78, 0.55, 0.78][k], rx = AX, ry = AY, fa = flap * (s > 0 ? 1 : 0.8), sc = s > 0 ? 1 : 0.8;
+    const tips = [[-30, -48], [-62, -38], [-86, -12]].map(p => [rx + p[0] * sc, ry + p[1] * sc * wy - fa * (0.6 + Math.abs(p[0]) / 90)]);
+    const pts = [[rx, ry]]; for (let q = 0; q < 3; q++) { pts.push(tips[q]); if (q < 2) pts.push([(tips[q][0] + tips[q + 1][0]) / 2 + 3, (tips[q][1] + tips[q + 1][1]) / 2 + 12]); } pts.push([rx - 40, ry + 8]);
+    poly(pts, s > 0 ? WG[1] : WG[0], g); for (const tp of tips) ln(rx, ry, tp[0], tp[1], WG[3], g); for (let q = 0; q < pts.length - 1; q++) ln(pts[q][0], pts[q][1], pts[q + 1][0], pts[q + 1][1], WG[2], g);
+    return (WING[key] = { c, AX, AY });
+  }
   function drawDrac() {
     const hd = ANIM.drac; if (!hd || cam < 330 || cam >= 480) return;
-    const t = nowMs / 1000, ph = RM ? 0 : t * 2.2, sh = hd.height, neckTop = 57 / 98 * sh, neckBot = 88 / 98 * sh, neckR = (neckBot - neckTop) / 2, neckY = (neckBot + neckTop) / 2;
-    const hx = Math.round(-20 + ((t * 18 + cam * 0.6) % (W + 300))), hy = Math.round(horizonY * 0.16 + Math.sin(t * 1.1) * 4), nx = hx, ny = hy + neckY;
-    const DG = ["#0f1a0b", "#1b2d12", "#2a451a", "#3c6126", "#5a8238"], WG = ["#0d1218", "#1a232c", "#2b3a47", "#47596a"], flap = Math.sin(ph) * 14, wy = 0.55 + 0.45 * Math.abs(Math.cos(ph));       // wy: escurçament vertical de la membrana (perspectiva)
-    for (const s of [-1, 1]) { const rx = nx - 26 - (s < 0 ? 8 : 0), ry = ny - neckR - 1, fa = flap * (s > 0 ? 1 : 0.8), sc = s > 0 ? 1 : 0.8;
-      const tips = [[-30, -48], [-62, -38], [-86, -12]].map(p => [rx + p[0] * sc, ry + p[1] * sc * wy - fa * (0.6 + Math.abs(p[0]) / 90)]);
-      const pts = [[rx, ry]]; for (let k = 0; k < 3; k++) { pts.push(tips[k]); if (k < 2) pts.push([(tips[k][0] + tips[k + 1][0]) / 2 + 3, (tips[k][1] + tips[k + 1][1]) / 2 + 12]); } pts.push([rx - 40, ry + 8]);
-      poly(pts, s > 0 ? WG[1] : WG[0]); for (const tp of tips) ln(rx, ry, tp[0], tp[1], WG[3]); for (let k = 0; k < pts.length - 1; k++) ln(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], WG[2]); }
+    const ta = RM ? 0 : af / 12, ph = ta * 2.2, sh = hd.height, neckTop = 57 / 98 * sh, neckBot = 88 / 98 * sh, neckR = (neckBot - neckTop) / 2, neckY = (neckBot + neckTop) / 2, k = RM ? 1 : af & 3;
+    const hx = Math.round(-20 + ((tt / 1000 * 18 + cam * 0.6) % (W + 300))), hy = Math.round(horizonY * 0.16 + [0, 2, 4, 2][(af >> 1) & 3]), nx = hx, ny = hy + neckY;
+    const DG = ["#0f1a0b", "#1b2d12", "#2a451a", "#3c6126", "#5a8238"];
+    for (const s of [-1, 1]) { const w = wingCel(s, k), rx = nx - 26 - (s < 0 ? 8 : 0), ry = ny - neckR - 1; ctx.drawImage(w.c, Math.round(rx - w.AX), Math.round(ry - w.AY)); }
     const segs = 44, P2 = [];
-    for (let i = 0; i < segs; i++) { const u = i / segs; P2.push([nx + 14 - i * 2.9, ny + Math.sin(ph - i * 0.32) * (3 + u * 10) + u * u * 10, Math.max(2.2, neckR * (1 - u * 0.86) + (i < 6 ? 2 : 0))]); }
-    for (let i = segs - 1; i >= 0; i--) { const [x, y, r] = P2[i]; disc2(x, y, r, DG[1]); disc2(x - 1, y - 1.5, r * 0.78, DG[2]); if (i > 9) disc2(x - 2, y - r * 0.4, r * 0.3, DG[3]);
-      for (let k = 0; k < 7; k++) { const a = k * 0.9 + (i % 2) * 0.45 + 3.6, rr = r * (0.35 + 0.3 * ((i + k) % 2)); ctx.fillStyle = DG[4]; ctx.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1); } }
+    for (let i = 0; i < segs; i++) { const u = i / segs; P2.push([nx + 14 - i * 2.9, ny + Math.round(Math.sin(ph - i * 0.32) * (3 + u * 10) + u * u * 10), Math.max(2.2, neckR * (1 - u * 0.86) + (i < 6 ? 2 : 0))]); }
+    for (let i = segs - 1; i >= 0; i--) {
+      const [x, y, r] = P2[i]; disc2(x, y, r, DG[1]); disc2(x - 1, y - 1.5, r * 0.78, DG[2]); if (i > 9) disc2(x - 2, y - r * 0.4, r * 0.3, DG[3]);
+      for (let q = 0; q < 7; q++) { const a = q * 0.9 + (i % 2) * 0.45 + 3.6, rr = r * (0.35 + 0.3 * ((i + q) % 2)); ctx.fillStyle = DG[4]; ctx.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1); }
+    }
     for (let i = 1; i < segs - 4; i += 2) { const [x, y, r] = P2[i], hh = 3 + r * 0.3; poly([[x - 2, y - r + 1], [x + 1, y - r - hh], [x + 3, y - r + 1]], css(RP.red[2])); poly([[x - 2, y - r + 1], [x + 1, y - r - hh], [x, y - r + 1]], css(RP.red[3])); }
     ctx.drawImage(hd, hx, hy);
     const mx = hx + hd.width - 8, my = hy + Math.round(32 / 98 * sh);
-    if (!RM && hx < W && hx > -hd.width) for (let k = 0; k < 3; k++) {                                   // alè de foc: blanc → groc → taronja → vermell → fum
-      spawn({ kind: "dust", x: mx, y: my + Math.random() * 3, vx: 70 + Math.random() * 90, vy: -8 + Math.random() * 14, g: -10, life: 0.7 + Math.random() * 0.5, sz: 4, cols: ["#ffffff", "#ffe27a", "#ffb43a", "#e8602a", "#a02828", "#5a5662"] });
-      if (k === 0) spawn({ kind: "spark", x: mx + 8, y: my, vx: 60 + Math.random() * 80, vy: -10 + Math.random() * 20, g: 140, life: 0.9 + Math.random() * 0.6, cols: ["#ffe27a", "#ff9a3a", "#d03c3c"], sz: 1 });
+    if (!RM && hx < W && hx > -hd.width && af % 6 === 0 && af !== drac.last) {
+      drac.last = af;
+      for (let q = 0; q < 3; q++) spawn({ kind: "fire", x: mx + q * 6, y: my + (q & 1) * 2, vx: 70 + q * 18, vy: -4 + q * 3, life: 0.5, g: -6 });
+      for (let q = 0; q < 3; q++) spawn({ kind: "px", x: mx + 6, y: my, vx: 50 + Math.random() * 60, vy: -6 + Math.random() * 14, g: 150, life: 0.9, col: q ? "#ff9a3a" : "#ffe27a", sz: 1 });
     }
   }
-  // ───────────────────────── caga tió + enxaneta: animació amb molles ─────────────────────────
-  // El heroi es pinta en un buffer propi (hb) amb el contacte amb el terra a (HX,HY); després es compon al món,
-  // amb imatges fantasma tenyides durant l'esprint.
+  // ───────────────────────── caga tió + enxaneta: cels precompostes (estil GBA) ─────────────────────────
+  // Cada pose es dibuixa UNA vegada en un canvas fora de pantalla (buildCels) i en joc només es fa drawImage de la cel
+  // que toca a un rellotge d'animació de 12 fps (af): les poses es mantenen, no s'interpolen. Sense molles, sense cisalla.
   const C_GOLD = RP.gold.map(css), C_RED = RP.red.map(css), C_WOOD = RP.wood.map(css), C_SKIN = RP.skin.map(css);
-  const HW = 124, HH = 108, HX = 64, HY = 98;
-  let hb = null, hbx = null, gc = null, gcx = null;
+  const CW = 68, CH = 46, CX = 34, CY = 44;               // cel del tió: contacte amb el terra a (CX,CY)
   const IDLE = 0, ANT = 1, LAUNCH = 2, SPRINT = 3, BRAKE = 4;
   const run = { ph: IDLE, t: 0, dur: 0, tier: 1, e: 0, prog: 0, dim: 0 };
-  const hero = { ph: 0, S: 0, sq: 0, sqv: 0, tilt: 0, tiltv: 0, lean: 0, leanv: 0, tx: 0, tv: 0, hm: 0, hmv: 0, lead: 0, leadv: 0, hop: 0, hopv: 0, hopT: 5, blinkT: 2, blink: 0,
-    lookT: 6, look: 0, exprT: 0, exprK: "h", push: 0, salute: 0, vOld: 0, ax: 0, prevP: [0, 0, 0, 0], flag: null, trail: [], trT: 0 };
-  function mkFlag() { const a = []; for (let c = 0; c < 2; c++) { const ch = []; for (let i = 0; i < 9; i++) ch.push({ x: 50 - i * 3, y: 40 + c * 13, px: 50 - i * 3, py: 40 + c * 13 }); a.push(ch); } return a; }
-  // molla amortida amb subpassos (estable amb dt gran)
-  function st(o, k, vk, tg, kk, c, dt) { const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { o[vk] += (-kk * (o[k] - tg) - c * o[vk]) * h; o[k] += o[vk] * h; } }
-  // velocitat del terra sota el heroi, en px/s (la mateixa que fa servir renderGround)
+  const hero = { lead: 0, salute: 0, hopAf: -99, sx: 0, lastDust: -1, lastTw: -1 };
+  const CEL = { idle: [], walk: [], run: [], ant: null, launch: null, land: null, recover: null };
+  const RCEL = { idle: [], wave: [], lean: null }, FLAGC = [];
+  const IDLESEQ = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 0, 0, 3, 3];      // respiració; parpelleig a la 4a cel
+  const HOP = [3, 4, 4, 2, 0];                                                                 // saltet del tió en una fita (px per cel)
+  const LEG = [[-12, 0, -1], [-6, 0.5, -1], [7, 0.25, 1], [13, 0.75, 1]];                    // x del maluc, fase, costat del genoll
+
+  function gait(ph, S, li, liftMax) {                                                          // peu clavat en suport, aixecat en el pas
+    const p = (ph + LEG[li][1]) % 1, be = 0.6;
+    if (p < be) return [S * (0.5 - p / be), 0];
+    const u = (p - be) / (1 - be); return [-S * 0.5 + S * sm(u), Math.sin(u * Math.PI) * liftMax];
+  }
+  // pose = { sq, bob, up, fw, ph, S, lift, feet, face, tas:[dx,dy], hm }
+  function renderTio(P) {
+    const [c, g] = mk(CW, CH), sq = P.sq | 0, bob = P.bob | 0, up = P.up | 0, fw = P.fw | 0;
+    const BB = CY - 7 + Math.round(Math.min(0, sq) * 0.7) - bob - up, dh = 24 + sq, dw = 40 - Math.round(sq * 0.7);
+    const dx = CX - 21 + ((40 - dw) >> 1) + fw, top = BB - Math.round(20 * dh / 24);
+    const mx = sx => dx + Math.floor(sx * dw / 40), my = sy => top + Math.floor(sy * dh / 24);
+    for (let li = 0; li < 4; li++) {
+      const L = LEG[li], hipx = CX + fw + L[0], hipy = BB - 1;
+      let fx, lift; if (P.feet) { fx = hipx + P.feet[li][0]; lift = P.feet[li][1]; } else { const q = gait(P.ph || 0, P.S || 0, li, P.lift || 0); fx = hipx + q[0]; lift = q[1]; }
+      fx = Math.round(fx); const fy = CY - Math.round(lift), dxx = fx - hipx, dyy = fy - hipy, d = Math.max(1, Math.min(Math.hypot(dxx, dyy), 11.4)), l = Math.max(5.5, (CY - hipy) * 0.62), hh = Math.sqrt(Math.max(0, l * l - d * d / 4)) * L[2];
+      const kx = Math.round((hipx + fx) / 2 + (dyy / d) * hh), ky = Math.round((hipy + fy) / 2 + (-dxx / d) * hh), far = li === 1 || li === 3, c1 = far ? "#2c1428" : "#34182c", c2 = far ? "#42203a" : "#52283e";
+      for (let q = 0; q < 2; q++) { ln(hipx + q, hipy, kx + q, ky, c1, g); ln(kx + q, ky, fx + q, fy - 1, c2, g); }
+      g.fillStyle = "#58122a"; g.fillRect(fx - 1, fy - 1, 4, 2); g.fillStyle = far ? "#8a1e30" : "#b02a36"; g.fillRect(fx - 1, fy - 1, 4, 1);
+    }
+    g.drawImage(TIO, 0, 0, 40, 24, dx, top, dw, dh);
+    const hm = P.hm | 0;                                                                         // faldilla de la manta, desplaçada una cel enrere
+    for (let r = 0; r < 3; r++) for (let sx = 13; sx <= 22; sx++) { if (r === 2 && (sx & 1)) continue; g.fillStyle = Math.floor((sx - 13) / 2) % 2 ? C_GOLD[3 - (r > 0 ? 1 : 0)] : C_RED[2 - (r > 0 ? 1 : 0)]; g.fillRect(mx(sx) + Math.round(hm * (r + 1) / 3), BB + r, 1, 1); }
+    const fc = FACE[P.face || "n"]; g.drawImage(Array.isArray(fc) ? fc[0] : fc, mx(31), my(9));
+    const tax = mx(28), tay = my(3), ttx = tax + (P.tas[0] | 0), tty = tay + (P.tas[1] | 0);       // borla de la barretina (clau, no molla)
+    ln(tax, tay, ttx, tty, C_RED[1], g); ln(tax, tay + 1, ttx, tty + 1, C_RED[0], g); g.fillStyle = C_GOLD[3]; g.fillRect(ttx - 1, tty, 3, 2); g.fillStyle = C_GOLD[4]; g.fillRect(ttx - 1, tty, 1, 1);
+    return { c, rx: mx(16), ry: my(5) - 24, id: ++celSeq };
+  }
+  let celSeq = 0;
+  function buildCels() {
+    const bobW = [0, 1, 1, 0, 1, 1], bobR = [0, 2, 1, 0, 2, 1];
+    [[0, [-2, 5]], [1, [-2, 5]], [1, [-2, 4]], [0, [-2, 5], "b"]].forEach((a, i) => { CEL.idle[i] = renderTio({ bob: a[0], tas: a[1], face: a[2] || "n", ph: 0, S: 0, lift: 0 }); });
+    for (let i = 0; i < 6; i++) {
+      CEL.walk[i] = renderTio({ bob: bobW[i], ph: i / 6, S: 9, lift: 4, tas: [-3, 5 - bobW[(i + 5) % 6]], hm: -1, face: "n" });
+      CEL.run[i] = renderTio({ bob: bobR[i], fw: 1, ph: i / 6, S: 17, lift: 6, tas: [-6, 3 + bobR[(i + 5) % 6]], hm: -2, face: i % 3 === 1 ? "e" : "n" });
+    }
+    CEL.ant = renderTio({ sq: -3, S: 0, lift: 0, tas: [-1, 5], hm: 0, face: "e" });
+    CEL.launch = renderTio({ sq: 4, up: 3, fw: 1, feet: [[-9, 4], [-12, 2], [-6, 5], [-10, 3]], tas: [-7, 2], hm: -3, face: "e" });
+    CEL.land = renderTio({ sq: -3, feet: [[3, 0], [2, 0], [5, 0], [6, 0]], tas: [1, 6], hm: 2, face: "e" });
+    CEL.recover = renderTio({ sq: 1, S: 0, lift: 0, tas: [-2, 5], hm: 0, face: "h" });
+    // enxaneta (18x24 dins d'un canvas de 22x48 amb la perxa): 2 cels de repòs, 3 de saludar, 1 d'inclinada enrere
+    const mkR = o => { const [c, g] = mk(22, 48), lean = o.lean || 0; for (let r = 0; r < 24; r++) g.drawImage(RIDER, 0, r, 18, 1, 2 + Math.round(lean * Math.pow(1 - r / 23, 1.3)), 18 + r + (o.sink && r < 12 ? 1 : 0), 18, 1);
+      const dxh = Math.round(lean * Math.pow(1 - 8 / 23, 1.3)), tipx = 14 + Math.round(lean * 1.5);
+      ln(14 + dxh, 27, tipx, 2, C_WOOD[2], g); g.fillStyle = C_SKIN[2]; g.fillRect(14 + dxh, 25, 1, 3); g.fillStyle = C_GOLD[3]; g.fillRect(tipx - 1, 1, 3, 2);
+      if (o.arm != null) { g.fillStyle = C_SKIN[2]; g.fillRect(5 + o.arm, 12, 1, 9); g.fillRect(4 + o.arm, 10, 3, 3); g.fillStyle = C_SKIN[3]; g.fillRect(5 + o.arm, 10, 1, 1); }
+      return { c, tipx }; };
+    RCEL.idle = [mkR({}), mkR({ sink: 1 })]; RCEL.wave = [-1, 0, 1].map(a => mkR({ arm: a })); RCEL.lean = mkR({ lean: -3 });
+    // senyera: bucle de 4 cels (ona precuinada), 8 fps en repòs i 16 fps a l'esprint
+    for (let k = 0; k < 4; k++) { const [c, g] = mk(26, 18); for (let col = 0; col < 26; col++) { const w0 = Math.round(Math.sin(col * 0.45 + k * Math.PI / 2) * (1 + col * 0.07)), w1 = Math.round(Math.sin((col + 1) * 0.45 + k * Math.PI / 2) * (1 + (col + 1) * 0.07)), sl = w1 - w0;
+        for (let j = 0; j < 14; j++) { g.fillStyle = Math.floor(j / 1.56) % 2 === 0 ? C_GOLD[sl < 0 || col < 2 ? 4 : 3] : C_RED[sl > 0 ? 1 : 2]; g.fillRect(25 - col, 2 + j + w0, 1, 1); } } FLAGC.push(c); }
+  }
+  const SILH = new Map();
+  function silh(c, tier) {                                           // silueta opaca tenyida amb el color de la raresa (es crea una sola vegada)
+    let a = SILH.get(c); if (!a) { a = []; SILH.set(c, a); }
+    if (!a[tier]) { const [cc, g] = mk(c.width, c.height); g.drawImage(c, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = GCOL[tier][0]; g.fillRect(0, 0, c.width, c.height); a[tier] = cc; }
+    return a[tier];
+  }
   function groundPx() { const dd = (heroY - horizonY) / (H - horizonY); return camVel * K * (0.18 + 1.65 * dd); }
 
-  // bandera: dues vores de corda verlet (9 punts) amb vent, gravetat i ones; la tela s'omple entre les dues vores
-  function stepFlag(dt, ax, ay, energy, t) {
-    const f = hero.flag, n = Math.max(1, Math.min(3, Math.round(dt * 60))), h = 1 / 60;
-    const wind = 55 + 560 * energy + Math.sin(t * 1.7) * 25, rip = 70 + 260 * energy;
-    for (let s = 0; s < n; s++) {
-      for (let c = 0; c < 2; c++) {
-        const ch = f[c];
-        ch[0].x = ax; ch[0].y = ay + 2 + c * 13; ch[0].px = ch[0].x; ch[0].py = ch[0].y;
-        for (let i = 1; i < 9; i++) {
-          const p = ch[i], vx = (p.x - p.px) * 0.955, vy = (p.y - p.py) * 0.955; p.px = p.x; p.py = p.y;
-          p.x += vx + (-wind - hero.ax * 0.5) * h * h + (ax - i * 3 * (0.9 - 0.2 * energy) - p.x) * 0.07; p.y += ((ay + 2 + c * 13 + i * (0.5 - 0.4 * energy)) - p.y) * 0.07;   // rigidesa: la tela tendeix a l'horitzontal p.y += vy + (150 + Math.sin(t * 8 + i * 0.85 - c * 0.6) * rip * (i / 8)) * h * h;
-        }
-      }
-      for (let it = 0; it < 4; it++) {
-        for (let c = 0; c < 2; c++) for (let i = 0; i < 8; i++) { const a = f[c][i], b = f[c][i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - 3) / d * (i === 0 ? 1 : 0.5); if (i === 0) { b.x -= dx * k; b.y -= dy * k; } else { a.x += dx * k; a.y += dy * k; b.x -= dx * k; b.y -= dy * k; } }
-        for (let i = 1; i < 9; i++) { const a = f[0][i], b = f[1][i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - 13) / d * 0.5; a.x += dx * k; a.y += dy * k; b.x -= dx * k; b.y -= dy * k; }
-      }
-    }
-  }
-  function drawFlag(c2, a) {
-    const f = hero.flag;
-    for (let c = 0; c < 25; c++) {
-      const u = c / 24 * 8, i = Math.min(7, Math.floor(u)), r = u - i, A0 = f[0][i], A1 = f[0][i + 1], B0 = f[1][i], B1 = f[1][i + 1];
-      const tx = A0.x + (A1.x - A0.x) * r, ty = A0.y + (A1.y - A0.y) * r, bx = B0.x + (B1.x - B0.x) * r, by = B0.y + (B1.y - B0.y) * r;
-      const sh = clamp(0.5 + (A1.y - A0.y) * 0.22 + (c < 3 ? 0.35 : 0), 0, 1), gi = sh > 0.62 ? 4 : 3, ri = sh > 0.62 ? 3 : sh < 0.32 ? 1 : 2;
-      for (let j = 0; j < 14; j++) { const q = j / 13; c2.fillStyle = Math.floor(j / 1.56) % 2 === 0 ? C_GOLD[gi] : C_RED[ri]; c2.fillRect(Math.round(tx + (bx - tx) * q), Math.round(ty + (by - ty) * q), 1, 2); }
-    }
-  }
-
   function drawHero(dt) {
-    const h = hero, t = nowMs / 1000, V = VFX[run.tier], gp = groundPx(), mv = gp > 4, ph0 = run.ph, hbc = hbx;
-    if (!h.flag) h.flag = mkFlag();
-    // — marxa de 4 tempos: els peus clavats al terra durant el suport (el peu recula a la velocitat del terra)
-    h.S += ((mv ? clamp(7 + gp * 0.05, 7, 18) : 0) - h.S) * Math.min(1, dt * 9);
-    if (h.S > 0.4 && dt > 0) h.ph += clamp(mv ? gp * 0.6 / Math.max(5, h.S) : 1.2, 0, 8) * dt;
-    h.ax += ((gp - h.vOld) / Math.max(dt, 0.008) - h.ax) * 0.25; h.vOld = gp; if (dt === 0) h.ax = 0;
-    // — molles: squash & stretch, inclinació, enxaneta, avanç de càmera
-    let sqT = Math.sin(t * 2.1) * 0.45, pT = Math.sin(t * 1.3) * 0.5, lnT = 0, ldT = 0;
-    if (ph0 === ANT) { const a = sm(clamp(run.t / run.dur, 0, 1)); sqT = -V.crouch * a; pT = 1.6 * a; lnT = 2 * a; }
-    else if (ph0 === LAUNCH) { sqT = V.stretch; pT = 2.2; lnT = -4.5; ldT = V.lead; }
-    else if (ph0 === SPRINT) { sqT = 1 + run.e * 1.8; pT = 1.6 * run.e; lnT = -3.2 * run.e; ldT = V.lead; }
-    else if (ph0 === BRAKE) { const k = 1 - run.t / run.dur; sqT = 0; pT = -3 * k; lnT = 3.2 * k; ldT = 0; }
-    st(h, "sq", "sqv", sqT, 320, 17, dt); st(h, "tilt", "tiltv", pT, 150, 12, dt); st(h, "lean", "leanv", lnT, 120, 9, dt); st(h, "lead", "leadv", ldT, ph0 === BRAKE ? 38 : 90, ph0 === BRAKE ? 9 : 13, dt);
-    st(h, "tx", "tv", -clamp(gp * 0.025, 0, 5) + Math.sin(t * 2.4) * 0.4, 140, 7, dt); h.tv -= h.ax * 0.006 * dt * 60;
-    st(h, "hm", "hmv", -clamp(gp * 0.02, 0, 4), 110, 6, dt); h.hmv -= h.ax * 0.005 * dt * 60;
-    if (!RM) { h.hopT -= dt; if (h.hopT < 0 && ph0 === IDLE && !mv && h.hop === 0) { h.hopv = 70; h.hopT = 7 + Math.random() * 7; } }
-    if (h.hopv !== 0 || h.hop > 0) { h.hop += h.hopv * dt; h.hopv -= 420 * dt; if (h.hop <= 0) { if (h.hopv < -20) h.sqv -= 10; h.hop = 0; h.hopv = 0; } }
-    // — expressió, parpelleig i mirada enrere
-    h.exprT -= dt; h.push = Math.max(0, h.push - dt); h.salute = Math.max(0, h.salute - dt);
-    h.blinkT -= dt; if (h.blinkT < 0) { h.blink = 0.11; h.blinkT = 2 + Math.random() * 3.5; } h.blink -= dt;
-    h.lookT -= dt; if (h.lookT < 0) { h.look = 1.3; h.lookT = 6 + Math.random() * 5; } h.look -= dt;
-    let ex = "n";
-    if (ph0 === ANT) ex = run.tier === 4 ? "s" : "e"; else if (ph0 === LAUNCH || ph0 === SPRINT) ex = "e"; else if (ph0 === BRAKE) ex = h.push > 0 ? "e" : "h"; else if (h.exprT > 0 || h.salute > 0) ex = h.exprK;
-    // — cinemàtica del cos
-    const bob = Math.round((0.5 - 0.5 * Math.cos(h.ph * Math.PI * 8)) * Math.min(1, h.S / 8) * 2 + (mv ? 0 : Math.sin(t * 2.2) * 0.5 + 0.5))  /* contacte/down = cos més baix, pass = més alt */, hopY = Math.round(h.hop);
-    const jx = h.push > 0 ? Math.round(Math.sin(t * 70) * 1.3 * Math.min(1, h.push * 4)) : 0, sq = Math.round(h.sq);
-    const BB = HY - 7 + Math.round(Math.min(0, h.sq) * 0.7) - bob - hopY, dh = 24 + sq, dw = 40 - Math.round(sq * 0.7);
-    const destX = HX - 21 + ((40 - dw) >> 1) + jx, destTop = BB - Math.round(20 * dh / 24);
-    const ty = sx => Math.round(h.tilt * (sx - 20) / 20), mx = sx => destX + Math.floor(sx * dw / 40), my = sx => destTop + Math.floor(sx * dh / 24);
-    const ox = Math.round(W * A() + h.lead) - HX, oy = heroY - HY;
-    hbc.clearRect(0, 0, HW, HH);
-    // — cames amb genoll (cinemàtica inversa de dos ossos)
-    const LEG = [[-12, 0, -1], [-6, 0.5, -1], [7, 0.25, 1], [13, 0.75, 1]], bk = ph0 === BRAKE ? Math.round(3 * (1 - run.t / run.dur)) : 0;
-    for (let li = 0; li < 4; li++) {
-      const L = LEG[li], p = (h.ph + L[1]) % 1, be = 0.6, hipx = HX + jx + L[0], hipy = BB - 1 + ty(L[0] + 21);
-      let fx, lift = 0;
-      if (p < be) fx = hipx + h.S * (0.5 - p / be); else { const u = (p - be) / (1 - be); fx = hipx - h.S * 0.5 + h.S * sm(u); lift = Math.sin(u * Math.PI) * Math.min(5, 1 + h.S * 0.4); }
-      if (h.prevP[li] > p && h.S > 5 && gp > 18) spawn({ kind: "dust", x: ox + fx + 1, y: heroY, vx: -10 - Math.random() * 14, vy: -8 - Math.random() * 10, g: 0, life: 0.45 + Math.random() * 0.25, sz: 3, gnd: true, cols: [ROAD[4], ROAD[3], ROAD[2]] });
-      if (V.spark && run.e > 0.25 && h.prevP[li] < be && p >= be && h.S > 5) for (let q = 0; q < 1 + V.spark; q++) spawn({ kind: "spark", x: ox + fx, y: heroY - 1, vx: -30 - Math.random() * 60, vy: -20 - Math.random() * 45, g: 160, life: 0.25 + Math.random() * 0.25, cols: [GCOL[run.tier][0], "#ffe27a", "#ff9a3a"], sz: 1, gnd: true });
-      h.prevP[li] = p;
-      fx = Math.round(fx) + bk * (li > 1 ? 1 : 0.6) | 0; const fy = HY - Math.round(lift) - Math.round(hopY * 0.8);
-      const dx = fx - hipx, dy = fy - hipy, d = Math.max(1, Math.min(Math.hypot(dx, dy), 11.4)), l = Math.max(5.5, (HY - hipy) * 0.62), hh = Math.sqrt(Math.max(0, l * l - d * d / 4)) * L[2];
-      const kx = Math.round((hipx + fx) / 2 + (dy / d) * hh), ky = Math.round((hipy + fy) / 2 + (-dx / d) * hh);
-      const far = li === 1 || li === 3, c1 = far ? "#241420" : "#2a1822", c2 = far ? "#321c2a" : "#3a2230";
-      for (let q = 0; q < 2; q++) { ln(hipx + q, hipy, kx + q, ky, c1, hbc); ln(kx + q, ky, fx + q, fy - 1, c2, hbc); }
-      hbc.fillStyle = "#58122a"; hbc.fillRect(fx - 1, fy - 1, 4, 2); hbc.fillStyle = far ? "#7a1a2a" : "#98222e"; hbc.fillRect(fx - 1, fy - 1, 4, 1);
-    }
-    // — cos (files/columnes repetides, mai escalat no enter), amb inclinació per columnes
-    if (Math.abs(h.tilt) < 0.5) hbc.drawImage(TIO, 0, 0, 40, 24, destX, destTop, dw, dh);
-    else for (let c = 0; c < dw; c++) { const sc = Math.floor(c * 40 / dw); hbc.drawImage(TIO, sc, 0, 1, 24, destX + c, destTop + ty(sc), 1, dh); }
-    // faldilla de la manta amb molla (cada fila es retarda una mica més)
-    for (let r = 0; r < 3; r++) for (let sx = 13; sx <= 22; sx++) { const x = mx(sx) + Math.round(h.hm * (r + 1) / 3), y = BB + r + ty(sx); if (r === 2 && (sx & 1)) continue; hbc.fillStyle = Math.floor((sx - 13) / 2) % 2 ? C_GOLD[3 - (r > 0 ? 1 : 0)] : C_RED[2 - (r > 0 ? 1 : 0)]; hbc.fillRect(x, y, 1, 1); }
-    // cara (capa d'expressions) i borla de la barretina
-    const key = ex === "n" ? (h.blink > 0 ? "b" : "n") : ex, F = FACE[key], fimg = key === "n" ? F[h.look > 0 && ph0 === IDLE ? 1 : 0] : F;
-    hbc.drawImage(fimg, mx(31), my(9) + ty(34));
-    const tax = mx(28), tay = my(3) + ty(28), ttx = tax + Math.round(-2 + h.tx), tty = tay + Math.round(5 - Math.abs(h.tx) * 0.4);
-    ln(tax, tay, ttx, tty, C_RED[1], hbc); ln(tax, tay + 1, ttx, tty + 1, C_RED[0], hbc); hbc.fillStyle = C_GOLD[3]; hbc.fillRect(ttx - 1, tty, 3, 2); hbc.fillStyle = C_GOLD[4]; hbc.fillRect(ttx - 1, tty, 1, 1);
-    // — enxaneta: s'inclina enrere en l'esprint (follow-through), saluda a les fites
-    const rbob = mv ? Math.round(Math.sin(h.ph * Math.PI * 4 - 0.7) * 1.2) : 0, rx = mx(16), ry = my(5) + ty(18) - 24 + rbob, lean = h.lean;
-    for (let r = 0; r < 24; r++) hbc.drawImage(RIDER, 0, r, 18, 1, rx + Math.round(lean * Math.pow(1 - r / 23, 1.3)), ry + r, 18, 1);
-    const dxh = Math.round(lean * Math.pow(1 - 8 / 23, 1.3)), tipx = rx + 12 + Math.round(lean * 1.5), tipy = ry - 16;
-    ln(rx + 12 + dxh, ry + 9, tipx, tipy, C_WOOD[2], hbc); hbc.fillStyle = C_SKIN[2]; hbc.fillRect(rx + 12 + dxh, ry + 7, 1, 3); hbc.fillStyle = C_GOLD[3]; hbc.fillRect(tipx - 1, tipy - 1, 3, 2);
-    if (h.salute > 0) { const sw = Math.round(Math.sin(t * 16)), lx = rx + 3 + Math.round(lean * 0.5); hbc.fillStyle = C_SKIN[2]; hbc.fillRect(lx, ry - 4, 1, 8); hbc.fillRect(lx + sw - 1, ry - 6, 3, 3); hbc.fillStyle = C_SKIN[3]; hbc.fillRect(lx + sw, ry - 6, 1, 1); }
-    // — bandera (cordes verlet) i estela de cinta en l'esprint
-    stepFlag(dt, tipx, tipy, run.e + (ph0 === IDLE ? 0 : 0.1), t); drawFlag(hbc, 1);
-    if (run.e > 0.2 && dt > 0) { h.trT -= dt; if (h.trT <= 0) { h.trT = 0.03; const e = h.flag[0][8], e2 = h.flag[1][8]; h.trail.push({ x: ox + (e.x + e2.x) / 2, y: oy + (e.y + e2.y) / 2 }); if (h.trail.length > 16) h.trail.shift(); } }
-    else if (h.trail.length && dt > 0) h.trail.shift();
-    for (const q of h.trail) q.x -= gp * dt;
-    // — compon al món: ombra, cinta, fantasmes, heroi
-    const sw = 34 - Math.round(hopY * 0.8) + (h.sq < 0 ? 2 : 0), sx0 = ox + HX - (sw >> 1);
+    const h = hero, V = VFX[run.tier], gp = groundPx(), cruise = run.ph === LAUNCH || run.ph === SPRINT;
+    let cel, rd = RCEL.idle[Math.floor(af / 6) & 1];
+    if (run.ph === ANT) cel = CEL.ant;
+    else if (run.ph === LAUNCH) { cel = CEL.launch; rd = RCEL.lean; }
+    else if (run.ph === SPRINT) { if (gp > 90) { cel = CEL.run[Math.floor(tt / 55) % 6]; rd = RCEL.lean; } else cel = CEL.walk[af % 6]; }
+    else if (run.ph === BRAKE) cel = run.t < 0.17 ? CEL.land : CEL.recover;
+    else cel = CEL.idle[IDLESEQ[af % 24]];
+    h.salute = Math.max(0, h.salute - dt);
+    if (h.salute > 0 && !cruise && run.ph !== ANT) rd = RCEL.wave[af % 3];
+    if (dt > 0) { if (cruise) h.lead = Math.min(V.lead, h.lead + Math.ceil(V.lead / 4)); else h.lead = Math.max(0, h.lead - Math.ceil(V.lead / 8)); }   // 6 px endavant en 4 fotogrames; tornada en 8
+    const hopI = af - h.hopAf, hop = hopI >= 0 && hopI < HOP.length ? HOP[hopI] : 0;
+    const ox = Math.round(W * A()) + h.lead - CX, oy = heroY - CY - hop;
+    h.sx = ox + CX;
+    const sw = 34 - hop * 2 + (cel === CEL.ant || cel === CEL.land ? 2 : 0), sx0 = ox + CX - (sw >> 1);
     ctx.fillStyle = "rgba(10,8,30,.35)"; ctx.fillRect(sx0, heroY + 1, sw, 2); ctx.fillRect(sx0 + 3, heroY + 3, sw - 6, 1);
-    if (h.trail.length > 2) for (let i = 1; i < h.trail.length; i++) { const a = h.trail[i - 1], b = h.trail[i]; ctx.globalAlpha = i / h.trail.length * 0.85; ln(a.x, a.y, b.x, b.y, i % 4 < 2 ? C_GOLD[3] : C_RED[2]); ln(a.x, a.y + 1, b.x, b.y + 1, i % 4 < 2 ? C_GOLD[2] : C_RED[1]); } ctx.globalAlpha = 1;
-    const gn = RM ? 0 : V.ghosts;
-    if (gn && run.e > 0.12) {
-      gcx.globalCompositeOperation = "copy"; gcx.drawImage(hb, 0, 0); gcx.globalCompositeOperation = "source-atop"; gcx.globalAlpha = 0.62; gcx.fillStyle = GCOL[run.tier][0]; gcx.fillRect(0, 0, HW, HH); gcx.globalAlpha = 1; gcx.globalCompositeOperation = "source-over";
-      const gap = Math.round(4 + 8 * run.e);
-      for (let i = gn; i >= 1; i--) { ctx.globalAlpha = 0.42 * (1 - (i - 1) / gn) * clamp(run.e * 1.6, 0, 1); ctx.drawImage(gc, ox - i * gap, oy); } ctx.globalAlpha = 1;
+    const rcx = ox + cel.rx - 2, rcy = oy + cel.ry - 18;
+    if (cruise && !RM) {                                              // imatges residuals: siluetes opaques que parpellegen en fotogrames alterns (com un sprite de GBA)
+      const n = Math.min(3, V.ghosts);
+      for (let i = n; i >= 1; i--) if (((rfc + i) & 1) === 0) { ctx.drawImage(silh(cel.c, run.tier), ox - i * 7, oy); ctx.drawImage(silh(rd.c, run.tier), rcx - i * 7, rcy); }
     }
-    ctx.drawImage(hb, ox, oy);
-    h.sx = ox + HX; h.sy = heroY;
+    ctx.drawImage(cel.c, ox, oy); ctx.drawImage(rd.c, rcx, rcy);
+    ctx.drawImage(FLAGC[Math.floor(tt / (cruise ? 62.5 : 125)) & 3], rcx + rd.tipx - 26, rcy + 2);
+    if (cruise && !RM) {                                              // pols de les potes i guspires, a cada cel (no cada fotograma)
+      if (af !== h.lastDust && af % 2 === 0) { h.lastDust = af; spawn({ kind: "puff", x: ox + CX - 18, y: heroY - 2, life: 0.33, gnd: true }); }
+      if (V.spark && af !== h.lastTw && af % 3 === 0) { h.lastTw = af; spawn({ kind: "twink", tier: run.tier, x: ox + CX - 22 + Math.floor(Math.random() * 40), y: heroY - 8 - Math.floor(Math.random() * 30), life: 0.33 }); }
+    }
   }
-  // ───────────────────────── l'avanç èpic: màquina d'estats anticipació → llançament → esprint → frenada ─────────────────────────
+  const lights = [];                                                      // llums registrades (finestres, cuques de llum): ja no fan bloom
+  // ───────────────────────── l'avanç èpic: anticipació → llançament → esprint → frenada (estil GBA) ─────────────────────────
   const GCOL = [null, ["#4fa3ff", "#9ad0ff", "#ffffff"], ["#ff5d5d", "#ffb08a", "#ffd24a"], ["#b58cff", "#e0c8ff", "#ffe27a"], ["#ffd24a", "#fff4a8", "#ff8a4a", "#ffffff"]];
-  // Paràmetres per raresa (1..4)
+  // Paràmetres per raresa (1..4). hit = fotogrames (60 Hz) d'hit-stop de TOTA l'escena; flash = fotogrames de pantalla blanca
   const VFX = [null,
-    { ant: 0.18, launch: 0.08, brake: 0.30, crouch: 2, stretch: 2, lead: 5, ghosts: 2, lines: 10, flash: 0.10, shake: 0, shakeMs: 0, hit: 0, ca: 0, spark: 0, wave: 54, gain: 0.55, land: 2.5, dim: 0, slow: 0 },
-    { ant: 0.22, launch: 0.10, brake: 0.35, crouch: 2.5, stretch: 3, lead: 6, ghosts: 2, lines: 16, flash: 0.14, shake: 1.2, shakeMs: 240, hit: 0, ca: 0, spark: 1, wave: 66, gain: 0.7, land: 3, dim: 0, slow: 0 },
-    { ant: 0.28, launch: 0.12, brake: 0.42, crouch: 3, stretch: 3, lead: 7, ghosts: 3, lines: 24, flash: 0.26, shake: 2.2, shakeMs: 380, hit: 60, ca: 1, spark: 1, wave: 86, gain: 0.85, land: 3.5, dim: 0, slow: 0 },
-    { ant: 0.35, launch: 0.15, brake: 0.50, crouch: 3, stretch: 4, lead: 8, ghosts: 4, lines: 34, flash: 0.42, shake: 3.5, shakeMs: 600, hit: 120, ca: 2, spark: 2, wave: 110, gain: 1, land: 4.5, dim: 0.15, slow: 0.4 }];
-  let camVel = 0, camArmed = false, camStart = 0, camDurS = 0, gt = 0, hitMs = 0, slowMs = 0, caMs = 0, caPx = 1, pend = 0, pendT = 0, bloomK = 0, vigC = null;
-  const easeSp = u => 1 - Math.pow(1 - u, 2.8);                       // arrencada forta i frenada llarga
-  function shake(a, ms) { if (RM) return; shakeA = a; shakeD = ms; shakeT0 = nowMs; }
+    { ant: 0.25, launch: 0.10, brake: 0.30, lead: 5, ghosts: 2, lines: 10, flash: 0, hit: 0, shake: 0, spark: 0, wave: 54, land: 1 },
+    { ant: 0.25, launch: 0.10, brake: 0.34, lead: 6, ghosts: 2, lines: 16, flash: 0, hit: 0, shake: 2, spark: 1, wave: 66, land: 1 },
+    { ant: 0.30, launch: 0.12, brake: 0.40, lead: 7, ghosts: 3, lines: 24, flash: 2, hit: 4, shake: 3, spark: 1, wave: 86, land: 2 },
+    { ant: 0.33, launch: 0.15, brake: 0.50, lead: 8, ghosts: 3, lines: 34, flash: 4, hit: 7, shake: 4, spark: 2, wave: 110, land: 2 }];
+  const SHAKE = [null, null, [1, -1, 1, 0], [2, -2, 1, -1, 1, 0], [3, -3, 2, -2, 2, -1, 1, -1, 1, 0]];   // desplaçaments enters fixos, un per fotograma
+  let camVel = 0, camArmed = false, camStart = 0, gt = 0, tt = 0, af = 0, rfc = 0, hitF = 0, slowMs = 0, flashF = 0, shakeTab = null, shakeI = 0, pend = 0, pendT = 0;
+  // camí d'esprint: arrencada ràpida (~0,15 s), velocitat de creuer constant i frenada curta (~0,35 s)
+  function easeGBA(u, D) {
+    const a = Math.min(0.15 / D, 0.3), b = Math.min(0.35 / D, 0.4), c = 1 - b, tot = 1 - a / 2 - b / 2;
+    if (u <= 0) return 0; if (u >= 1) return 1;
+    if (u < a) return u * u / (2 * a) / tot; if (u < c) return (a / 2 + (u - a)) / tot;
+    const v = u - c; return (a / 2 + (c - a) + v - v * v / (2 * b)) / tot;
+  }
+  function shakeStart(tier) { if (!RM && SHAKE[tier] && VFX[tier].shake) { shakeTab = SHAKE[tier]; shakeI = 0; } }
+  // ─ sprites d'efectes precuinats (una vegada) ─
+  const FX = { puff: [], shock: [], impact: [], twink: [], gift: [], fire: [] };
+  function buildFx() {
+    const dust = [RP.sand[3], RP.sand[4]].map(css), dark = css(RP.ochre[2]);
+    const disc = (g, cx, cy, r, col) => { g.fillStyle = col; for (let y = -r; y <= r; y++) { const hw = Math.round(Math.sqrt(r * r - y * y + 0.5)); g.fillRect(cx - hw, cy + y, 2 * hw + 1, 1); } };
+    // pols: cercle ple → anell → 2 punts → (res)
+    FX.puff = [0, 1, 2].map(i => { const [c, g] = mk(11, 11); if (i === 0) { disc(g, 5, 5, 3, dust[0]); g.fillStyle = dust[1]; g.fillRect(4, 3, 2, 1); } else if (i === 1) { disc(g, 5, 5, 4, dust[0]); g.clearRect(3, 3, 5, 5); } else { g.fillStyle = dust[0]; g.fillRect(1, 2, 2, 2); g.fillRect(8, 7, 2, 2); } return c; });
+    // ona expansiva: el·lipse de 5 fotogrames, per raresa
+    for (let t = 1; t <= 4; t++) { const R = VFX[t].wave, col = GCOL[t][0], col2 = GCOL[t][2]; FX.shock[t] = [0.22, 0.45, 0.68, 0.88, 1].map((k, i) => { const rx = Math.round(R * k), ry = Math.max(2, Math.round(rx * 0.26)), [c, g] = mk(rx * 2 + 5, ry * 2 + 5); g.fillStyle = i < 3 ? col : col2; const n = Math.max(24, rx * 3); const seen = new Set(); for (let q = 0; q < n; q++) { const an = q / n * Math.PI * 2, x = Math.round(rx + 2 + Math.cos(an) * rx), y = Math.round(ry + 2 + Math.sin(an) * ry), key = x * 999 + y; if (seen.has(key)) continue; seen.add(key); g.fillRect(x, y, 2, i < 3 && Math.sin(an) > 0 ? 2 : 1); } return c; }); }
+    // impacte: estrella blanca de 3 fotogrames
+    FX.impact = [8, 12, 17].map((L, i) => { const s = L * 2 + 3, [c, g] = mk(s, s); g.fillStyle = "#ffffff"; const m = L + 1; for (let y = -L; y <= L; y++) for (let x = -L; x <= L; x++) { const ax = Math.abs(x), ay = Math.abs(y); if (ax + ay <= L * 0.45 || (ax <= 1 && ay <= L) || (ay <= 1 && ax <= L) || (ax === ay && ax <= L * 0.7)) g.fillRect(m + x, m + y, 1, 1); } if (i === 2) { g.clearRect(m - 1, m - 1, 3, 3); } return c; });
+    // espurna: + → x → . → (res), blanca/de color de raresa
+    FX.twink = []; for (let t = 1; t <= 4; t++) FX.twink[t] = [0, 1, 2].map(i => { const [c, g] = mk(7, 7); g.fillStyle = i === 2 ? GCOL[t][1] : "#ffffff"; if (i === 0) { g.fillRect(3, 0, 1, 7); g.fillRect(0, 3, 7, 1); } else if (i === 1) { for (let k = 0; k < 7; k++) { g.fillRect(k, k, 1, 1); g.fillRect(6 - k, k, 1, 1); } } else g.fillRect(3, 3, 1, 1); return c; });
+    // regals: caixa de 4 cels (0/90/180/270): el llaç gira al voltant
+    FX.gift = []; for (let t = 1; t <= 4; t++) { const sz = t === 1 ? 11 : 10; FX.gift[t] = [0, 1, 2, 3].map(rot => { const [c, g] = mk(sz + 2, sz + 2); g.fillStyle = "#2a1432"; g.fillRect(1, 2, sz, sz - 1); g.fillStyle = GCOL[t][rot & 1 ? 0 : 1] === "#ffffff" ? GCOL[t][1] : GCOL[t][0]; g.fillRect(2, 3, sz - 2, sz - 3); g.fillStyle = "#ffe27a"; if (rot % 2 === 0) { g.fillRect(1 + (sz >> 1), 3, 2, sz - 3); } else g.fillRect(2, 3 + ((sz - 3) >> 1), sz - 2, 2);
+        const bx = [[1 + (sz >> 1), 0], [sz, 1 + (sz >> 1)], [1 + (sz >> 1), sz], [0, 1 + (sz >> 1)]][rot]; g.fillStyle = "#fff4a8"; g.fillRect(bx[0], bx[1], 2, 2); return c; }); }
+    // alè de foc del drac: 5 fotogrames blanc → groc → taronja → vermell → gris
+    FX.fire = ["#ffffff", "#ffe27a", "#ffa33a", "#d9482a", "#6a6670"].map((col, i) => { const r = [2, 3, 4, 4, 5][i], [c, g] = mk(r * 2 + 3, r * 2 + 3); g.fillStyle = col; for (let y = -r; y <= r; y++) { const hw = Math.round(Math.sqrt(r * r - y * y + 0.5)); g.fillRect(r + 1 - hw, r + 1 + y, 2 * hw + 1, 1); } return c; });
+  }
   function startRun(tier) {
-    run.tier = tier; run.ph = ANT; run.t = 0; run.dur = VFX[tier].ant; run.dim = 0;
-    hero.exprT = 0; camArmed = false;
-    const h = hero, V = VFX[tier], hx = W * A();
-    // la pols s'aspira cap als peus
-    for (let i = 0; i < 10 + tier * 4; i++) { const a = Math.random() * Math.PI, r = 20 + Math.random() * 18, x0 = hx + Math.cos(a) * r * (Math.random() < 0.5 ? -1 : 1), y0 = heroY - 1 - Math.sin(a) * r * 0.25; spawn({ kind: "in", x: x0, y: y0, vx: (hx - x0) / run.dur, vy: (heroY - y0) / run.dur, life: run.dur * (0.7 + Math.random() * 0.3), col: ROAD[3], sz: 1 }); }
-    if (tier === 4) shake(0.6, 350);
+    run.tier = tier; run.ph = ANT; run.t = 0; run.dur = VFX[tier].ant; run.dim = 0; camArmed = false;
+    const hx = W * A();
+    for (let i = 0; i < 6 + tier * 2; i++) { const a = Math.random() * Math.PI, r = 18 + Math.random() * 16, x0 = hx + Math.cos(a) * r * (Math.random() < 0.5 ? -1 : 1), y0 = heroY - 1 - Math.sin(a) * r * 0.22; spawn({ kind: "px", x: x0, y: y0, vx: (hx - x0) / run.dur, vy: (heroY - y0) / run.dur, life: run.dur * 0.9, col: "#e4c690", sz: 1 }); }
   }
   function enterLaunch() {
     const V = VFX[run.tier], tier = run.tier, hx = W * A() + hero.lead;
-    run.ph = LAUNCH; run.t = 0; run.dur = V.launch; camFrom = cam; camArmed = true; camStart = gt; camDurS = camDur;
-    hitMs = V.hit; if (V.ca) { caMs = 140; caPx = V.ca; }
-    flash = { c: tier === 4 ? "#fff6c8" : GCOL[tier][1], a: V.flash }; shake(V.shake, V.shakeMs);
-    spawn({ kind: "wave", x: hx, y: heroY + 1, life: 0.55, sz: V.wave, col: GCOL[tier][0], gnd: true });
-    if (tier >= 3) spawn({ kind: "wave", x: hx, y: heroY + 1, life: 0.7, sz: V.wave * 0.6, col: GCOL[tier][2], gnd: true });
-    for (let i = 0; i < 12 + tier * 5; i++) { const s = (i % 2 ? 1 : -1) * (30 + Math.random() * 70); spawn({ kind: "dust", x: hx + (Math.random() - 0.5) * 20, y: heroY, vx: s, vy: -4 - Math.random() * 16, life: 0.5 + Math.random() * 0.4, sz: 4, gnd: true, cols: [ROAD[4], ROAD[3], ROAD[2]] }); }
-    gifts(tier, true); h2sparks(tier, hx);
+    run.ph = LAUNCH; run.t = 0; run.dur = V.launch; camFrom = cam; camArmed = true; camStart = gt;
+    if (!RM) { hitF = V.hit; flashF = V.flash; shakeStart(tier); }
+    spawn({ kind: "shock", tier, x: hx, y: heroY + 1, life: 0.42, gnd: true });
+    spawn({ kind: "impact", x: hx + 4, y: heroY - 14, life: 0.18 });
+    for (let i = 0; i < 4 + tier; i++) spawn({ kind: "puff", x: hx - 16 + Math.floor(Math.random() * 36), y: heroY - 1 - Math.floor(Math.random() * 3), vx: (i % 2 ? 1 : -1) * (20 + Math.random() * 40), vy: -5 - Math.random() * 8, life: 0.33, gnd: true });
+    gifts(tier); exhaust(tier);
     if (window.Sfx && Sfx.launch) Sfx.launch(tier);
   }
-  // guspires de l'escapament (darrere del tió) en el llançament
-  function h2sparks(tier, hx) { for (let i = 0; i < 8 + tier * 6; i++) spawn({ kind: "spark", x: hx - 22, y: heroY - 10 + Math.random() * 6, vx: -(80 + Math.random() * 140) * (0.6 + tier * 0.25), vy: -10 - Math.random() * 50, g: 120, life: 0.3 + Math.random() * 0.3, cols: [GCOL[tier][0], "#ffe27a", "#ff9a3a"], sz: 1, gnd: true }); }
+  // espurnes de l'escapament, darrere el tió (x limitada perquè no surtin de pantalla)
+  function exhaust(tier) { const bx = Math.max(8, hero.sx - 22 || W * A() - 22); for (let i = 0; i < 4 + tier * 2; i++) spawn({ kind: "twink", tier, x: Math.max(6, bx - Math.floor(Math.random() * 20)), y: heroY - 18 + Math.floor(Math.random() * 14), life: 0.25 + Math.random() * 0.15 }); }
   function enterBrake() {
-    const V = VFX[run.tier], tier = run.tier, h = hero, hx = W * A();
-    run.ph = BRAKE; run.t = 0; run.dur = V.brake; camArmed = false;
-    h.sqv = -V.land * 22; h.push = 0.55; h.hopv = 0; shake(V.shake * 0.5, 200);
-    for (let i = 0; i < 16; i++) spawn({ kind: "dust", x: hx - 6 + Math.random() * 30, y: heroY, vx: 20 + Math.random() * 50, vy: -3 - Math.random() * 12, life: 0.5 + Math.random() * 0.4, sz: 4, gnd: true, cols: [ROAD[4], ROAD[3], ROAD[2]] });
+    const V = VFX[run.tier], tier = run.tier, hx = W * A();
+    run.ph = BRAKE; run.t = 0; run.dur = V.brake; camArmed = false; shakeStart(tier >= 3 ? 2 : 0);
+    for (let i = 0; i < 5; i++) spawn({ kind: "puff", x: hx - 8 + Math.floor(Math.random() * 36), y: heroY - 1, vx: 25 + Math.random() * 45, vy: -4 - Math.random() * 8, life: 0.33, gnd: true });
     for (let k = 0; k < 2; k++) spawn({ kind: "skid", x: hx - 14, y: heroY + 3 + k * 5, life: 1.4, len: 12 + tier * 3, gnd: true });
-    if (tier >= 3) flash = { c: GCOL[tier][1], a: 0.08 };
-    if (tier === 4) { bloomK = 1; if (!RM) slowMs = 400; for (let k = 0; k < 6; k++) queue.push({ t: nowMs + k * 260, fn: () => firework(W * (0.12 + Math.random() * 0.76), horizonY * (0.12 + Math.random() * 0.4), GCOL[4]) }); spawn({ kind: "ring", x: hx, y: heroY - 16, life: 0.9, max: 0.9, col: "#ffe27a", sz: 70 }); }
+    if (tier === 4) { if (!RM) slowMs = 400; for (let k = 0; k < 6; k++) queue.push({ t: nowMs + k * 260, fn: () => firework(W * (0.12 + Math.random() * 0.76), horizonY * (0.12 + Math.random() * 0.4), GCOL[4]) }); spawn({ kind: "shock", tier: 4, x: hx, y: heroY + 1, life: 0.5, gnd: true }); }
     if (window.Sfx && Sfx.land) Sfx.land(tier);
   }
   function updateRun(dt) {
     const V = VFX[run.tier];
     run.t += dt;
-    if (run.ph === ANT) { run.dim = V.dim * sm(clamp(run.t / run.dur, 0, 1)); if (run.t >= run.dur) enterLaunch(); }
+    if (run.ph === ANT) { run.dim = run.tier === 4 ? 0.12 : 0; if (run.t >= run.dur) enterLaunch(); }
     else if (run.ph === LAUNCH) { if (run.t >= run.dur) { run.ph = SPRINT; run.t = 0; } }
-    else if (run.ph === BRAKE) { run.dim *= Math.pow(0.02, dt); if (run.t >= run.dur) { run.ph = IDLE; run.dim = 0; hero.exprK = "h"; hero.exprT = 1.4; } }
-    const eT = camArmed && camDur > 0 ? V.gain * (1 - 0.6 * run.prog) : 0;
-    run.e += (eT - run.e) * Math.min(1, dt * (eT > run.e ? 14 : 5));
-    if (run.ph === IDLE) run.dim = 0;
-    bloomK = Math.max(0, bloomK - dt * 0.7);
+    else if (run.ph === BRAKE) { run.dim = 0; if (run.t >= run.dur) run.ph = IDLE; }
+    run.e = camArmed && camDur > 0 ? 1 : 0;
   }
-
-  // línies de concentració (anticipació), línies de velocitat en 3 capes de parallax (esprint)
+  // línies de concentració (anticipació, raresa 3-4) i línies de velocitat: guions sòlids d'1 px de dues llargàries que passen ràpid (sense dither ni alfa)
   function drawSpeed() {
     if (RM) return;
-    const V = VFX[run.tier], hx = (hero.sx || W * A()), hy = heroY - 18;
+    const V = VFX[run.tier], hx = hero.sx || W * A(), hy = heroY - 18;
     if (run.ph === ANT && run.tier >= 3) {
-      const p = sm(clamp(run.t / run.dur, 0, 1)), n = run.tier === 4 ? 26 : 14;
-      ctx.fillStyle = "#fff"; ctx.globalAlpha = 0.25 + 0.5 * p;
-      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + H1(k) * 0.4, r1 = lerp(W * 0.42, 34, p) + H1(k * 3.3) * 10, r0 = r1 + 10 + H1(k * 1.9) * 14; ln(hx + Math.cos(a) * r0, hy + Math.sin(a) * r0 * 0.75, hx + Math.cos(a) * r1, hy + Math.sin(a) * r1 * 0.75, "#fff"); }
-      ctx.globalAlpha = 1;
+      const p = clamp(run.t / run.dur, 0, 1), n = run.tier === 4 ? 24 : 14;
+      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + H1(k) * 0.4, r1 = Math.round(lerp(W * 0.42, 34, p)) + Math.round(H1(k * 3.3) * 10), r0 = r1 + 10 + Math.round(H1(k * 1.9) * 12); ln(hx + Math.cos(a) * r0, hy + Math.sin(a) * r0 * 0.75, hx + Math.cos(a) * r1, hy + Math.sin(a) * r1 * 0.75, "#ffffff"); }
     }
-    if (run.e < 0.05) return;
-    const L = [{ sp: 140, len: 16, th: 1, a: 0.30, ys: 0.16 }, { sp: 260, len: 26, th: 1, a: 0.42, ys: 0.4 }, { sp: 480, len: 40, th: 2, a: 0.55, ys: 0.7 }];
-    for (let l = 0; l < 3; l++) {
-      const Ly = L[l], n = Math.round(V.lines * (0.45 + l * 0.35) / 1.5), W2 = W + 80;
-      ctx.fillStyle = l === 0 ? GCOL[run.tier][1] : "#ffffff"; ctx.globalAlpha = Ly.a * clamp(run.e * 1.5, 0, 1);
-      for (let k = 0; k < n; k++) {
-        const x = (((H1(k * 7.7 + l * 5.1) * W2 - gt * Ly.sp * (0.5 + run.e)) % W2) + W2) % W2 - 40, y = Math.floor(lerp(horizonY * 0.3, H, Ly.ys * 0.5 + H1(k * 3.1 + l * 17) * 0.55));
-        ctx.fillRect(Math.round(x), y, Math.round(Ly.len * (0.6 + run.e * 0.6)), Ly.th);
-      }
+    if (!run.e) return;
+    const W2 = W + 60;
+    for (let l = 0; l < 2; l++) {
+      const n = Math.round(V.lines / 2), len = l ? 28 : 13, step = l ? 19 : 11; ctx.fillStyle = l ? "#ffffff" : GCOL[run.tier][1];
+      for (let k = 0; k < n; k++) { const x = ((Math.floor(H1(k * 7.7 + l * 5.1) * W2) - rfc * step) % W2 + W2) % W2 - 30, y = Math.floor(lerp(horizonY * 0.35, H - 2, H1(k * 3.1 + l * 17))); ctx.fillRect(x, y, len, 1); }
     }
-    ctx.globalAlpha = 1;
-  }
-  // el fons llunyà deixa rastre horitzontal proporcional a la velocitat
-  function smear() {
-    if (RM || run.e < 0.08) return;
-    const y0 = Math.floor(horizonY * 0.4), hh = horizonY - y0, px = Math.max(1, Math.round(run.e * 3));
-    ctx.globalAlpha = 0.34; ctx.drawImage(bufC, 0, y0, W, hh, -px, y0, W, hh); ctx.globalAlpha = 0.18; ctx.drawImage(bufC, 0, y0, W, hh, -px * 2, y0, W, hh); ctx.globalAlpha = 1;
-  }
-  function buildVig() {
-    const [c, x] = mk(W, H), id = x.createImageData(W, H), d = id.data;
-    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const dx = (xx / W - 0.5) * 1.15, dy = (y / H - 0.52) * 1.0, r = Math.sqrt(dx * dx + dy * dy), a = clamp((r - 0.34) * 2.2, 0, 1); if (a > bay(xx, y)) { const o = (y * W + xx) * 4; d[o] = 6; d[o + 1] = 4; d[o + 2] = 20; d[o + 3] = 255; } }
-    x.putImageData(id, 0, 0); vigC = c;
   }
 
-  const lights = [];                                                      // fonts de llum registrades per al bloom: [x, y, r, color]
-  let GLOW = null;
-  function buildGlow() {
-    GLOW = [[255, 206, 120], [190, 214, 255]].map(col => [5, 11, 22].map(r => spr(r * 2 + 1, r * 2 + 1, (set) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const a = Math.pow(1 - Math.hypot(x, y) / r, 1.6); if (a > 0 && a * 1.1 > bay(x + r, y + r)) set(x + r, y + r, col); } })));
+  // ───────────────────────── partícules (animacions de sprites, sense alfa) ─────────────────────────
+  function spawn(o) { if (parts.length > 600) return; const p = Object.assign({ x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 1, col: "#fff", sz: 1, kind: "p", bounce: 0, gnd: false, tier: 1 }, o); p.max = p.max || p.life; parts.push(p); }
+  // regals: sortida en font cap amunt i enrere en el LLANÇAMENT; l'x d'aterratge es limita perquè sempre es vegin a pantalla
+  function gifts(tier) {
+    const n = [0, 8, 12, 16, 24][tier], bx = Math.max(10, (hero.sx || W * A()) - 20), by = heroY - 9, avail = Math.max(8, bx - 8), gG = 380;
+    spawn({ kind: "pop", x: bx + 2, y: by + 2, life: 0.05 });                    // espurna blanca d'1 fotograma al cul
+    for (let i = 0; i < n; i++) {
+      const vy = -(90 + Math.random() * 60), gy = heroY + 2 + Math.random() * 8, T = (-vy + Math.sqrt(vy * vy + 2 * gG * (gy - by))) / gG, vx = -(0.2 + Math.random() * 0.8) * Math.min(avail / T, 120);
+      spawn({ kind: "gift", tier, x: bx, y: by, vx, vy, g: gG, life: 2.3 + Math.random() * 0.5, bounce: 1, gy, gnd: false, landed: false, rot: i & 3 });
+    }
   }
-  function drawBloom() {
-    if (!GLOW || !lights.length) return;
-    const k = clamp(0.22 + bloomK * 0.5 + Math.max(0, (cam - 300) / 400) * 0.3, 0, 1);
-    ctx.globalCompositeOperation = "lighter";
-    for (const l of lights) { const g = (GLOW[l[3] ? 1 : 0] || GLOW[0])[l[2]]; if (!g) continue; ctx.globalAlpha = k * (l[4] == null ? 1 : l[4]); ctx.drawImage(g, Math.round(l[0] - g.width / 2), Math.round(l[1] - g.height / 2)); }
-    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; lights.length = 0;
-  }
-
-  // ───────────────────────── partícules ─────────────────────────
-  function spawn(o) { if (parts.length > 700) return; const p = Object.assign({ x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 1, col: "#fff", sz: 1, kind: "p", bounce: 0, gnd: false }, o); p.max = p.max || p.life; parts.push(p); }
-  function gifts(tier, jet) { const n = [0, 4, 7, 11, 18][tier], sp = jet ? 1 + tier * 0.9 : 1, hx = W * A() + hero.lead - 20, hy = heroY - 8; for (let i = 0; i < n; i++) spawn({ kind: "gift", x: hx, y: hy, vx: -(14 + Math.random() * 46) * sp - (jet ? 40 : 0), vy: -(40 + Math.random() * 60) * (jet ? 0.8 + tier * 0.1 : 1), g: 220, life: 1.5 + Math.random() * 0.6, max: 2, col: GCOL[tier][i % GCOL[tier].length], sz: 5, bounce: 2, gy: heroY + 2 + Math.random() * 7, gnd: true }); }
   function firework(x, y, col) { spawn({ kind: "rocket", x, y: horizonY * 0.95, vx: 0, vy: -150, g: 60, life: Math.max(0.2, (horizonY * 0.95 - y) / 140), max: 1, col: "#ffe08a", fc: col }); }
-  function explode(x, y, cols) { for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, s = 28 + Math.random() * 26; spawn({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 38, life: 0.9 + Math.random() * 0.5, max: 1.4, col: cols[i % cols.length], sz: 2 }); } lights.push([x, y, 2, 0, 0.8]); }
+  function explode(x, y, cols) { for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, s = 28 + Math.random() * 26; spawn({ kind: "px", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 38, life: 0.9 + Math.random() * 0.5, col: cols[i % cols.length], sz: 2 }); } }
   function burst(tier) {
     tier = clamp(tier | 0, 1, 4);
     if (RM) { gifts(tier); return; }                                  // sense moviment: només els regals
     pend = tier; pendT = nowMs;
   }
-  function celebrate() { for (let k = 0; k < 14; k++) queue.push({ t: nowMs + k * 220, fn: () => firework(W * (0.1 + Math.random() * 0.8), horizonY * (0.1 + Math.random() * 0.5), GCOL[4]) }); if (!RM) { flash = { c: "#fff", a: 0.6 }; shake(2, 500); } }
+  function celebrate() { for (let k = 0; k < 14; k++) queue.push({ t: nowMs + k * 220, fn: () => firework(W * (0.1 + Math.random() * 0.8), horizonY * (0.1 + Math.random() * 0.5), GCOL[4]) }); if (!RM) { flashF = 4; shakeStart(3); } }
   function updateParts(dt) {
     const gp = groundPx() * dt;
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i]; p.life -= dt; if (p.life <= 0) { if (p.kind === "rocket") explode(p.x, p.y, p.fc); parts.splice(i, 1); continue; }
-      if (p.kind === "ring") continue;
-      if (p.gnd) p.x -= gp;
-      if (p.kind === "wave" || p.kind === "skid") continue;
+      if (p.gnd || (p.kind === "gift" && p.landed)) p.x -= p.kind === "gift" ? gp * 0.6 : gp;
+      if (p.kind === "shock" || p.kind === "skid" || p.kind === "impact" || p.kind === "pop" || p.kind === "twink") continue;
       p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.kind === "gift" && p.y > p.gy && p.vy > 0) { if (p.bounce > 0) { p.y = p.gy; p.vy *= -0.45; p.vx *= 0.6; p.bounce--; } else { p.y = p.gy; p.vy = 0; p.vx = 0; } }
-      if (p.kind === "rocket" && Math.random() < 0.8) spawn({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 6, vy: 10, g: 0, life: 0.3, max: 0.3, col: "#ffcf5c", sz: 1 });
+      if (p.kind === "gift") {
+        if (p.x < 6) { p.x = 6; p.vx = Math.abs(p.vx) * 0.5; }                   // rebota a la vora esquerra
+        if (p.y > p.gy && p.vy > 0) { if (p.bounce > 0) { p.y = p.gy; p.vy *= -0.5; p.vx *= 0.6; p.bounce--; } else { p.y = p.gy; p.vy = 0; p.vx = 0; p.landed = true; } }
+      }
+      if (p.kind === "rocket" && Math.random() < 0.8) spawn({ kind: "px", x: p.x, y: p.y, vx: (Math.random() - 0.5) * 6, vy: 10, life: 0.3, col: "#ffcf5c", sz: 1 });
     }
   }
   function drawParts() {
     for (const p of parts) {
-      const f = 1 - p.life / p.max, a = clamp(p.life / (p.max * 0.5), 0, 1), col = p.cols ? p.cols[Math.min(p.cols.length - 1, Math.floor(f * p.cols.length))] : p.col;
-      if (p.kind === "ring") { const r = p.sz * f; ctx.globalAlpha = 1 - f; ctx.fillStyle = p.col; for (let a2 = 0; a2 < 48; a2++) { const an = a2 / 48 * Math.PI * 2; ctx.fillRect(Math.round(p.x + Math.cos(an) * r), Math.round(p.y + Math.sin(an) * r * 0.55), 2, 1); } ctx.globalAlpha = 1; continue; }
-      if (p.kind === "wave") { const r = p.sz * (1 - Math.pow(1 - f, 2.2)), n = Math.max(24, Math.round(r * 1.1)); ctx.globalAlpha = Math.pow(1 - f, 1.3); ctx.fillStyle = col; for (let k = 0; k < n; k++) { const an = k / n * Math.PI * 2; ctx.fillRect(Math.round(p.x + Math.cos(an) * r), Math.round(p.y + Math.sin(an) * r * 0.26), 2, Math.sin(an) > 0 ? 2 : 1); } ctx.globalAlpha = 1; continue; }
-      if (p.kind === "skid") { ctx.globalAlpha = clamp(p.life / p.max, 0, 1) * 0.6; ctx.fillStyle = "#2a1822"; ctx.fillRect(Math.round(p.x - p.len), Math.round(p.y), p.len, 1); ctx.fillStyle = "#4a3030"; ctx.fillRect(Math.round(p.x - p.len + 3), Math.round(p.y + 1), p.len - 6, 1); ctx.globalAlpha = 1; continue; }
-      ctx.globalAlpha = a;
-      if (p.kind === "gift") { const x = Math.round(p.x), y = Math.round(p.y); ctx.fillStyle = "#2a1432"; ctx.fillRect(x - 1, y - 6, 7, 7); ctx.fillStyle = p.col; ctx.fillRect(x, y - 5, 5, 5); ctx.fillStyle = "#ffe27a"; ctx.fillRect(x + 2, y - 5, 1, 5); ctx.fillRect(x, y - 3, 5, 1); ctx.fillRect(x + 1, y - 7, 1, 2); ctx.fillRect(x + 3, y - 7, 1, 2); }
-      else if (p.kind === "dust") { const s = 1 + Math.floor(f * p.sz); ctx.globalAlpha = a * 0.75; ctx.fillStyle = col; ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s); }
-      else if (p.kind === "spark") { ctx.fillStyle = col; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); ctx.globalAlpha = a * 0.5; ctx.fillRect(Math.round(p.x - p.vx * 0.03), Math.round(p.y - p.vy * 0.03), 1, 1) }
-      else { ctx.fillStyle = col; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.sz, p.sz); }
-      ctx.globalAlpha = 1;
+      const f = 1 - p.life / p.max, x = Math.round(p.x), y = Math.round(p.y);
+      switch (p.kind) {
+        case "puff": { const i = Math.min(3, Math.floor(f * 4)); if (i < 3) ctx.drawImage(FX.puff[i], x - 5, y - 5); break; }
+        case "fire": { const i = Math.min(4, Math.floor(f * 5)), c = FX.fire[i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
+        case "shock": { const i = Math.min(4, Math.floor(f * 5)), c = FX.shock[p.tier][i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
+        case "impact": { const i = Math.min(2, Math.floor(f * 3)), c = FX.impact[i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
+        case "pop": { const c = FX.impact[0]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
+        case "twink": { const i = Math.min(3, Math.floor(f * 4)); if (i < 3) ctx.drawImage(FX.twink[p.tier][i], x - 3, y - 3); break; }
+        case "gift": { if (p.life < 0.2 && (rfc & 1)) break; const c = FX.gift[p.tier][p.landed ? 0 : Math.floor((p.max - p.life) * 12 + p.rot) & 3]; ctx.drawImage(c, x - (c.width >> 1), y - c.height + 2); break; }
+        case "skid": { if (p.life < 0.4 && (rfc & 2)) break; ctx.fillStyle = "#2a1822"; ctx.fillRect(x - p.len, y, p.len, 1); ctx.fillStyle = "#4a3030"; ctx.fillRect(x - p.len + 3, y + 1, p.len - 6, 1); break; }
+        case "rocket": ctx.fillStyle = p.col; ctx.fillRect(x, y, 2, 2); break;
+        default: if (f > 0.7 && (rfc & 2)) break; ctx.fillStyle = p.cols ? p.cols[Math.min(p.cols.length - 1, Math.floor(f * p.cols.length))] : p.col; ctx.fillRect(x, y, p.sz, p.sz);
+      }
     }
   }
   // ───────────────────────── VFX del fons (E) ─────────────────────────
-  let SUN = null, DPAT = null, DPATW = null;
+  let SUN = null;
   const dawnK = km => clamp(1 - km / 75, 0, 1), duskK = km => sm(clamp((km - 215) / 40, 0, 1)) * (1 - sm(clamp((km - 345) / 40, 0, 1)));
   const warmK = km => Math.max(dawnK(km), duskK(km));
-  function ditherPats() {
-    const mkp = col => { const [c, x] = mk(2, 2); x.fillStyle = col; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1); return ctx.createPattern(c, "repeat"); };
-    DPAT = mkp("#ffb978"); DPATW = mkp("#ffffff");
-  }
-  // Raigs de llum: bandes diagonals additives amb dither des del sol, a l'alba i al capvespre
-  function drawRays() {
-    const k = warmK(cam) * 0.9; if (k < 0.04 || !SUN || RM && false) return;
-    if (!DPAT) ditherPats();
-    const t = nowMs / 1000, n = 9, R = H * 1.1;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, horizonY + 12); ctx.clip(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.2 * k * (0.85 + 0.15 * Math.sin(t * 0.7));
-    for (let i = 0; i < n; i++) {
-      const th = lerp(-0.92, -0.08, i / (n - 1)) * Math.PI + (RM ? 0 : Math.sin(t * 0.13 + i * 1.7) * 0.05), w = 0.028 + 0.018 * (0.5 + 0.5 * Math.sin(i * 2.3 + t * 0.21));
-      poly([[SUN.x, SUN.y], [SUN.x + Math.cos(th - w) * R, SUN.y + Math.sin(th - w) * R], [SUN.x + Math.cos(th + w) * R, SUN.y + Math.sin(th + w) * R]], DPAT);
-    }
-    ctx.restore();
-  }
   // Núvols il·luminats pel sol: vora clara, ventre fosc i tint càlid a l'alba/capvespre (3 graus de tint, a la memòria cau)
   const CTINT = new Map();
   function cloudTint(src, idx, lvl) {
@@ -846,7 +817,7 @@
   function drawMist(d, T) {
     const mist = mistAt(cam); if (mist < 0.03) return;
     if (!MISTN || MISTN.length < W + 400) { MISTN = new Float32Array(W + 400); for (let i = 0; i < MISTN.length; i++) MISTN[i] = fbm(i * 0.035 + 7, 3); }
-    const t = RM ? 0 : nowMs / 1000, hgt = 30, y0 = Math.max(0, horizonY - hgt), sh = Math.floor(t * 7);
+    const t = RM ? 0 : tt / 1000, hgt = 30, y0 = Math.max(0, horizonY - hgt), sh = Math.floor(t * 7);
     for (let y = y0; y < horizonY; y++) {
       const u = (y - y0) / hgt, base = mist * (0.25 + 0.75 * Math.pow(u, 1.2)), band = 0.75 + 0.5 * Math.sin(y * 0.9 + t * 0.35);
       for (let x = 0; x < W; x++) {
@@ -856,7 +827,7 @@
   }
   // Pobles llunyans a l'horitzó: masies i campanars; de nit s'encenen finestres que parpellegen (i fan bloom)
   function drawVillages(T) {
-    const par = 0.3, off = Math.round(cam * K * par), sp = 170, night = clamp((cam - 290) / 60, 0, 1), t = nowMs / 1000, hz = horizonY, hx = W * A();
+    const par = 0.3, off = Math.round(cam * K * par), sp = 170, night = clamp((cam - 290) / 60, 0, 1), t = tt / 1000, hz = horizonY, hx = W * A();
     for (let k = Math.floor((off - 60) / sp); k <= Math.floor((off + W + 60) / sp); k++) {
       if (H1(k * 4.1 + 3) < 0.42) continue;
       const x0 = Math.round(k * sp + H1(k * 1.7) * 70 - off), km = clamp(cam + (x0 - hx) / (K * par), 0, 480); if (km > 395 || km < 3) continue;
@@ -879,7 +850,7 @@
   // Aurora al tram final: cintes ondulants verdes/violetes (columnes de 2 px amb alçades alternes = dither) + estels fugaços
   function drawAurora() {
     const a = clamp((cam - 395) / 60, 0, 1); if (a <= 0.02) return;
-    const t = RM ? 3 : nowMs / 1000, off = cam * K * 0.05;
+    const t = RM ? 3 : tt / 1000, off = cam * K * 0.05;
     for (let band = 0; band < 2; band++) {
       for (let x = 0; x < W; x += 2) {
         const wx = x + off, yc = horizonY * (0.26 + band * 0.1) + Math.sin(wx * 0.028 + t * 0.5 + band * 2) * 9 + Math.sin(wx * 0.011 - t * 0.31) * 7, hgt = 16 + 14 * vn(wx * 0.04 + t * 0.4 + band * 9), u = (x / W + band * 0.3 + Math.sin(t * 0.2) * 0.1) % 1;
@@ -893,14 +864,14 @@
   // Partícules ambientals per regió: pètals (primers km), fulles de tardor, cuques de llum
   function drawAmbient() {
     if (RM) return;
-    const t = nowMs / 1000, W2 = W + 40;
+    const t = tt / 1000, W2 = W + 40;
     const pet = clamp(1 - (cam - 30) / 40, 0, 1); if (pet > 0.02) for (let k = 0; k < 26; k++) { if (H1(k * 1.3) > pet) continue; const x = (((H1(k * 3.1) * W2 - t * (9 + (k % 5) * 3) - cam * K * 0.25) % W2) + W2) % W2 - 20, y = (H1(k * 7.7) * H + t * (11 + (k % 4) * 4)) % H, sw = Math.sin(t * 1.8 + k) * 3; ctx.fillStyle = k % 3 ? "#ffc4d6" : "#fff0f4"; ctx.fillRect(Math.round(x + sw), Math.round(y), 2, (Math.floor(t * 3 + k) & 1) ? 1 : 2); }
     const lf = sm(clamp((cam - 150) / 30, 0, 1)) * (1 - sm(clamp((cam - 290) / 30, 0, 1))); if (lf > 0.02) for (let k = 0; k < 24; k++) { if (H1(k * 2.9) > lf) continue; const x = (((H1(k * 4.1) * W2 - t * (14 + (k % 4) * 5) - cam * K * 0.3) % W2) + W2) % W2 - 20, y = (H1(k * 6.3) * H * 1.1 + t * (16 + (k % 3) * 6)) % (H + 10) - 5, sw = Math.sin(t * 2.2 + k * 1.7) * 5; ctx.fillStyle = ["#e07a2a", "#c0482a", "#f0b43a", "#9a5a2a"][k % 4]; ctx.fillRect(Math.round(x + sw), Math.round(y), 2, 1); ctx.fillRect(Math.round(x + sw) + (Math.floor(t * 4 + k) & 1), Math.round(y) + 1, 1, 1); }
     const ff = clamp((cam - 255) / 25, 0, 1) * (1 - clamp((cam - 410) / 30, 0, 1)); if (ff > 0.02) for (let k = 0; k < 18; k++) { const x = (H1(k * 5.3) * W + Math.sin(t * 0.6 + k * 2) * 14 - cam * K * 0.2 % W + W) % W, y = horizonY + (H - horizonY) * (0.12 + 0.55 * H1(k * 8.1)) + Math.sin(t * 0.9 + k) * 5, bl = Math.pow(Math.max(0, Math.sin(t * 1.7 + k * 2.3)), 2); if (bl < 0.15) continue; ctx.globalAlpha = bl * ff; ctx.fillStyle = "#e8ff7a"; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; lights.push([x, y, 0, 0, 0.55 * bl * ff]); }
   }
   function drawClouds() {
     for (let layer = 0; layer < 3; layer++) {
-      const par = 0.1 + layer * 0.08, sp = 70 + layer * 40, off = Math.round(cam * K * par + nowMs / 1000 * (RM ? 0 : 2 + layer));
+      const par = 0.1 + layer * 0.08, sp = 70 + layer * 40, off = Math.round(cam * K * par + tt / 1000 * (RM ? 0 : 2 + layer));
       for (let k = Math.floor((off - 60) / sp); k <= Math.floor((off + W + 60) / sp); k++) {
         const r = H1(k * 5.7 + layer * 31), c = CLOUDS[(Math.floor(r * 10) + layer) % CLOUDS.length], x = Math.round(k * sp + r * 30 - off), y = Math.round(horizonY * (0.1 + 0.4 * H1(k * 2.3 + layer * 9)) + layer * 8);
         const ci = (Math.floor(r * 10) + layer) % CLOUDS.length, wl = Math.round(warmK(cam) * 3); ctx.globalAlpha = clamp(1.05 - Math.max(0, (cam - 380) / 60), 0.15, 1); ctx.drawImage(cloudTint(c, ci, wl), x, y); ctx.globalAlpha = 1;
@@ -909,7 +880,7 @@
   }
   let MOON = null;
   function drawStarsMoon() {
-    const a = clamp((cam - 300) / 70, 0, 1); if (a <= 0) return; const t = nowMs / 1000;
+    const a = clamp((cam - 300) / 70, 0, 1); if (a <= 0) return; const t = tt / 1000;
     for (let i = 0; i < 110; i++) { const x = Math.floor(H1(i * 1.7) * W), y = Math.floor(H1(i * 3.1 + 5) * horizonY * 0.82), tw = 0.5 + 0.5 * Math.sin(t * (1 + H1(i) * 2) + i); ctx.globalAlpha = a * (0.3 + 0.7 * tw) * (1 - y / (horizonY * 0.9)); ctx.fillStyle = i % 9 === 0 ? "#ffe8b0" : "#fff"; ctx.fillRect(x, y, 1, 1); if (i % 17 === 0) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); } }
     ctx.globalAlpha = 1;
     const ml = clamp((cam - 410) / 70, 0, 1);
@@ -923,44 +894,35 @@
     raf = requestAnimationFrame(frame);
     const rdt = Math.min(0.05, (ts - (lastTs || ts)) / 1000); lastTs = ts; nowMs = ts;
     let dt = rdt;
-    if (hitMs > 0) { hitMs -= rdt * 1000; dt = 0; } else if (slowMs > 0) { slowMs -= rdt * 1000; dt *= 0.35; }
-    if (caMs > 0) caMs -= rdt * 1000;
-    gt += dt;
-    if (pend && nowMs - pendT > 160) { gifts(pend); pend = 0; }          // burst sense setDistance
-    // càmera: el tween només corre quan la seqüència l'arma (després de l'anticipació)
+    if (hitF > 0) { hitF--; dt = 0; } else if (slowMs > 0) { slowMs -= rdt * 1000; dt *= 0.35; }   // hit-stop: tota l'escena congelada N fotogrames
+    gt += dt; tt = gt * 1000; af = Math.floor(gt * 12); if (dt > 0) rfc++;                       // rellotge d'animació a 12 fps
+    if (pend && nowMs - pendT > 160) { gifts(pend); pend = 0; }                                // burst sense setDistance
+    // càmera: només corre quan la seqüència l'arma (després de l'anticipació); sempre amb posicions enteres al dibuix
     const pc = cam;
     if (camDur > 0 && camArmed) {
-      const u = clamp((gt - camStart) / camDur, 0, 1); run.prog = u; cam = lerp(camFrom, camT, easeSp(u));
+      const u = clamp((gt - camStart) / camDur, 0, 1); run.prog = u; cam = lerp(camFrom, camT, easeGBA(u, camDur));
       if (u >= 1) { cam = camT; camDur = 0; camArmed = false; if (run.ph === SPRINT || run.ph === LAUNCH) enterBrake(); }
     }
     if (dt > 0) camVel = lerp(camVel, (cam - pc) / dt, 0.5);
     updateRun(dt);
-    while (reached < LANDMARKS.length && cam >= LANDMARKS[reached].km - 0.01) { const lm = LANDMARKS[reached]; reached++; hero.salute = 1.8; hero.exprK = "h"; if (!RM && hero.hop === 0) hero.hopv = 55; if (onLmCb) onLmCb(lm); if (lm.km >= RUTA_MAX) celebrate(); }
+    while (reached < LANDMARKS.length && cam >= LANDMARKS[reached].km - 0.01) { const lm = LANDMARKS[reached]; reached++; hero.salute = 1.8; if (!RM) hero.hopAf = af; if (onLmCb) onLmCb(lm); if (lm.km >= RUTA_MAX) celebrate(); }
     const ki = Math.round(cam); if (ki !== lastKm) { lastKm = ki; if (onDistCb) onDistCb(cam); }
     for (let i = queue.length - 1; i >= 0; i--) if (nowMs >= queue[i].t) { const q = queue.splice(i, 1)[0]; q.fn(); }
     updateParts(dt);
+    lights.length = 0;
     const T = tod(cam);
-    renderTop(T); ctx.putImageData(topImg, 0, 0); smear(); drawVillages(T); renderGround(T); ctx.putImageData(grdImg, 0, horizonY);
-    drawClouds(); drawRays(); drawLandmarks(); lane(0.2, 0, 46, 11, 0.35); lane(0.36, 1, 58, 23, 0.4); drawCastell(); drawGegants(); drawFlyers(); drawDrac();
+    renderTop(T); ctx.putImageData(topImg, 0, 0); drawVillages(T); renderGround(T); ctx.putImageData(grdImg, 0, horizonY);
+    drawClouds(); drawLandmarks(); lane(0.2, 0, 46, 11, 0.35); lane(0.36, 1, 58, 23, 0.4); drawCastell(); drawGegants(); drawFlyers(); drawDrac();
     ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(T[3]); ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
     if (run.dim > 0.01) { ctx.globalAlpha = run.dim; ctx.fillStyle = "#0a0620"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    drawStarsMoon(); drawAurora(); drawHero(dt); lane(0.93, 2, 90, 37, 0.6); drawParts(); drawSpeed(); drawAmbient(); drawSnow(); drawBloom();
-    if (run.e > 0.05 && vigC && !RM) { ctx.globalAlpha = clamp(run.e * 0.9, 0, 0.8); ctx.drawImage(vigC, 0, 0); ctx.globalAlpha = 1; }
-    if (flash.a > 0.01) { ctx.globalAlpha = flash.a; ctx.fillStyle = flash.c; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; flash.a *= Math.pow(0.002, rdt); }
+    drawStarsMoon(); drawAurora(); drawHero(dt); lane(0.93, 2, 90, 37, 0.6); drawParts(); drawSpeed(); drawAmbient(); drawSnow();
+    if (flashF > 0) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); flashF--; }          // flaix GBA: pantalla blanca N fotogrames exactes
     present();
   }
-  // Bolcat del buffer al canvas visible: shake com a desplaçament enter retallat (les vores es repeteixen, mai buides) i aberració cromàtica
-  let chC = null, chX = null;
+  // Bolcat del buffer al canvas visible: el shake és una taula fixa de desplaçaments enters (un per fotograma); les vores es repeteixen
   function present() {
     let dx = 0, dy = 0;
-    if (shakeA > 0 && !RM) { const t = (nowMs - shakeT0) / shakeD; if (t >= 1) shakeA = 0; else { const m = shakeA * (1 - t); dx = Math.round((Math.random() - 0.5) * 2 * m); dy = Math.round((Math.random() - 0.5) * 2 * m); } }
-    if (caMs > 0 && !RM) {
-      if (!chC || chC.width !== W || chC.height !== H) [chC, chX] = mk(W, H);
-      cx.globalCompositeOperation = "source-over"; cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H); cx.globalCompositeOperation = "lighter";
-      const d = Math.max(1, Math.round(caPx * clamp(caMs / 140, 0.5, 1)));
-      for (const ch of [["#ff0000", d], ["#00ff00", 0], ["#0000ff", -d]]) { chX.globalCompositeOperation = "source-over"; chX.drawImage(bufC, 0, 0); chX.globalCompositeOperation = "multiply"; chX.fillStyle = ch[0]; chX.fillRect(0, 0, W, H); cx.drawImage(chC, dx + ch[1], dy); }
-      cx.globalCompositeOperation = "source-over"; return;
-    }
+    if (shakeTab && !RM) { dx = shakeTab[shakeI]; dy = shakeTab[(shakeI + 2) % shakeTab.length] >> 1; if (++shakeI >= shakeTab.length) shakeTab = null; }
     cx.drawImage(bufC, dx, dy);
     if (dx > 0) cx.drawImage(bufC, 0, 0, 1, H, 0, dy, dx, H); else if (dx < 0) cx.drawImage(bufC, W - 1, 0, 1, H, W + dx, dy, -dx, H);
     if (dy > 0) cx.drawImage(bufC, 0, 0, W, 1, dx, 0, W, dy); else if (dy < 0) cx.drawImage(bufC, 0, H - 1, W, 1, dx, H + dy, W, -dy);
@@ -971,19 +933,20 @@
   window.World = {
     distOf,
     landmarks() { return LANDMARKS; },
-    init(el) { cv = el; resize(); buildLandmarks(); buildHero(); loadArt(); start(); window.addEventListener("resize", resize); if (window.ResizeObserver) new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - cssW) > 1 || Math.abs(r.height - cssH) > 1) resize(); }).observe(cv); document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else start(); }); },
+    init(el) { cv = el; resize(); buildLandmarks(); buildHero(); buildCels(); buildFx(); loadArt(); start(); window.addEventListener("resize", resize); if (window.ResizeObserver) new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - cssW) > 1 || Math.abs(r.height - cssH) > 1) resize(); }).observe(cv); document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else start(); }); },
     setDistance(km, opt) {
       opt = opt || {}; const dist = Math.max(0, km - camT); camFrom = cam; camT = km;
       if (RM || opt.animate === false || dist < 0.01) { camDur = 0; camArmed = false; cam = km; run.ph = IDLE; run.e = 0; if (pend) { gifts(pend); pend = 0; } return; }
       camDur = clamp(1 + dist * 0.036, 1.5, 3.2); const tier = pend || 1; pend = 0;
-      if (run.ph === LAUNCH || run.ph === SPRINT) { camStart = gt; camArmed = true; run.tier = Math.max(run.tier, tier); if (run.ph === SPRINT) { run.t = 0; } }
+      if (run.ph === LAUNCH || run.ph === SPRINT) { camStart = gt; camArmed = true; run.tier = Math.max(run.tier, tier); }
       else if (run.ph === ANT) run.tier = Math.max(run.tier, tier);
       else startRun(tier);
     },
     burst, celebrate,
     onLandmark(cb) { onLmCb = cb; }, onDist(cb) { onDistCb = cb; },
-    reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; camArmed = false; run.ph = IDLE; run.e = 0; run.dim = 0; camVel = 0; pend = 0; hitMs = 0; slowMs = 0; caMs = 0; hero.trail.length = 0; reached = 1; lastKm = -1; parts.length = 0; queue.length = 0; shakeA = 0; flash.a = 0; },
+    reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; camArmed = false; run.ph = IDLE; run.e = 0; run.dim = 0; camVel = 0; pend = 0; hitF = 0; slowMs = 0; flashF = 0; shakeTab = null; hero.lead = 0; reached = 1; lastKm = -1; parts.length = 0; queue.length = 0; },
     km() { return cam; },
+    cels() { return { CEL, RCEL, FLAGC, FX }; },                       // per a la verificació (full de cels)
     topAt(km) { let r = null; for (const lm of LANDMARKS) if (km >= lm.km - 0.01) r = lm; return r; },
   };
 })();

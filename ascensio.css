@@ -494,3 +494,6 @@ input.shake { animation: shake 0.38s; border-color: var(--t2); }
 }
 
 @media (min-width: 760px) { #dock { margin: 0; } }
+
+/* aspecte GBA: sense línies d'exploració ni vinyeta de CRT */
+.scanlines, .vignette { display: none; }
