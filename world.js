@@ -305,7 +305,7 @@
   }
 
   // ───────────────────────── estat ─────────────────────────
-  let cv, ctx, S = 2, W = 200, H = 400, horizonY = 0, heroY = 0;
+  let cv, cx, ctx, bufC, S = 2, W = 200, H = 400, horizonY = 0, heroY = 0, cssW = 390, cssH = 487;
   let topImg = null, grdImg = null;
   let cam = 0, camT = 0, camFrom = 0, camT0 = 0, camDur = 0, sprinting = false, nowMs = 0, lastTs = 0, raf = 0, running = false;
   let reached = 1, onLmCb = null, onDistCb = null, lastKm = -1, legT = 0, flagT = 0, idleT = 0;
@@ -313,10 +313,13 @@
   const parts = [], queue = [];
 
   function resize() {
-    const r = cv.getBoundingClientRect(), cw = Math.max(200, r.width || 390), ch = Math.max(300, r.height || 720);
-    S = Math.max(2, Math.round(cw / 200)); W = Math.ceil(cw / S); H = Math.ceil(ch / S);
-    cv.width = W; cv.height = H; ctx = cv.getContext("2d"); ctx.imageSmoothingEnabled = false;
-    horizonY = Math.round(H * 0.5); heroY = Math.round(H * 0.74);
+    const r = cv.getBoundingClientRect(), cw = Math.max(200, r.width || 390), ch = Math.max(160, r.height || 487);
+    cssW = cw; cssH = ch;
+    // resolució interna per alçada: ~216 px sempre; en pantalles amples es veu més món
+    S = Math.max(2, Math.round(ch / 216)); W = Math.ceil(cw / S); H = Math.ceil(ch / S);
+    cv.width = W; cv.height = H; cx = cv.getContext("2d"); cx.imageSmoothingEnabled = false;
+    [bufC, ctx] = mk(W, H);                                   // el món es dibuixa en un buffer; el shake retalla (sense vores buides)
+    horizonY = Math.round(H * 0.5); heroY = Math.round(H * 0.8);
     topImg = ctx.createImageData(W, horizonY); grdImg = ctx.createImageData(W, H - horizonY);
   }
 
@@ -393,7 +396,7 @@
     }
   }
   function drawLandmarks() {
-    const hx = W * A(), base = horizonY + Math.round((H - horizonY) * 0.17);
+    const hx = W * A(), base = horizonY + Math.round((H - horizonY) * 0.24);
     for (const lm of LANDMARKS) { const c = LM[lm.km]; if (!c) continue; const x = Math.round(hx + W * 0.3 + (lm.km - cam) * K * 0.7 - c.width / 2); if (x > W + 4 || x + c.width < -4) continue; ctx.drawImage(c, x, lm.km === 0 && !c.isPhoto ? horizonY - 30 : base - c.height); }
     drawStartArch();
   }
@@ -615,7 +618,15 @@
     ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(T[3]); ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
     drawStarsMoon(); drawHero(dt); lane(0.93, 2, 90, 37, 0.6); drawParts(); drawSpeed(); drawSnow();
     if (flash.a > 0.01) { ctx.globalAlpha = flash.a; ctx.fillStyle = flash.c; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; flash.a *= Math.pow(0.002, dt); }
-    if (shakeA > 0 && !RM) { const t = (nowMs - shakeT0) / shakeD; if (t >= 1) { shakeA = 0; cv.style.transform = ""; } else { const m = shakeA * (1 - t) * S; cv.style.transform = "translate(" + Math.round((Math.random() - 0.5) * 2 * m) + "px," + Math.round((Math.random() - 0.5) * 2 * m) + "px)"; } }
+    present();
+  }
+  // Bolcat del buffer al canvas visible: el shake és un desplaçament enter retallat; les vores es repeteixen (mai buides)
+  function present() {
+    let dx = 0, dy = 0;
+    if (shakeA > 0 && !RM) { const t = (nowMs - shakeT0) / shakeD; if (t >= 1) shakeA = 0; else { const m = shakeA * (1 - t); dx = Math.round((Math.random() - 0.5) * 2 * m); dy = Math.round((Math.random() - 0.5) * 2 * m); } }
+    cx.drawImage(bufC, dx, dy);
+    if (dx > 0) cx.drawImage(bufC, 0, 0, 1, H, 0, dy, dx, H); else if (dx < 0) cx.drawImage(bufC, W - 1, 0, 1, H, W + dx, dy, -dx, H);
+    if (dy > 0) cx.drawImage(bufC, 0, 0, W, 1, dx, 0, W, dy); else if (dy < 0) cx.drawImage(bufC, 0, H - 1, W, 1, dx, H + dy, W, -dy);
   }
   function start() { if (running) return; running = true; lastTs = 0; raf = requestAnimationFrame(frame); }
   function stop() { running = false; cancelAnimationFrame(raf); }
@@ -623,11 +634,11 @@
   window.World = {
     distOf,
     landmarks() { return LANDMARKS; },
-    init(el) { cv = el; resize(); buildLandmarks(); buildHero(); loadArt(); start(); window.addEventListener("resize", resize); document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else start(); }); },
+    init(el) { cv = el; resize(); buildLandmarks(); buildHero(); loadArt(); start(); window.addEventListener("resize", resize); if (window.ResizeObserver) new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - cssW) > 1 || Math.abs(r.height - cssH) > 1) resize(); }).observe(cv); document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else start(); }); },
     setDistance(km, opt) { opt = opt || {}; const dist = Math.max(0, km - camT); camFrom = cam; camT = km; camT0 = nowMs; if (RM || opt.animate === false || dist < 0.01) { camDur = 0; cam = km; sprinting = false; } else { camDur = clamp(1000 + dist * 36, 1500, 3200); sprinting = true; } },
     burst, celebrate,
     onLandmark(cb) { onLmCb = cb; }, onDist(cb) { onDistCb = cb; },
-    reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; sprinting = false; reached = 1; lastKm = -1; parts.length = 0; queue.length = 0; shakeA = 0; flash.a = 0; slow = 0; if (cv) cv.style.transform = ""; },
+    reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; sprinting = false; reached = 1; lastKm = -1; parts.length = 0; queue.length = 0; shakeA = 0; flash.a = 0; slow = 0;  },
     km() { return cam; },
     topAt(km) { let r = null; for (const lm of LANDMARKS) if (km >= lm.km - 0.01) r = lm; return r; },
   };
