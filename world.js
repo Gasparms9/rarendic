@@ -337,7 +337,7 @@
   let farBase = 0, hillBaseB = 0, hillBaseA = 0, nearY1 = 0, nearY2 = 0, roadTop = 0, roadBot = 0, fgTop = 0;
   function layout() {
     horizonY = Math.round(H * 0.42); heroY = Math.round(H * 0.8); farBase = horizonY + 6; hillBaseB = horizonY + 14; hillBaseA = horizonY + 26;
-    nearY1 = hillBaseA + 12; nearY2 = nearY1 + 14; roadTop = heroY - 5; roadBot = heroY + 9; fgTop = Math.round(H * 0.88);
+    nearY1 = hillBaseA + 12; nearY2 = nearY1 + 14; roadTop = heroY - 5; roadBot = heroY + 9; fgTop = Math.round(H * 0.9);
   }
   // ─ paletes de temps del dia ─
   const STOPS = [0, 55, 230, 310, 400];
@@ -480,7 +480,7 @@
     const [x1, x2] = g, wc = P.c.water, y0 = hillBaseA + 6, fr = (af >> 2) % 3;
     for (let x = Math.max(0, x1); x < Math.min(W, x2); x++) {
       const e = Math.min(x - x1, x2 - x), bank = e < 4;
-      for (let y = y0; y < H; y += 2) { const d = (y - y0) / (H - y0); let c = bank ? P.c.rock[1 + (e & 1)] : wc[1 + (d > 0.5 ? 0 : 1)]; if (!bank) { const wave = ((x + y * 2 + fr * 3) % 9) < 2; c = wave ? wc[3] : (((x >> 1) + y + fr) % 7 === 0 ? wc[4] : c); } ctx.fillStyle = c; ctx.fillRect(x, y, 1, 2); }
+      for (let y = y0; y < H; y += 2) { const d = (y - y0) / (H - y0); let c = bank ? P.c.rock[1 + (e & 1)] : wc[((y >> 2) & 1) ? 1 : 2]; if (!bank) { const seg = ((x + fr * 4 + (y >> 2) * 7) % 16) < 5 && ((y >> 1) & 1) === 0; if (seg) c = wc[3]; else if (d < 0.1) c = wc[4]; } ctx.fillStyle = c; ctx.fillRect(x, y, 1, 2); }
     }
     ctx.fillStyle = P.c.rock[0]; ctx.fillRect(x1, y0, 1, H - y0); ctx.fillRect(x2 - 1, y0, 1, H - y0); ctx.fillStyle = P.c.rock[3]; ctx.fillRect(x1 + 1, y0, 1, H - y0);
   }
@@ -558,7 +558,7 @@
     const sl = 9, k0 = Math.floor((off - 30) / sl), k1 = Math.floor((off + W + 30) / sl);
     for (let k = k0; k <= k1; k++) {
       const x = k * sl - off + Math.floor(H1(k * 3.1) * 6), v = H1(k * 5.9 + 0.7), y = y0 + 3 + Math.floor(H1(k * 8.3) * (H - y0 - 4)); if (g && x > g[0] - 6 && x < g[1] + 6) continue;
-      if (v < 0.5) { ctx.fillStyle = dk[0]; ctx.fillRect(x, y - 5, 1, 5); ctx.fillRect(x + 2, y - 7, 1, 7); ctx.fillRect(x + 4, y - 4, 1, 4); ctx.fillRect(x + 1, y - 3, 3, 3); }
+      if (v < 0.5) { const tl = v < 0.18 ? 6 : 0; ctx.fillStyle = dk[0]; ctx.fillRect(x, y - 5 - tl, 1, 5 + tl); ctx.fillRect(x + 2, y - 7 - tl, 1, 7 + tl); ctx.fillRect(x + 4, y - 4 - tl, 1, 4 + tl); ctx.fillRect(x + 1, y - 3, 3, 3); ctx.fillRect(x + 3, y - 6 - tl, 1, 6); }
       else if (v < 0.68) { ctx.fillStyle = dk[0]; ctx.fillRect(x + 1, y - 6, 1, 6); ctx.fillRect(x + 4, y - 5, 1, 5); const fc = ["#ffe27a", "#ffffff", "#ff8aa8", "#ff6a5a"][k & 3]; ctx.fillStyle = fc; ctx.fillRect(x, y - 8, 3, 2); ctx.fillRect(x + 3, y - 7, 3, 2); ctx.fillStyle = dk[2]; ctx.fillRect(x, y - 2, 6, 2); }
       else if (v < 0.82) { ctx.fillStyle = dk[0]; disc2(x + 4, y - 3, 4, dk[0]); disc2(x + 3, y - 5, 3, dk[1]); ctx.fillStyle = dk[2]; ctx.fillRect(x + 1, y - 6, 3, 1); }
       else if (v < 0.9) { ctx.fillStyle = dk[0]; disc2(x + 3, y - 2, 3, dk[0]); ctx.fillStyle = P.c.rock[0]; ctx.fillRect(x + 1, y - 3, 3, 2); }
@@ -588,7 +588,7 @@
   }
   // Esdeveniments a la plaça (al costat del camí, no a l'horitzó): castell (~2,2x el tió) i gegants (~1,6x) ballant davant de la gent
   const sxKm = km => Math.round(W * A() + (km - cam) * K);
-  const castA = [], PLAZAS = [[16, "castell", 96], [104, "gegants", 118], [196, "gegants", 118]];
+  const castA = [], PLAZAS = [[22, "castell", 96], [112, "gegants", 118], [206, "gegants", 118]];
   function drawPlazas(P) {
     for (const pz of PLAZAS) {
       drawPlazaBack(pz[0], P, pz[2]);
@@ -598,7 +598,7 @@
   function drawCastell(km) {
     const im = ANIM.castell; if (!im) return;
     const x = sxKm(km) - (im.width >> 1); if (x > W + 4 || x + im.width < -4) return;
-    const prog = clamp((cam - (km - 13)) / 9, 0, 1), fy = roadTop - 1, NF = 7, fh = Math.ceil(im.height / NF);
+    const prog = clamp((cam - (km - 19)) / 9, 0, 1), fy = roadTop - 1, NF = 7, fh = Math.ceil(im.height / NF);
     for (let f = 0; f < NF; f++) {                                  // f = 0 és el pis de baix; cada pis rebota 1 px en 2 cels
       if (prog < (f + 1) / NF * 0.92) { castA[f] = null; continue; }
       if (castA[f] == null) castA[f] = af; const age = af - castA[f], bounce = RM ? 0 : age === 0 ? 1 : age === 1 ? -1 : 0;

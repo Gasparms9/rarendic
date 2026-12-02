@@ -12,7 +12,7 @@ function block(b, x, y, w, h, ramp, seed) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let k = i === 0 ? 3 : i >= w - 2 ? 1 : 2; if (j === 0) k = Math.min(4, k + 1); if (((j + (i >> 2)) % 5 === 0) && i > 0 && i < w - 1 && h1(seed + i + j * 3) > 0.35) k = Math.max(0, k - 1); b.pset(x + i, y + j, ramp[k]); }
 }
 function tower(b, cx, base, w, h, ramp, spike) {              // torre cònica/esglaonada
-  for (let j = 0; j < h; j++) { const t = j / h, hw = Math.max(1, Math.round(w / 2 * (1 - Math.pow(t, 1.3) * 0.82))); for (let i = -hw; i <= hw; i++) { const k = i < -hw * 0.45 ? 3 : i > hw * 0.35 ? 1 : 2; b.pset(cx + i, base - j, ramp[j % 7 === 6 ? Math.max(0, k - 1) : k]); } if (j % 9 === 4 && hw > 1) { b.pset(cx, base - j, DARK); b.pset(cx, base - j - 1, DARK); } }
+  for (let j = 0; j < h; j++) { const t = j / h, hw = Math.max(1, Math.round(w / 2 * (1 - Math.pow(t, 1.3) * 0.62))); for (let i = -hw; i <= hw; i++) { const k = i < -hw * 0.45 ? 3 : i > hw * 0.35 ? 1 : 2; b.pset(cx + i, base - j, ramp[j % 7 === 6 ? Math.max(0, k - 1) : k]); } if (j % 9 === 4 && hw > 1) { b.pset(cx, base - j, DARK); b.pset(cx, base - j - 1, DARK); } }
   if (spike) { for (let k = 0; k < 4; k++) b.pset(cx, base - h - k, GOLD[2]); b.pset(cx - 1, base - h - 2, GOLD[2]); b.pset(cx + 1, base - h - 2, GOLD[2]); }
 }
 function arch(b, x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const r = w / 2, dx = i - r + 0.5, inside = j >= r ? true : dx * dx + (j - r) * (j - r) <= r * r; if (inside) b.pset(x + i, y + j, DARK); } }

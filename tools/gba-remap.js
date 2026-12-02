@@ -30,7 +30,7 @@ function remap(name, o) {
 }
 const sheet = [];
 for (const k of [25, 60, 110, 150, 200, 260, 320, 400]) sheet.push(remap("lm" + k, { maxH: 72, n: 12, haze: 0.25 }));
-sheet.push(remap("gegant0", { maxH: 58, n: 12, wx: 0.95 }), remap("gegant1", { maxH: 58, n: 12, wx: 0.95 }), remap("gegant2", { maxH: 58, n: 12, wx: 0.95 }));
+sheet.push(remap("gegant0", { maxH: 58, n: 12, wx: 1.15 }), remap("gegant1", { maxH: 58, n: 12, wx: 1.15 }), remap("gegant2", { maxH: 58, n: 12, wx: 1.15 }));
 sheet.push(remap("castell", { maxH: 82, n: 12, wx: 1 }));
 if (process.env.PREVIEW) P.save(P.sheet(sheet, { cols: 6, gap: 6 }), process.env.PREVIEW);
 console.log("remapats:", sheet.length);
