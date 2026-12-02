@@ -303,7 +303,8 @@
   function loadArt() {
     const tryImg = (name, cb) => { const im = new Image(); im.onload = () => cb(im); im.src = "art/" + name + ".png"; };
     LANDMARKS.forEach(lm => lm.km > 0 && tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
-        tryImg("castell", im => { ANIM.castell = im; }); tryImg("drac-head", im => { ANIM.drac = im; });
+        for (const ty of ["oak", "poplar", "olive", "pine", "fir"]) ["s", "m", "l"].forEach((sz, si) => ["summer", "autumn", "snow"].forEach(v => tryImg("trees/" + ty + "-" + sz + "-" + v, im => { TREEART[ty + si + v] = im; })));
+    tryImg("castell", im => { ANIM.castell = im; }); tryImg("drac-head", im => { ANIM.drac = im; });
     [0, 1, 2].forEach(i => tryImg("gegant" + i, im => { ANIM.gegants[i] = im; }));
   }
 
@@ -417,7 +418,8 @@
     return r < 0.4 ? "oak" : r < 0.55 ? "cypress" : r < 0.7 ? "pine" : r < 0.9 ? "bush" : "rock";
   }
   // Arbres vius: balanceig pel vent (per files), tardor a l'interior i versió nevada al Pirineu
-  const VAR = new Map();
+  const VAR = new Map(), TREEART = {};      // arbres de codixel (tools/make-trees.js), amb alternativa procedural
+  const ART_OF = { oak: "oak", cypress: "poplar", olive: "olive", pine: "pine" };
   function recolor(src, fn) { const [c, x] = mk(src.width, src.height); x.drawImage(src, 0, 0); const id = x.getImageData(0, 0, c.width, c.height); fn(id.data, c.width, c.height); x.putImageData(id, 0, 0); return c; }
   function variant(kind, sz, v) {
     const key = kind + sz + v; if (VAR.has(key)) return VAR.get(key); const src = TREE[kind][sz];
@@ -429,7 +431,8 @@
   function drawTree(kind, sz, x, y, k, km) {
     let c = TREE[kind][sz]; if (!c) return;
     const snowF = clamp((km - 300) / 90, 0, 1), autF = clamp((km - 180) / 40, 0, 1) * (1 - clamp((km - 300) / 40, 0, 1)), r = H1(k * 9.1);
-    if (r < snowF) c = variant(kind, sz, "snow"); else if (r < autF * 0.6 && kind !== "pine" && kind !== "cypress" && kind !== "palm") c = variant(kind, sz, "autumn");
+    const at = kind === "pine" && km > 270 ? "fir" : ART_OF[kind], vv = r < snowF ? "snow" : (r < autF * 0.6 && kind !== "pine" && kind !== "palm") ? "autumn" : "summer", art = at && TREEART[at + sz + vv];
+    if (art) c = art; else if (r < snowF) c = variant(kind, sz, "snow"); else if (r < autF * 0.6 && kind !== "pine" && kind !== "cypress" && kind !== "palm") c = variant(kind, sz, "autumn");
     const px = x - (c.width >> 1), py = y - c.height;
     if (RM) { ctx.drawImage(c, px, py); return; }
     const amp = (kind === "pine" ? 0.8 : 1.8) * (0.55 + 0.45 * Math.sin(nowMs / 2300 + k)), ph = nowMs / 420 + k * 1.7;
