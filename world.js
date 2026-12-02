@@ -302,7 +302,7 @@
   // Substitució opcional per sprites generats amb codixel (art/<nom>.png)
   function loadArt() {
     const tryImg = (name, cb) => { const im = new Image(); im.onload = () => cb(im); im.src = "art/" + name + ".png"; };
-    LANDMARKS.forEach(lm => lm.km > 0 && tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
+    LANDMARKS.forEach(lm => [25, 60, 110, 150, 200, 260, 320, 400].includes(lm.km) && tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
         for (const ty of ["oak", "poplar", "olive", "pine", "fir"]) ["s", "m", "l"].forEach((sz, si) => ["summer", "autumn", "snow"].forEach(v => tryImg("trees/" + ty + "-" + sz + "-" + v, im => { TREEART[ty + si + v] = im; })));
     tryImg("castell", im => { ANIM.castell = im; }); tryImg("drac-head", im => { ANIM.drac = im; });
     [0, 1, 2].forEach(i => tryImg("gegant" + i, im => { ANIM.gegants[i] = im; }));
@@ -666,8 +666,8 @@
   const VFX = [null,
     { ant: 0.18, launch: 0.08, brake: 0.30, crouch: 2, stretch: 2, lead: 5, ghosts: 2, lines: 10, flash: 0.10, shake: 0, shakeMs: 0, hit: 0, ca: 0, spark: 0, wave: 54, gain: 0.55, land: 2.5, dim: 0, slow: 0 },
     { ant: 0.22, launch: 0.10, brake: 0.35, crouch: 2.5, stretch: 3, lead: 6, ghosts: 2, lines: 16, flash: 0.14, shake: 1.2, shakeMs: 240, hit: 0, ca: 0, spark: 1, wave: 66, gain: 0.7, land: 3, dim: 0, slow: 0 },
-    { ant: 0.28, launch: 0.12, brake: 0.42, crouch: 3, stretch: 3, lead: 7, ghosts: 3, lines: 24, flash: 0.20, shake: 2.2, shakeMs: 380, hit: 60, ca: 1, spark: 1, wave: 86, gain: 0.85, land: 3.5, dim: 0, slow: 0 },
-    { ant: 0.35, launch: 0.15, brake: 0.50, crouch: 3, stretch: 4, lead: 8, ghosts: 4, lines: 34, flash: 0.30, shake: 3.5, shakeMs: 600, hit: 120, ca: 2, spark: 2, wave: 110, gain: 1, land: 4.5, dim: 0.15, slow: 0.4 }];
+    { ant: 0.28, launch: 0.12, brake: 0.42, crouch: 3, stretch: 3, lead: 7, ghosts: 3, lines: 24, flash: 0.26, shake: 2.2, shakeMs: 380, hit: 60, ca: 1, spark: 1, wave: 86, gain: 0.85, land: 3.5, dim: 0, slow: 0 },
+    { ant: 0.35, launch: 0.15, brake: 0.50, crouch: 3, stretch: 4, lead: 8, ghosts: 4, lines: 34, flash: 0.42, shake: 3.5, shakeMs: 600, hit: 120, ca: 2, spark: 2, wave: 110, gain: 1, land: 4.5, dim: 0.15, slow: 0.4 }];
   let camVel = 0, camArmed = false, camStart = 0, camDurS = 0, gt = 0, hitMs = 0, slowMs = 0, caMs = 0, caPx = 1, pend = 0, pendT = 0, bloomK = 0, vigC = null;
   const easeSp = u => 1 - Math.pow(1 - u, 2.8);                       // arrencada forta i frenada llarga
   function shake(a, ms) { if (RM) return; shakeA = a; shakeD = ms; shakeT0 = nowMs; }
