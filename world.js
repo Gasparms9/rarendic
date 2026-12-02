@@ -46,11 +46,13 @@
   const fbm = (x, o) => { let a = 0.5, s = 0, f = 1; for (let i = 0; i < (o || 4); i++) { s += a * vn(x * f + i * 17.3); a *= 0.5; f *= 2; } return s / 0.9375; };
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
   const bay = (x, y) => BAY[(y & 3) * 4 + (x & 3)];
-  const R = a => a.map(hex);
+  // Paleta GBA: una mica més saturada
+  const boost = c => { const m = (c[0] + c[1] + c[2]) / 3, k = 1.16; return [clamp(m + (c[0] - m) * k, 0, 255), clamp(m + (c[1] - m) * k, 0, 255), clamp(m + (c[2] - m) * k, 0, 255)]; };
+  const R = a => a.map(hex).map(boost);
   // Tria el to d'una rampa (fosc→clar). Bandes planes; només una franja fina de dither on es troben (estil codixel)
   function pick(ramp, l, x, y) {
     const n = ramp.length, v = clamp(l, 0, 0.9999) * (n - 1), k = Math.floor(v), f = v - k;
-    const strip = 0.28, t = clamp((f - (0.5 - strip / 2)) / strip, 0, 1);
+    const strip = 0.0001, t = clamp((f - (0.5 - strip / 2)) / strip, 0, 1);   // GBA: bandes planes, sense dither
     return ramp[Math.min(n - 1, k + (t > bay(x | 0, y | 0) ? 1 : 0))];
   }
 
@@ -331,11 +333,11 @@
 
   const SUNR = R(["#ff7a3c", "#ffa24a", "#ffcf5c", "#fff08a", "#fffbe0"]);
   function renderTop(T) {
-    const d = topImg.data, N = 14;
+    const d = topImg.data, N = 9;                                     // cel en 9 bandes planes (estil HDMA de la GBA)
     const colAt = u => (u < 0.55 ? mix(T[0], T[1], u / 0.55) : mix(T[1], T[2], (u - 0.55) / 0.45));
     for (let y = 0; y < horizonY; y++) {
-      const u = (y / horizonY) * N, k = Math.floor(u), f = u - k, c0 = colAt(k / N), c1 = colAt(Math.min(1, (k + 1) / N));
-      for (let x = 0; x < W; x++) { const strip = clamp((f - 0.7) / 0.3, 0, 1), c = strip > bay(x, y) ? c1 : c0, o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
+      const k = Math.min(N - 1, Math.floor(y / horizonY * N)), c = colAt((k + 0.5) / N);
+      for (let x = 0; x < W; x++) { const o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
     }
     const ang = clamp(cam / 330, 0, 1.05), el = Math.sin(Math.PI * clamp(ang * 0.95 + 0.03, 0, 1));
     SUN = null;
@@ -345,7 +347,7 @@
       for (let y = Math.max(0, Math.floor(sy - GL)); y < Math.min(horizonY, Math.ceil(sy + GL)); y++) for (let x = Math.max(0, Math.floor(sx - GL)); x < Math.min(W, Math.ceil(sx + GL)); x++) {
         const dd = Math.hypot(x - sx, y - sy); if (dd > GL) continue; const o = (y * W + x) * 4;
         if (dd <= r) { const l = clamp(1 - dd / r * 0.55 + (x < sx ? 0.08 : -0.08) - low * 0.25, 0, 1), c = pick(SUNR, l, x, y); d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
-        else { const a = Math.pow(1 - (dd - r) / (GL - r), 2) * 0.62; if (a > bay(x, y)) { const g = mix([d[o], d[o + 1], d[o + 2]], SUNR[low > 0.4 ? 1 : 2], 0.55); d[o] = g[0]; d[o + 1] = g[1]; d[o + 2] = g[2]; } }
+        else { const ring = dd < r * 1.45 ? 0.5 : dd < r * 2.1 ? 0.26 : 0; if (ring) { const g = mix([d[o], d[o + 1], d[o + 2]], SUNR[low > 0.4 ? 1 : 2], ring); d[o] = g[0]; d[o + 1] = g[1]; d[o + 2] = g[2]; } }
       }
     }
     const far = R(["#7480b8", "#8e9cc8", "#aab8da", "#c8d4ee"]), mid = R(["#3e5a86", "#587ca6", "#7a9ec2", "#a0bcd8"]), near = R(["#1d4a46", "#2e6c52", "#468e5c", "#6cb26a"]);
@@ -355,14 +357,14 @@
     drawMist(d, T);
   }
   function ridge(d, T, par, base, ampPx, freq, seed, ramp, hazeA, trees) {
-    const off = cam * K * par, hs = [], hx = W * A();
+    const off = Math.round(cam * K * par), hs = [], hx = W * A();
     for (let x = -1; x <= W; x++) { const km = clamp(cam + (x - hx) / (K * par), 0, 480), a = regAmp(km), n = fbm((x + off) * freq + seed, 4), rg = 1 - Math.abs(2 * fbm((x + off) * freq * 0.7 + seed + 40, 3) - 1); hs[x + 1] = ampPx * (0.12 + 0.88 * (0.55 * rg + 0.45 * n)) * a * 0.72; }
     for (let x = 0; x < W; x++) {
       const h = hs[x + 1], top = Math.floor(base - h), sl = hs[x + 2] - hs[x], km = clamp(cam + (x - hx) / (K * par), 0, 480), snow = regSnow(km), snowH = ampPx * 0.42;
       for (let y = Math.max(0, top); y < base; y++) {
         const dep = (y - top) / Math.max(1, h); let l = 0.55 + sl * 0.2 - dep * 0.1 + (H1(x * 2.1 + y * 0.7) - 0.5) * 0.06; if (y < top + 1) l += 0.2;
         let c = (snow > 0.05 && h > snowH && y < top + (h - snowH) * 0.6 * snow + (H1(x * 1.9) - 0.5) * 3) ? pick(RP.snow, clamp(l + 0.05, 0, 1), x, y) : pick(ramp, clamp(l, 0, 1), x, y);
-        if (bay(x, y) < hazeA * dep * dep * 1.4) c = mix(c, T[2], 0.7);
+        if (hazeA * dep * dep * 1.4 > 0.45) c = mix(c, T[2], 0.5);
         const o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2];
       }
       if (trees && H1(Math.floor((x + off) / 3) * 5.3) > 0.52 && h > 4 && regAmp(km) < 1.15) {
@@ -377,7 +379,7 @@
     const roadTop = heroY - 3 - horizonY, roadBot = heroY + 11 - horizonY, wt = nowMs / 1000, wk = [], wcol = [];
     for (let x = 0; x < W; x += 4) { const kk = clamp(cam + (x - hx) / K, 0, 480); wk.push(waterK(kk)); wcol.push(kk < 296 ? 0 : 1); }
     for (let yy = 0; yy < GH; yy++) {
-      const dd = (yy + 1) / GH, sp = 0.18 + 1.65 * dd, cell = Math.max(2, Math.round(2 + dd * 8)), off = cam * K * sp, y = yy + horizonY, inRoad = yy >= roadTop && yy <= roadBot;
+      const dd = (yy + 1) / GH, sp = 0.18 + 1.65 * dd, cell = Math.max(2, Math.round(2 + dd * 8)), off = Math.round(cam * K * sp), y = yy + horizonY, inRoad = yy >= roadTop && yy <= roadBot;
       for (let x = 0; x < W; x++) {
         const wx = x + off, cxn = Math.floor(wx / cell), cyn = Math.floor(yy / (cell * 0.6)), tv = H1(cxn * 7.13 + cyn * 3.71), ramp = ramps[x >> 2]; let c;
         let wat = false;
@@ -390,7 +392,7 @@
           const v = 2 + (patch - 0.5) * 3.4 + (tv - 0.5) * 0.8 - furrow;
           c = pick(ramp, clamp(v / 4, 0, 1), x, y);
           if (dd > 0.3 && tv > 0.985 && (Math.floor(wx) % cell === (cell >> 1)) && yy % 2 === 0) c = tv > 0.993 ? RP.red[3] : RP.gold[3];
-          if (dd < 0.4) { const hz = 1 - dd / 0.4; if (bay(x, y) < hz * hz * 0.85) c = mix(c, T[2], 0.55); } else if (dd > 0.8) c = mix(c, [0, 0, 20], (dd - 0.8) * 0.5);
+          if (dd < 0.16) { c = mix(c, T[2], dd < 0.07 ? 0.55 : 0.3); } else if (dd > 0.8) c = mix(c, [0, 0, 20], (dd - 0.8) * 0.5);
         }
         const o = (yy * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
       }
@@ -435,10 +437,14 @@
     if (art) c = art; else if (r < snowF) c = variant(kind, sz, "snow"); else if (r < autF * 0.6 && kind !== "pine" && kind !== "cypress" && kind !== "palm") c = variant(kind, sz, "autumn");
     const px = x - (c.width >> 1), py = y - c.height;
     if (RM) { ctx.drawImage(c, px, py); return; }
-    const amp = (kind === "pine" ? 0.8 : 1.8) * (0.55 + 0.45 * Math.sin(nowMs / 2300 + k)), ph = nowMs / 420 + k * 1.7;
-    for (let ry = 0; ry < c.height; ry += 2) ctx.drawImage(c, 0, ry, c.width, 2, px + Math.round(amp * Math.pow(1 - ry / c.height, 1.4) * Math.sin(ph + ry * 0.05)), py + ry, c.width, 2);
+    ctx.drawImage(treeCels(c)[(Math.floor(nowMs / 250) + k) % 3], px, py);       // vent: bucle de 3 cels a 4 fps (el cim es decanta 0/1/0 px)
   }
-  // Neu que cau a partir del Pirineu (més intensa com més s'hi apropa el final)
+  const TCELS = new Map();
+  function treeCels(c) {
+    let a = TCELS.get(c); if (a) return a;
+    a = [0, 1, 0].map(o => { const [cc, x] = mk(c.width + 1, c.height), sp = Math.floor(c.height * 0.42); x.drawImage(c, 0, 0, c.width, sp, o, 0, c.width, sp); x.drawImage(c, 0, sp, c.width, c.height - sp, 0, sp, c.width, c.height - sp); return cc; });
+    TCELS.set(c, a); return a;
+  }
   // Neu amb vent (ràfegues) i dues mides, en 3 capes de parallax
   function drawSnow() {
     const inten = clamp((cam - 285) / 100, 0, 1); if (inten <= 0 || RM) return; const t = nowMs / 1000, n = Math.round(130 * inten), gust = Math.sin(t * 0.37) * 0.5 + Math.sin(t * 0.91) * 0.3 + 0.35, WW = W + 40;
@@ -448,7 +454,7 @@
     }
   }
   function lane(dd, sz, spacing, seed, skip) {
-    const sp = 0.18 + 1.65 * dd, y = Math.round(horizonY + (H - horizonY) * dd), off = cam * K * sp, hx = W * A(), k0 = Math.floor((off - 40) / spacing), k1 = Math.floor((off + W + 40) / spacing);
+    const sp = 0.18 + 1.65 * dd, y = Math.round(horizonY + (H - horizonY) * dd), off = Math.round(cam * K * sp), hx = W * A(), k0 = Math.floor((off - 40) / spacing), k1 = Math.floor((off + W + 40) / spacing);
     for (let k = k0; k <= k1; k++) { if (H1(k * 3.3 + seed) < skip) continue; const wx = k * spacing + H1(k * 1.7 + seed) * spacing * 0.6, x = Math.round(wx - off), km = clamp(cam + (x - hx) / K, 0, 480); drawTree(regKind(km, k * 7 + seed), sz, x, y, k, km); }
   }
   function drawFlyers() {
@@ -844,13 +850,13 @@
     for (let y = y0; y < horizonY; y++) {
       const u = (y - y0) / hgt, base = mist * (0.25 + 0.75 * Math.pow(u, 1.2)), band = 0.75 + 0.5 * Math.sin(y * 0.9 + t * 0.35);
       for (let x = 0; x < W; x++) {
-        const n = MISTN[(x + sh + y * 7 + 400) % (W + 400)], fa = base * band * (0.35 + n * 0.9); if (bay(x, y) < fa) { const o = (y * W + x) * 4, g = mix([d[o], d[o + 1], d[o + 2]], T[2], 0.72); d[o] = g[0]; d[o + 1] = g[1]; d[o + 2] = g[2]; }
+        const n = MISTN[(x + sh + y * 7 + 400) % (W + 400)], fa = base * band * (0.35 + n * 0.9); if (fa > 0.42) { const o = (y * W + x) * 4, g = mix([d[o], d[o + 1], d[o + 2]], T[2], 0.72); d[o] = g[0]; d[o + 1] = g[1]; d[o + 2] = g[2]; }
       }
     }
   }
   // Pobles llunyans a l'horitzó: masies i campanars; de nit s'encenen finestres que parpellegen (i fan bloom)
   function drawVillages(T) {
-    const par = 0.3, off = cam * K * par, sp = 170, night = clamp((cam - 290) / 60, 0, 1), t = nowMs / 1000, hz = horizonY, hx = W * A();
+    const par = 0.3, off = Math.round(cam * K * par), sp = 170, night = clamp((cam - 290) / 60, 0, 1), t = nowMs / 1000, hz = horizonY, hx = W * A();
     for (let k = Math.floor((off - 60) / sp); k <= Math.floor((off + W + 60) / sp); k++) {
       if (H1(k * 4.1 + 3) < 0.42) continue;
       const x0 = Math.round(k * sp + H1(k * 1.7) * 70 - off), km = clamp(cam + (x0 - hx) / (K * par), 0, 480); if (km > 395 || km < 3) continue;
@@ -894,7 +900,7 @@
   }
   function drawClouds() {
     for (let layer = 0; layer < 3; layer++) {
-      const par = 0.1 + layer * 0.08, sp = 70 + layer * 40, off = cam * K * par + nowMs / 1000 * (RM ? 0 : 2 + layer);
+      const par = 0.1 + layer * 0.08, sp = 70 + layer * 40, off = Math.round(cam * K * par + nowMs / 1000 * (RM ? 0 : 2 + layer));
       for (let k = Math.floor((off - 60) / sp); k <= Math.floor((off + W + 60) / sp); k++) {
         const r = H1(k * 5.7 + layer * 31), c = CLOUDS[(Math.floor(r * 10) + layer) % CLOUDS.length], x = Math.round(k * sp + r * 30 - off), y = Math.round(horizonY * (0.1 + 0.4 * H1(k * 2.3 + layer * 9)) + layer * 8);
         const ci = (Math.floor(r * 10) + layer) % CLOUDS.length, wl = Math.round(warmK(cam) * 3); ctx.globalAlpha = clamp(1.05 - Math.max(0, (cam - 380) / 60), 0.15, 1); ctx.drawImage(cloudTint(c, ci, wl), x, y); ctx.globalAlpha = 1;

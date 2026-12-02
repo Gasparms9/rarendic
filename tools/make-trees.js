@@ -27,6 +27,7 @@ function make(type, sz, variant) {
   else if (type === "pine") P.conifer(buf, { x, base, h: 46 * f, rx: 11 * f, cols, bark, width: 1.8 * f, bare: 7 * f, seed });
   else P.conifer(buf, { x, base, h: 50 * f, rx: 7 * f, cols, bark, width: 1.6 * f, bare: 4 * f, seed });
   let out = P.trim(buf, 0);
+  out = P.cleanup(P.quantize(out, 12, { dither: false }).buf, { tol: 50 });       // GBA: colors plans, sense dither
   if (variant === "snow") {                                  // neu sobre les cares que miren amunt (+ vora dithered)
     const w = out.w, h = out.h, solid = (xx, yy) => xx >= 0 && yy >= 0 && xx < w && yy < h && (out.px[yy * w + xx] >>> 24) > 0, snowed = new Set();
     for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { if (!solid(xx, yy)) continue; const up1 = !solid(xx, yy - 1), up2 = !solid(xx, yy - 2), up3 = !solid(xx, yy - 3); if (up1 || (up2 && (xx + yy) % 2 === 0) || (up3 && (xx * 3 + yy) % 5 === 0 && type !== "poplar")) snowed.add(yy * w + xx); }
