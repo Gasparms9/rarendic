@@ -2,7 +2,6 @@
 
 Sprites derivats de fotos de Wikimedia Commons (només com a referència; passades a píxels amb codixel).
 
-- **barceloneta** (km 0): File:Promenade and beach, Platja de la Barceloneta, Barcelona, 2015.jpg — DimiTalen — CC0 — https://commons.wikimedia.org/wiki/File:Promenade_and_beach,_Platja_de_la_Barceloneta,_Barcelona,_2015.jpg
 - **sagrada** (km 25): File:Sagrada Familia, Passion Facade (17) (31151198362).jpg — Richard Mortel from Riyadh, Saudi Arabia — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Sagrada_Familia,_Passion_Facade_(17)_(31151198362).jpg
 - **montserrat** (km 60): File:Monastery, Montserrat.jpg — Orlith1 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Monastery,_Montserrat.jpg
 - **poblet** (km 110): File:Monasterio de Poblet, Puerta Real, 01.jpg — Malopez 21 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Monasterio_de_Poblet,_Puerta_Real,_01.jpg

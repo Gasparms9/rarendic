@@ -11,7 +11,7 @@
   function A() { return lerp(0.14, ANCHOR, sm(clamp(cam / 20, 0, 1))); }
 
   const LANDMARKS = [
-    { km: 0,   n: "Platja de la Barceloneta", s: "Barceloneta", l: "aquí comença la travessa" },
+    { km: 0,   n: "Barcelona", s: "Barcelona", l: "aquí comença la travessa" },
     { km: 25,  n: "Sagrada Família", s: "Sagrada Família", l: "Gaudí encara no ha acabat" },
     { km: 60,  n: "Montserrat", s: "Montserrat", l: "la Moreneta saluda" },
     { km: 110, n: "Poblet", s: "Poblet", l: "el monestir cistercenc" },
@@ -95,11 +95,10 @@
   const regAmp = km => pw(AMP, clamp(km, 0, 480));
   const regSnow = km => sm(clamp((km - 300) / 80, 0, 1));
   function groundRamp(km) {
-    const coast = 1 - sm(clamp((km - 8) / 22, 0, 1));
-    const dry = sm(clamp((km - 120) / 40, 0, 1)) * (1 - sm(clamp((km - 250) / 40, 0, 1)));
+        const dry = sm(clamp((km - 120) / 40, 0, 1)) * (1 - sm(clamp((km - 250) / 40, 0, 1)));
     const alp = sm(clamp((km - 270) / 50, 0, 1)), sn = sm(clamp((km - 385) / 40, 0, 1)) * 0.85;
     const out = [];
-    for (let k = 0; k < 5; k++) { let c = GR.grass[k]; c = mix(c, GR.dry[k], dry); c = mix(c, GR.alpine[k], alp); c = mix(c, GR.snow[k], sn); c = mix(c, GR.sand[k], coast); out.push(c); }
+    for (let k = 0; k < 5; k++) { let c = GR.grass[k]; c = mix(c, GR.dry[k], dry); c = mix(c, GR.alpine[k], alp); c = mix(c, GR.snow[k], sn); out.push(c); }
     return out;
   }
 
@@ -250,18 +249,7 @@
       for (let i = 0; i < 120; i += 6) { set(i, b - 3, RP.wood[1]); set(i + 1, b - 3, RP.wood[1]); }
     }, RP.wood[0]);
   }
-  function mkBarceloneta() {
-    // Ancorat perquè la fila 30 del sprite caigui EXACTAMENT a la línia de l'horitzó:
-    // el mar sempre queda per sota de l'horitzó (mai tapa el sol) i només el veler sobresurt.
-    const Y0 = 30;
-    return spr(170, 90, (set) => {
-      // (el mar i la sorra els pinta renderGround a tot l'ample; aquí només el veler i les para-sols)
-      for (let j = 0; j < 22; j++) { const hw = Math.round(j * 0.35); for (let i = 0; i <= hw; i++) set(40 + i, Y0 + 14 - j, pick(RP.cloud, 0.95 - i * 0.07, i, j)); }
-      for (let j = 0; j < 24; j++) set(39, Y0 - 8 + j, RP.wood[1]); for (let i = 0; i < 14; i++) set(34 + i, Y0 + 15, RP.wood[1 + (i % 2)]);
-      for (let k = 0; k < 3; k++) { const ux = 96 + k * 22, uy = Y0 + 34 + (k % 2) * 3; for (let i = -9; i <= 9; i++) { const hh = Math.round(5 * (1 - Math.abs(i) / 10)); for (let j = 0; j <= hh; j++) set(ux + i, uy - j, Math.floor((i + 9) / 3) % 2 ? RP.red[2 + (j > 2 ? 1 : 0)] : RP.cloud[3]); } for (let j = 0; j < 9; j++) set(ux, uy + j, RP.wood[2]); }
-    }, RP.sea[0]);
-  }
-  function buildLandmarks() { LM[0] = mkBarceloneta(); LM[25] = mkSagrada(); LM[60] = mkMontserrat(); LM[110] = mkPoblet(); LM[150] = mkSiurana(); LM[200] = mkSeu(); LM[260] = mkMontrebei(); LM[320] = mkAigues(); LM[400] = mkPica(); LM[480] = mkAran(); }
+  function buildLandmarks() { LM[25] = mkSagrada(); LM[60] = mkMontserrat(); LM[110] = mkPoblet(); LM[150] = mkSiurana(); LM[200] = mkSeu(); LM[260] = mkMontrebei(); LM[320] = mkAigues(); LM[400] = mkPica(); LM[480] = mkAran(); }
 
   // ───────────────────────── heroi: caga tió + enxaneta ─────────────────────────
   let TIO = null, RIDER = null;
@@ -298,7 +286,7 @@
   // Substitució opcional per sprites generats amb codixel (art/<nom>.png)
   function loadArt() {
     const tryImg = (name, cb) => { const im = new Image(); im.onload = () => cb(im); im.src = "art/" + name + ".png"; };
-    LANDMARKS.forEach(lm => tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
+    LANDMARKS.forEach(lm => lm.km > 0 && tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
     tryImg("tio", im => { TIO = im; }); tryImg("rider", im => { RIDER = im; });
     tryImg("castell", im => { ANIM.castell = im; }); tryImg("drac-head", im => { ANIM.drac = im; });
     [0, 1, 2].forEach(i => tryImg("gegant" + i, im => { ANIM.gegants[i] = im; }));
@@ -369,20 +357,11 @@
     const d = grdImg.data, GH = H - horizonY, hx = W * A(), ramps = [];
     for (let x = 0; x < W; x += 4) ramps.push(groundRamp(clamp(cam + (x - hx) / K, 0, 480)));
     const roadTop = heroY - 3 - horizonY, roadBot = heroY + 11 - horizonY;
-    // mar de la Barceloneta: franja just sota l'horitzó, a tot l'ample, mentre estem a la costa
-    const seaRows = Math.round(GH * 0.15), coast = [];
-    for (let x = 0; x < W; x += 4) coast.push(1 - sm(clamp((clamp(cam + (x - hx) / K, 0, 480) - 8) / 22, 0, 1)));
-    const wt = nowMs / 700;
     for (let yy = 0; yy < GH; yy++) {
       const dd = (yy + 1) / GH, sp = 0.18 + 1.65 * dd, cell = Math.max(2, Math.round(2 + dd * 8)), off = cam * K * sp, y = yy + horizonY, inRoad = yy >= roadTop && yy <= roadBot;
       for (let x = 0; x < W; x++) {
         const wx = x + off, cxn = Math.floor(wx / cell), cyn = Math.floor(yy / (cell * 0.6)), tv = H1(cxn * 7.13 + cyn * 3.71), ramp = ramps[x >> 2]; let c;
-        if (yy < seaRows && coast[x >> 2] > 0.5) {
-          const dsea = yy / seaRows, wave = Math.sin(wx * 0.11 + yy * 1.7 + wt + Math.sin(wx * 0.04) * 2) * 0.5 + 0.5;
-          let l = 0.62 - dsea * 0.28 + wave * 0.16 - 0.06; if (H1(Math.floor(wx / 3) * 5.1 + yy * 2.3) > 0.93 - dsea * 0.04) l += 0.28;
-          if (yy === seaRows - 1) l = 0.97;                       // escuma a la vora
-          c = pick(RP.sea, clamp(l, 0, 1), x, y);
-        } else if (inRoad) { const edge = yy - roadTop < 2 || roadBot - yy < 2, rut = (yy - roadTop === 4 || yy - roadTop === 8) ? 0.12 : 0; let l = 0.52 + (H1(Math.floor(wx / 2) * 3.3 + yy * 1.7) - 0.5) * 0.28 - rut + (edge ? -0.2 : 0); if (H1(Math.floor(wx / 3) * 9.7 + yy) > 0.93) l += 0.3; c = pick(ROAD, clamp(l, 0, 1), x, y); }
+        if (inRoad) { const edge = yy - roadTop < 2 || roadBot - yy < 2, rut = (yy - roadTop === 4 || yy - roadTop === 8) ? 0.12 : 0; let l = 0.52 + (H1(Math.floor(wx / 2) * 3.3 + yy * 1.7) - 0.5) * 0.28 - rut + (edge ? -0.2 : 0); if (H1(Math.floor(wx / 3) * 9.7 + yy) > 0.93) l += 0.3; c = pick(ROAD, clamp(l, 0, 1), x, y); }
         else {
           // retalls de camps a gran escala + solcs en perspectiva + flors escadusseres (píxels petits, no ratlles)
           const patch = fbm(wx / (cell * 8) + yy * 0.07 + 3.1, 3), furrow = (dd > 0.12 && yy % Math.max(3, Math.round(2 + dd * 6)) === 0) ? 0.75 : 0;
@@ -397,7 +376,7 @@
   }
   function drawLandmarks() {
     const hx = W * A(), base = horizonY + Math.round((H - horizonY) * 0.24);
-    for (const lm of LANDMARKS) { const c = LM[lm.km]; if (!c) continue; const x = Math.round(hx + W * 0.3 + (lm.km - cam) * K * 0.7 - c.width / 2); if (x > W + 4 || x + c.width < -4) continue; ctx.drawImage(c, x, lm.km === 0 && !c.isPhoto ? horizonY - 30 : base - c.height); }
+    for (const lm of LANDMARKS) { const c = LM[lm.km]; if (!c) continue; const x = Math.round(hx + W * 0.3 + (lm.km - cam) * K * 0.7 - c.width / 2); if (x > W + 4 || x + c.width < -4) continue; ctx.drawImage(c, x, base - c.height); }
     drawStartArch();
   }
   // Arc de sortida damunt el camí: dos pals de fusta, tela de senyera i banderes a quadres
@@ -411,7 +390,7 @@
   }
   function regKind(km, k) {
     const r = H1(k * 5.1);
-    if (km < 22) return r < 0.5 ? "palm" : r < 0.8 ? "bush" : "rock";
+    if (km < 22) return r < 0.1 ? "palm" : r < 0.4 ? "oak" : r < 0.6 ? "cypress" : r < 0.85 ? "bush" : "rock";
     if (km > 270) return r < 0.6 ? "pine" : r < 0.8 ? "rock" : "bush";
     if (km > 130 && km < 260) return r < 0.4 ? "olive" : r < 0.6 ? "cypress" : r < 0.85 ? "bush" : "rock";
     return r < 0.4 ? "oak" : r < 0.55 ? "cypress" : r < 0.7 ? "pine" : r < 0.9 ? "bush" : "rock";

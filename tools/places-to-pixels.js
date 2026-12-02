@@ -6,7 +6,6 @@ fs.mkdirSync(OUT, { recursive: true });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // pla: arxiu, km, ample final, retall relatiu [x0,y0,x1,y1], regla de cel
 const PLAN = [
-  { f: "barceloneta-1", km: 0, w: 130, crop: [0.25, 0, 1, 0.52] },
   { f: "sagrada-4", km: 25, w: 120, crop: [0.02, 0, 0.98, 0.9] },
   { f: "montserrat-2", km: 60, w: 140, crop: [0, 0, 1, 0.8] },
   { f: "poblet-2", km: 110, w: 150, crop: [0, 0, 1, 0.66] },

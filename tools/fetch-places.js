@@ -1,7 +1,6 @@
 const fs = require("fs"), path = require("path");
 const OUTD = path.join(process.env.REFS || path.join(__dirname, "ref"), "places");
 const PLACES = {
-  barceloneta: "Platja de la Barceloneta",
   sagrada: "Sagrada Familia Passion facade",
   montserrat: "Montserrat mountain monastery",
   poblet: "Monestir de Poblet",
