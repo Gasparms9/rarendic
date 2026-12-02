@@ -177,6 +177,8 @@
   const CLOUDS = [
     [[10, 11, 7, 0], [20, 8, 9, 1], [31, 11, 7, 0], [20, 12, 8, -1]], [[8, 10, 6, 0], [17, 7, 8, 1], [25, 10, 6, 0], [30, 11, 4, 0], [16, 11, 7, -1]],
     [[9, 14, 8, 0], [20, 10, 11, 1], [32, 8, 9, 2], [44, 12, 9, 0], [28, 14, 11, -1], [14, 12, 8, 0]], [[6, 8, 5, 0], [13, 6, 6, 1], [20, 8, 5, 0], [12, 9, 6, -1]],
+    [[7, 6, 4, 0], [14, 5, 5, 0], [23, 5, 5, 1], [32, 6, 5, 0], [40, 6, 4, 0], [24, 8, 14, -2]], [[5, 6, 4, 0], [11, 4, 5, 1], [17, 6, 4, 0]],
+    [[10, 18, 7, 0], [11, 11, 8, 1], [19, 8, 8, 2], [12, 5, 6, 1], [22, 16, 8, 0], [16, 19, 10, -1]],
   ].map(l => { let mx = 0, my = 0; l.forEach(b => { mx = Math.max(mx, b[0] + b[2]); my = Math.max(my, b[1] + b[2]); }); const base = my - Math.round(my * 0.12); return spr(Math.ceil(mx) + 1, Math.ceil(my) + 1, (set) => blobs(set, l, RP.cloud, base)); });
 
   // ───────────────────────── fites (primer esborrany procedural) ─────────────────────────
@@ -335,8 +337,10 @@
       for (let x = 0; x < W; x++) { const strip = clamp((f - 0.7) / 0.3, 0, 1), c = strip > bay(x, y) ? c1 : c0, o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
     }
     const ang = clamp(cam / 330, 0, 1.05), el = Math.sin(Math.PI * clamp(ang * 0.95 + 0.03, 0, 1));
+    SUN = null;
     if (cam < 345) {
       const sx = W * (0.14 + 0.72 * ang), sy = horizonY * (0.95 - 0.78 * el), r = 11, low = 1 - clamp(el * 3, 0, 1), GL = r * 3.6;
+      SUN = { x: Math.round(sx), y: Math.round(sy) }; lights.push([sx, sy, 2, 0, 0.5 + 0.3 * low]);
       for (let y = Math.max(0, Math.floor(sy - GL)); y < Math.min(horizonY, Math.ceil(sy + GL)); y++) for (let x = Math.max(0, Math.floor(sx - GL)); x < Math.min(W, Math.ceil(sx + GL)); x++) {
         const dd = Math.hypot(x - sx, y - sy); if (dd > GL) continue; const o = (y * W + x) * 4;
         if (dd <= r) { const l = clamp(1 - dd / r * 0.55 + (x < sx ? 0.08 : -0.08) - low * 0.25, 0, 1), c = pick(SUNR, l, x, y); d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
@@ -347,9 +351,7 @@
     ridge(d, T, 0.07, horizonY, horizonY * 0.5, 0.02, 11, far, 0.7, false);
     ridge(d, T, 0.16, horizonY, horizonY * 0.4, 0.034, 47, mid, 0.5, false);
     ridge(d, T, 0.34, horizonY, horizonY * 0.26, 0.05, 93, near, 0.32, true);
-    // boira: alba (0-45 km), riu de Poblet i congost (~290 km)
-    const mist = Math.max(clamp(1 - cam / 45, 0, 1) * 0.8, 0.5 * Math.exp(-Math.pow((cam - 290) / 40, 2)), 0.45 * Math.exp(-Math.pow((cam - 118) / 18, 2)));
-    if (mist > 0.02) for (let y = Math.max(0, horizonY - 26); y < horizonY; y++) { const fa = mist * Math.pow((y - (horizonY - 26)) / 26, 1.3); for (let x = 0; x < W; x++) if (bay(x, y) < fa * 0.9) { const o = (y * W + x) * 4, g = mix([d[o], d[o + 1], d[o + 2]], T[2], 0.75); d[o] = g[0]; d[o + 1] = g[1]; d[o + 2] = g[2]; } }
+    drawMist(d, T);
   }
   function ridge(d, T, par, base, ampPx, freq, seed, ramp, hazeA, trees) {
     const off = cam * K * par, hs = [], hx = W * A();
@@ -371,12 +373,16 @@
   function renderGround(T) {
     const d = grdImg.data, GH = H - horizonY, hx = W * A(), ramps = [];
     for (let x = 0; x < W; x += 4) ramps.push(groundRamp(clamp(cam + (x - hx) / K, 0, 480)));
-    const roadTop = heroY - 3 - horizonY, roadBot = heroY + 11 - horizonY;
+    const roadTop = heroY - 3 - horizonY, roadBot = heroY + 11 - horizonY, wt = nowMs / 1000, wk = [], wcol = [];
+    for (let x = 0; x < W; x += 4) { const kk = clamp(cam + (x - hx) / K, 0, 480); wk.push(waterK(kk)); wcol.push(kk < 296 ? 0 : 1); }
     for (let yy = 0; yy < GH; yy++) {
       const dd = (yy + 1) / GH, sp = 0.18 + 1.65 * dd, cell = Math.max(2, Math.round(2 + dd * 8)), off = cam * K * sp, y = yy + horizonY, inRoad = yy >= roadTop && yy <= roadBot;
       for (let x = 0; x < W; x++) {
         const wx = x + off, cxn = Math.floor(wx / cell), cyn = Math.floor(yy / (cell * 0.6)), tv = H1(cxn * 7.13 + cyn * 3.71), ramp = ramps[x >> 2]; let c;
-        if (inRoad) { const edge = yy - roadTop < 2 || roadBot - yy < 2, rut = (yy - roadTop === 4 || yy - roadTop === 8) ? 0.12 : 0; let l = 0.52 + (H1(Math.floor(wx / 2) * 3.3 + yy * 1.7) - 0.5) * 0.28 - rut + (edge ? -0.2 : 0); if (H1(Math.floor(wx / 3) * 9.7 + yy) > 0.93) l += 0.3; c = pick(ROAD, clamp(l, 0, 1), x, y); }
+        let wat = false;
+        const wkv = wk[x >> 2];
+        if (wkv > 0.08 && dd > 0.03 && dd < 0.42) { const cyc = 0.16 + 0.05 * Math.sin(wx * 0.0042 + 1.3) + 0.02 * Math.sin(wx * 0.013), hh = 0.1 * Math.sqrt(wkv) * (0.8 + 0.4 * vn(wx * 0.006)); wat = Math.abs(dd - cyc) < hh; if (wat) { const edge = Math.abs(dd - cyc) > hh - 0.012; const wv = Math.sin(wx * 0.2 / Math.max(1, cell * 0.4) + yy * 1.9 + wt * 1.6 + Math.sin(wx * 0.05) * 2) * 0.5 + 0.5; let l = 0.5 + wv * 0.22 - Math.abs(dd - cyc) / hh * 0.18; if (H1(Math.floor(wx / 3) * 5.1 + yy * 2.3 + Math.floor(wt * 2)) > 0.955) l += 0.3; c = pick(wcol[x >> 2] ? RP.sea : TURQ, clamp(edge ? 0.96 : l, 0, 1), x, y); c = mix(c, T[1], 0.28); } }
+        if (wat) { /* aigua */ } else if (inRoad) { const edge = yy - roadTop < 2 || roadBot - yy < 2, rut = (yy - roadTop === 4 || yy - roadTop === 8) ? 0.12 : 0; let l = 0.52 + (H1(Math.floor(wx / 2) * 3.3 + yy * 1.7) - 0.5) * 0.28 - rut + (edge ? -0.2 : 0); if (H1(Math.floor(wx / 3) * 9.7 + yy) > 0.93) l += 0.3; c = pick(ROAD, clamp(l, 0, 1), x, y); }
         else {
           // retalls de camps a gran escala + solcs en perspectiva + flors escadusseres (píxels petits, no ratlles)
           const patch = fbm(wx / (cell * 8) + yy * 0.07 + 3.1, 3), furrow = (dd > 0.12 && yy % Math.max(3, Math.round(2 + dd * 6)) === 0) ? 0.75 : 0;
@@ -430,9 +436,13 @@
     for (let ry = 0; ry < c.height; ry += 2) ctx.drawImage(c, 0, ry, c.width, 2, px + Math.round(amp * Math.pow(1 - ry / c.height, 1.4) * Math.sin(ph + ry * 0.05)), py + ry, c.width, 2);
   }
   // Neu que cau a partir del Pirineu (més intensa com més s'hi apropa el final)
+  // Neu amb vent (ràfegues) i dues mides, en 3 capes de parallax
   function drawSnow() {
-    const inten = clamp((cam - 285) / 100, 0, 1); if (inten <= 0 || RM) return; const t = nowMs / 1000, n = Math.round(110 * inten);
-    for (let k = 0; k < n; k++) { const fall = 14 + (k % 4) * 9, x = ((H1(k * 3.1) * (W + 40) - cam * K * (0.25 + (k % 3) * 0.2) + Math.sin(t * 0.9 + k) * 7) % (W + 40) + (W + 40)) % (W + 40) - 20, y = (H1(k * 7.7) * H + t * fall) % H; ctx.fillStyle = k % 5 === 0 ? "#ffffff" : "rgba(235,243,255,.85)"; ctx.fillRect(Math.round(x), Math.round(y), k % 6 === 0 ? 2 : 1, k % 6 === 0 ? 2 : 1); }
+    const inten = clamp((cam - 285) / 100, 0, 1); if (inten <= 0 || RM) return; const t = nowMs / 1000, n = Math.round(130 * inten), gust = Math.sin(t * 0.37) * 0.5 + Math.sin(t * 0.91) * 0.3 + 0.35, WW = W + 40;
+    for (let k = 0; k < n; k++) {
+      const L = k % 3, fall = 12 + L * 10 + (k % 4) * 4, x = (((H1(k * 3.1) * WW - cam * K * (0.2 + L * 0.2) - t * (6 + gust * 22 * (0.5 + L * 0.4)) + Math.sin(t * 0.9 + k) * 5) % WW) + WW) % WW - 20, y = (H1(k * 7.7) * H + t * fall) % H, big = L === 2 && k % 4 !== 1 || k % 9 === 0;
+      ctx.fillStyle = L === 0 ? "rgba(214,226,250,.7)" : "#ffffff"; ctx.fillRect(Math.round(x), Math.round(y), big ? 2 : 1, big ? 2 : 1);
+    }
   }
   function lane(dd, sz, spacing, seed, skip) {
     const sp = 0.18 + 1.65 * dd, y = Math.round(horizonY + (H - horizonY) * dd), off = cam * K * sp, hx = W * A(), k0 = Math.floor((off - 40) / spacing), k1 = Math.floor((off + W + 40) / spacing);
@@ -738,13 +748,13 @@
   const lights = [];                                                      // fonts de llum registrades per al bloom: [x, y, r, color]
   let GLOW = null;
   function buildGlow() {
-    GLOW = [6, 12, 22].map(r => spr(r * 2 + 1, r * 2 + 1, (set) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const a = Math.pow(1 - Math.hypot(x, y) / r, 1.6); if (a > 0 && a * 1.1 > bay(x + r, y + r)) set(x + r, y + r, [255, 255, 255]); } }));
+    GLOW = [[255, 206, 120], [190, 214, 255]].map(col => [5, 11, 22].map(r => spr(r * 2 + 1, r * 2 + 1, (set) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const a = Math.pow(1 - Math.hypot(x, y) / r, 1.6); if (a > 0 && a * 1.1 > bay(x + r, y + r)) set(x + r, y + r, col); } })));
   }
   function drawBloom() {
     if (!GLOW || !lights.length) return;
-    const k = clamp(0.28 + bloomK * 0.5 + Math.max(0, (cam - 300) / 400) * 0.25, 0, 1);
+    const k = clamp(0.22 + bloomK * 0.5 + Math.max(0, (cam - 300) / 400) * 0.3, 0, 1);
     ctx.globalCompositeOperation = "lighter";
-    for (const l of lights) { const g = GLOW[l[2]]; if (!g) continue; ctx.globalAlpha = k * (l[4] == null ? 1 : l[4]); ctx.drawImage(g, Math.round(l[0] - g.width / 2), Math.round(l[1] - g.height / 2)); }
+    for (const l of lights) { const g = (GLOW[l[3] ? 1 : 0] || GLOW[0])[l[2]]; if (!g) continue; ctx.globalAlpha = k * (l[4] == null ? 1 : l[4]); ctx.drawImage(g, Math.round(l[0] - g.width / 2), Math.round(l[1] - g.height / 2)); }
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; lights.length = 0;
   }
 
@@ -752,7 +762,7 @@
   function spawn(o) { if (parts.length > 700) return; const p = Object.assign({ x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 1, col: "#fff", sz: 1, kind: "p", bounce: 0, gnd: false }, o); p.max = p.max || p.life; parts.push(p); }
   function gifts(tier, jet) { const n = [0, 4, 7, 11, 18][tier], sp = jet ? 1 + tier * 0.9 : 1, hx = W * A() + hero.lead - 20, hy = heroY - 8; for (let i = 0; i < n; i++) spawn({ kind: "gift", x: hx, y: hy, vx: -(14 + Math.random() * 46) * sp - (jet ? 40 : 0), vy: -(40 + Math.random() * 60) * (jet ? 0.8 + tier * 0.1 : 1), g: 220, life: 1.5 + Math.random() * 0.6, max: 2, col: GCOL[tier][i % GCOL[tier].length], sz: 5, bounce: 2, gy: heroY + 2 + Math.random() * 7, gnd: true }); }
   function firework(x, y, col) { spawn({ kind: "rocket", x, y: horizonY * 0.95, vx: 0, vy: -150, g: 60, life: Math.max(0.2, (horizonY * 0.95 - y) / 140), max: 1, col: "#ffe08a", fc: col }); }
-  function explode(x, y, cols) { for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, s = 28 + Math.random() * 26; spawn({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 38, life: 0.9 + Math.random() * 0.5, max: 1.4, col: cols[i % cols.length], sz: 2 }); } lights.push([x, y, 2, "#ffd", 0.8]); }
+  function explode(x, y, cols) { for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, s = 28 + Math.random() * 26; spawn({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 38, life: 0.9 + Math.random() * 0.5, max: 1.4, col: cols[i % cols.length], sz: 2 }); } lights.push([x, y, 2, 0, 0.8]); }
   function burst(tier) {
     tier = clamp(tier | 0, 1, 4);
     if (RM) { gifts(tier); return; }                                  // sense moviment: només els regals
@@ -785,12 +795,106 @@
       ctx.globalAlpha = 1;
     }
   }
+  // ───────────────────────── VFX del fons (E) ─────────────────────────
+  let SUN = null, DPAT = null, DPATW = null;
+  const dawnK = km => clamp(1 - km / 75, 0, 1), duskK = km => sm(clamp((km - 215) / 40, 0, 1)) * (1 - sm(clamp((km - 345) / 40, 0, 1)));
+  const warmK = km => Math.max(dawnK(km), duskK(km));
+  function ditherPats() {
+    const mkp = col => { const [c, x] = mk(2, 2); x.fillStyle = col; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1); return ctx.createPattern(c, "repeat"); };
+    DPAT = mkp("#ffb978"); DPATW = mkp("#ffffff");
+  }
+  // Raigs de llum: bandes diagonals additives amb dither des del sol, a l'alba i al capvespre
+  function drawRays() {
+    const k = warmK(cam) * 0.9; if (k < 0.04 || !SUN || RM && false) return;
+    if (!DPAT) ditherPats();
+    const t = nowMs / 1000, n = 9, R = H * 1.1;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, horizonY + 12); ctx.clip(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.2 * k * (0.85 + 0.15 * Math.sin(t * 0.7));
+    for (let i = 0; i < n; i++) {
+      const th = lerp(-0.92, -0.08, i / (n - 1)) * Math.PI + (RM ? 0 : Math.sin(t * 0.13 + i * 1.7) * 0.05), w = 0.028 + 0.018 * (0.5 + 0.5 * Math.sin(i * 2.3 + t * 0.21));
+      poly([[SUN.x, SUN.y], [SUN.x + Math.cos(th - w) * R, SUN.y + Math.sin(th - w) * R], [SUN.x + Math.cos(th + w) * R, SUN.y + Math.sin(th + w) * R]], DPAT);
+    }
+    ctx.restore();
+  }
+  // Núvols il·luminats pel sol: vora clara, ventre fosc i tint càlid a l'alba/capvespre (3 graus de tint, a la memòria cau)
+  const CTINT = new Map();
+  function cloudTint(src, idx, lvl) {
+    const key = idx * 4 + lvl; if (CTINT.has(key)) return CTINT.get(key);
+    const warm = lvl / 3, out = recolor(src, (d, w, h) => {
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const o = (y * w + x) * 4; if (!d[o + 3]) continue; const l = (d[o] + d[o + 1] + d[o + 2]) / 765, up = y < h * 0.45, belly = y > h * 0.62;
+        let r = d[o], g = d[o + 1], b = d[o + 2];
+        if (belly) { r *= 0.8; g *= 0.74; b *= 0.82; }                    // ventre fosc
+        if (up && l > 0.8) { r = Math.min(255, r + 10 * warm); g = Math.min(255, g + 6); }
+        if (warm > 0) { r = r + (255 - r) * 0.28 * warm * l + 20 * warm; g = g * (1 - 0.18 * warm) + 40 * warm * l; b = b * (1 - 0.32 * warm); }
+        d[o] = clamp(r, 0, 255); d[o + 1] = clamp(g, 0, 255); d[o + 2] = clamp(b, 0, 255);
+      }
+    });
+    CTINT.set(key, out); return out;
+  }
+  // Boira animada a les valls: bandes de soroll que es desplacen, amb dither (substitueix l'estàtica)
+  let MISTN = null;
+  function mistAt(km) { return Math.max(clamp(1 - km / 45, 0, 1) * 0.8, 0.55 * Math.exp(-Math.pow((km - 290) / 40, 2)), 0.5 * Math.exp(-Math.pow((km - 118) / 20, 2)), 0.4 * Math.exp(-Math.pow((km - 340) / 25, 2))); }
+  function drawMist(d, T) {
+    const mist = mistAt(cam); if (mist < 0.03) return;
+    if (!MISTN || MISTN.length < W + 400) { MISTN = new Float32Array(W + 400); for (let i = 0; i < MISTN.length; i++) MISTN[i] = fbm(i * 0.035 + 7, 3); }
+    const t = RM ? 0 : nowMs / 1000, hgt = 30, y0 = Math.max(0, horizonY - hgt), sh = Math.floor(t * 7);
+    for (let y = y0; y < horizonY; y++) {
+      const u = (y - y0) / hgt, base = mist * (0.25 + 0.75 * Math.pow(u, 1.2)), band = 0.75 + 0.5 * Math.sin(y * 0.9 + t * 0.35);
+      for (let x = 0; x < W; x++) {
+        const n = MISTN[(x + sh + y * 7 + 400) % (W + 400)], fa = base * band * (0.35 + n * 0.9); if (bay(x, y) < fa) { const o = (y * W + x) * 4, g = mix([d[o], d[o + 1], d[o + 2]], T[2], 0.72); d[o] = g[0]; d[o + 1] = g[1]; d[o + 2] = g[2]; }
+      }
+    }
+  }
+  // Pobles llunyans a l'horitzó: masies i campanars; de nit s'encenen finestres que parpellegen (i fan bloom)
+  function drawVillages(T) {
+    const par = 0.3, off = cam * K * par, sp = 170, night = clamp((cam - 290) / 60, 0, 1), t = nowMs / 1000, hz = horizonY, hx = W * A();
+    for (let k = Math.floor((off - 60) / sp); k <= Math.floor((off + W + 60) / sp); k++) {
+      if (H1(k * 4.1 + 3) < 0.42) continue;
+      const x0 = Math.round(k * sp + H1(k * 1.7) * 70 - off), km = clamp(cam + (x0 - hx) / (K * par), 0, 480); if (km > 395 || km < 3) continue;
+      const nH = 4 + Math.floor(H1(k * 2.2) * 4), hz2 = 0.5;
+      for (let j = 0; j < nH; j++) {
+        const bx = x0 + j * 7 + Math.floor(H1(k * 5 + j) * 3), w = 5 + Math.floor(H1(k + j * 3) * 3), h = 4 + Math.floor(H1(k * 7 + j) * 3), by = hz - 1 - (j % 2);
+        const wall = mix(RP.sand[2], T[2], 0.42), wallS = mix(RP.sand[1], T[2], 0.42), roof = mix(RP.roof[j % 2 ? 2 : 1], T[2], 0.35);
+        ctx.fillStyle = css(wall); ctx.fillRect(bx, by - h, w, h); ctx.fillStyle = css(wallS); ctx.fillRect(bx + w - 1, by - h, 1, h);
+        ctx.fillStyle = css(roof); ctx.fillRect(bx - 1, by - h - 1, w + 2, 1); ctx.fillRect(bx, by - h - 2, w, 1);
+        if (night > 0.15 && H1(k * 9 + j * 13) < 0.8) { const on = H1(Math.floor(t * 1.3 + j * 7 + k) * 3.1 + j) < 0.88; if (on) { ctx.fillStyle = "#ffd36a"; ctx.fillRect(bx + 1 + (j & 1), by - h + 2, 1, 1); if (w > 6) ctx.fillRect(bx + w - 3, by - h + 2, 1, 1); lights.push([bx + 1.5, by - h + 2.5, 0, 0, 0.8 * night]); } }
+      }
+      const tx = x0 + nH * 7 + 4;                                           // campanar
+      ctx.fillStyle = css(mix(RP.sand[2], T[2], 0.4)); ctx.fillRect(tx, hz - 15, 3, 14); ctx.fillStyle = css(mix(RP.roof[1], T[2], 0.35)); ctx.fillRect(tx, hz - 17, 3, 2); ctx.fillRect(tx + 1, hz - 19, 1, 2);
+      if (night > 0.15) { ctx.fillStyle = "#ffd36a"; ctx.fillRect(tx + 1, hz - 12, 1, 2); lights.push([tx + 1.5, hz - 11, 0, 0, 0.8 * night]); }
+    }
+  }
+  // Aigua a Mont-rebei (riu turquesa) i Aigüestortes (estanys): franja al terra amb reflex del cel i ones
+  const TURQ = R(["#0e4a5a", "#1a7a84", "#2aa6a4", "#62cfc0", "#b0f0e0"]);
+  function waterK(km) { return Math.max(Math.exp(-Math.pow((km - 272) / 22, 2)), Math.exp(-Math.pow((km - 330) / 26, 2))); }
+  // Aurora al tram final: cintes ondulants verdes/violetes (columnes de 2 px amb alçades alternes = dither) + estels fugaços
+  function drawAurora() {
+    const a = clamp((cam - 395) / 60, 0, 1); if (a <= 0.02) return;
+    const t = RM ? 3 : nowMs / 1000, off = cam * K * 0.05;
+    for (let band = 0; band < 2; band++) {
+      for (let x = 0; x < W; x += 2) {
+        const wx = x + off, yc = horizonY * (0.26 + band * 0.1) + Math.sin(wx * 0.028 + t * 0.5 + band * 2) * 9 + Math.sin(wx * 0.011 - t * 0.31) * 7, hgt = 16 + 14 * vn(wx * 0.04 + t * 0.4 + band * 9), u = (x / W + band * 0.3 + Math.sin(t * 0.2) * 0.1) % 1;
+        const col = u < 0.55 ? mix([60, 240, 150], [120, 255, 190], u / 0.55) : mix([120, 255, 190], [170, 110, 255], (u - 0.55) / 0.45);
+        for (let q = 0; q < 3; q++) { ctx.globalAlpha = a * (0.11 + 0.09 * q) * (0.7 + 0.3 * vn(wx * 0.1 + t)); ctx.fillStyle = css(col); const hh = Math.round(hgt * (1 - q * 0.3)) - (((x >> 1) & 1) ? 2 : 0); ctx.fillRect(x, Math.round(yc - hh * (q === 2 ? 0.45 : 1) + (q === 2 ? 0 : 0)), 2, Math.round(hh * (q === 2 ? 0.45 : 1))); }
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (!RM) { const ph = (t * 0.22) % 1, id = Math.floor(t * 0.22); if (ph < 0.14) { const p = ph / 0.14, sx0 = W * (0.15 + 0.7 * H1(id * 3.3)), sy0 = horizonY * (0.05 + 0.25 * H1(id * 5.1)), x = sx0 + p * 70, y = sy0 + p * 32; for (let i = 0; i < 8; i++) { ctx.globalAlpha = a * (1 - i / 8) * (1 - p * 0.5); ctx.fillStyle = i < 2 ? "#fff" : "#cfe0ff"; ctx.fillRect(Math.round(x - i * 2.2), Math.round(y - i), 1, 1); } ctx.globalAlpha = 1; } }
+  }
+  // Partícules ambientals per regió: pètals (primers km), fulles de tardor, cuques de llum
+  function drawAmbient() {
+    if (RM) return;
+    const t = nowMs / 1000, W2 = W + 40;
+    const pet = clamp(1 - (cam - 30) / 40, 0, 1); if (pet > 0.02) for (let k = 0; k < 26; k++) { if (H1(k * 1.3) > pet) continue; const x = (((H1(k * 3.1) * W2 - t * (9 + (k % 5) * 3) - cam * K * 0.25) % W2) + W2) % W2 - 20, y = (H1(k * 7.7) * H + t * (11 + (k % 4) * 4)) % H, sw = Math.sin(t * 1.8 + k) * 3; ctx.fillStyle = k % 3 ? "#ffc4d6" : "#fff0f4"; ctx.fillRect(Math.round(x + sw), Math.round(y), 2, (Math.floor(t * 3 + k) & 1) ? 1 : 2); }
+    const lf = sm(clamp((cam - 150) / 30, 0, 1)) * (1 - sm(clamp((cam - 290) / 30, 0, 1))); if (lf > 0.02) for (let k = 0; k < 24; k++) { if (H1(k * 2.9) > lf) continue; const x = (((H1(k * 4.1) * W2 - t * (14 + (k % 4) * 5) - cam * K * 0.3) % W2) + W2) % W2 - 20, y = (H1(k * 6.3) * H * 1.1 + t * (16 + (k % 3) * 6)) % (H + 10) - 5, sw = Math.sin(t * 2.2 + k * 1.7) * 5; ctx.fillStyle = ["#e07a2a", "#c0482a", "#f0b43a", "#9a5a2a"][k % 4]; ctx.fillRect(Math.round(x + sw), Math.round(y), 2, 1); ctx.fillRect(Math.round(x + sw) + (Math.floor(t * 4 + k) & 1), Math.round(y) + 1, 1, 1); }
+    const ff = clamp((cam - 255) / 25, 0, 1) * (1 - clamp((cam - 410) / 30, 0, 1)); if (ff > 0.02) for (let k = 0; k < 18; k++) { const x = (H1(k * 5.3) * W + Math.sin(t * 0.6 + k * 2) * 14 - cam * K * 0.2 % W + W) % W, y = horizonY + (H - horizonY) * (0.12 + 0.55 * H1(k * 8.1)) + Math.sin(t * 0.9 + k) * 5, bl = Math.pow(Math.max(0, Math.sin(t * 1.7 + k * 2.3)), 2); if (bl < 0.15) continue; ctx.globalAlpha = bl * ff; ctx.fillStyle = "#e8ff7a"; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); ctx.globalAlpha = 1; lights.push([x, y, 0, 0, 0.55 * bl * ff]); }
+  }
   function drawClouds() {
     for (let layer = 0; layer < 3; layer++) {
       const par = 0.1 + layer * 0.08, sp = 70 + layer * 40, off = cam * K * par + nowMs / 1000 * (RM ? 0 : 2 + layer);
       for (let k = Math.floor((off - 60) / sp); k <= Math.floor((off + W + 60) / sp); k++) {
         const r = H1(k * 5.7 + layer * 31), c = CLOUDS[(Math.floor(r * 10) + layer) % CLOUDS.length], x = Math.round(k * sp + r * 30 - off), y = Math.round(horizonY * (0.1 + 0.4 * H1(k * 2.3 + layer * 9)) + layer * 8);
-        ctx.globalAlpha = clamp(1.05 - Math.max(0, (cam - 380) / 60), 0.15, 1); ctx.drawImage(c, x, y); ctx.globalAlpha = 1;
+        const ci = (Math.floor(r * 10) + layer) % CLOUDS.length, wl = Math.round(warmK(cam) * 3); ctx.globalAlpha = clamp(1.05 - Math.max(0, (cam - 380) / 60), 0.15, 1); ctx.drawImage(cloudTint(c, ci, wl), x, y); ctx.globalAlpha = 1;
       }
     }
   }
@@ -803,7 +907,7 @@
     if (ml > 0) for (let y = 0; y < horizonY * 0.7; y++) for (let x = 0; x < W; x++) { const cx = x - (W * 0.2 + y * 0.8), v = Math.max(0, 1 - Math.abs(cx) / 26) * 0.5 * ml; if (v > bay(x, y) * 0.8 && H1(x * 1.3 + y * 7.1) > 0.55) { ctx.fillStyle = H1(x * 0.7 + y) > 0.8 ? "#e0b8ff" : "#8aa0ff"; ctx.fillRect(x, y, 1, 1); } }
     const ma = clamp((cam - 300) / 180, 0, 1), mx = Math.round(W * (0.82 - 0.5 * ma)), my = Math.round(horizonY * (0.42 - 0.2 * Math.sin(Math.PI * (0.1 + 0.8 * ma))));
     if (!MOON) MOON = spr(24, 24, (set) => { disc(set, 12, 12, 9, RP.moon); [[9, 9, 2], [14, 13, 2], [12, 7, 1], [8, 15, 1]].forEach(c => { for (let j = -c[2]; j <= c[2]; j++) for (let i = -c[2]; i <= c[2]; i++) if (i * i + j * j <= c[2] * c[2]) set(c[0] + i, c[1] + j, RP.moon[1]); }); });
-    ctx.globalAlpha = a; ctx.drawImage(MOON, mx - 12, my - 12); ctx.globalAlpha = 1;
+    ctx.globalAlpha = a; ctx.drawImage(MOON, mx - 12, my - 12); ctx.globalAlpha = 1; lights.push([mx, my, 2, 1, 0.55 * a]);
   }
 
   function frame(ts) {
@@ -827,11 +931,11 @@
     for (let i = queue.length - 1; i >= 0; i--) if (nowMs >= queue[i].t) { const q = queue.splice(i, 1)[0]; q.fn(); }
     updateParts(dt);
     const T = tod(cam);
-    renderTop(T); ctx.putImageData(topImg, 0, 0); smear(); renderGround(T); ctx.putImageData(grdImg, 0, horizonY);
-    drawClouds(); drawLandmarks(); lane(0.2, 0, 46, 11, 0.35); lane(0.36, 1, 58, 23, 0.4); drawCastell(); drawGegants(); drawFlyers(); drawDrac();
+    renderTop(T); ctx.putImageData(topImg, 0, 0); smear(); drawVillages(T); renderGround(T); ctx.putImageData(grdImg, 0, horizonY);
+    drawClouds(); drawRays(); drawLandmarks(); lane(0.2, 0, 46, 11, 0.35); lane(0.36, 1, 58, 23, 0.4); drawCastell(); drawGegants(); drawFlyers(); drawDrac();
     ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(T[3]); ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
     if (run.dim > 0.01) { ctx.globalAlpha = run.dim; ctx.fillStyle = "#0a0620"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    drawStarsMoon(); drawHero(dt); lane(0.93, 2, 90, 37, 0.6); drawParts(); drawSpeed(); drawSnow(); drawBloom();
+    drawStarsMoon(); drawAurora(); drawHero(dt); lane(0.93, 2, 90, 37, 0.6); drawParts(); drawSpeed(); drawAmbient(); drawSnow(); drawBloom();
     if (run.e > 0.05 && vigC && !RM) { ctx.globalAlpha = clamp(run.e * 0.9, 0, 0.8); ctx.drawImage(vigC, 0, 0); ctx.globalAlpha = 1; }
     if (flash.a > 0.01) { ctx.globalAlpha = flash.a; ctx.fillStyle = flash.c; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; flash.a *= Math.pow(0.002, rdt); }
     present();
