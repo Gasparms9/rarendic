@@ -553,6 +553,21 @@
   const PROPS = [[96, "paris"], [118, "paris"], [140, "roma"], [163, "roma"], [187, "egipte"], [214, "egipte"], [244, "india"], [274, "india"], [308, "xina"], [334, "xina"],
     [362, "japo"], [386, "japo"], [412, "japo"], [442, "novayork"], [466, "novayork"], [486, "novayork"]];
   const PROPART = {};
+  // Vehicles al cel: globus aerostàtics sobre Europa i un avió cap a Nova York (posicions enteres, a 12 fps)
+  function drawVehicles() {
+    const t = af / 12;
+    if (cam > 80 && cam < 180) for (const [o, f, cols] of [[0, 0.24, ["#e04a4a", "#ffd24a"]], [97, 0.4, ["#4a7ae0", "#ffffff"]]]) {
+      const span = W + 60, x = Math.round(((o + W * 0.7 - cam * K * 0.12 - t * 3) % span + span) % span - 30), y = Math.round(horizonY * f + Math.sin(t * 0.9 + o) * 3);
+      for (let j = -8; j <= 7; j++) { const hw = Math.round(j <= 0 ? Math.sqrt(64 - j * j) : 8 - j * 0.8); for (let i = -hw; i <= hw; i++) { ctx.fillStyle = cols[((i + 9) / 3 | 0) % 2]; ctx.fillRect(x + i, y + j, 1, 1); } }
+      ctx.fillStyle = "#5a3a2a"; ctx.fillRect(x - 3, y + 9, 1, 3); ctx.fillRect(x + 2, y + 9, 1, 3); ctx.fillRect(x - 3, y + 12, 6, 4);
+    }
+    if (cam > 345) {
+      const span = W + 120, x = Math.round((t * 16) % span) - 60, y = Math.round(horizonY * 0.22);
+      for (let i = 0; i < 34; i += 3) { ctx.globalAlpha = 0.5 * (1 - i / 34); ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 6 - i, y + 1, 2, 1); } ctx.globalAlpha = 1;
+      ctx.fillStyle = "#e8ecf8"; ctx.fillRect(x - 4, y, 18, 3); ctx.fillRect(x + 14, y + 1, 2, 1); ctx.fillStyle = "#9aa4c8"; ctx.fillRect(x + 3, y + 3, 5, 2); ctx.fillRect(x + 1, y + 5, 3, 1); ctx.fillStyle = "#e04a4a"; ctx.fillRect(x - 4, y - 3, 3, 3);
+      if ((af >> 3) & 1) { ctx.fillStyle = "#ff5040"; ctx.fillRect(x + 5, y + 5, 1, 1); }
+    }
+  }
   function drawProps(P) {
     for (const [km, n] of PROPS) {
       const im = PROPART[n]; if (!im) continue; const x = sxKm(km) - (im.width >> 1); if (x > W + 4 || x + im.width < -4) continue;
@@ -1016,7 +1031,7 @@
     updateParts(dt);
     lights.length = 0;
     const P = getPal(cam), gg = gorgeRange();
-    drawSky(P); drawStarsMoon(); drawAurora(); drawClouds(P); drawFar(P); drawHills(P, PAR.hillB, hillBaseB, 15, 3.1, false); drawFlyers(); drawHills(P, PAR.hillA, hillBaseA, 19, 7.7, true);
+    drawSky(P); drawStarsMoon(); drawAurora(); drawClouds(P); drawFar(P); drawHills(P, PAR.hillB, hillBaseB, 15, 3.1, false); drawFlyers(); drawVehicles(); drawHills(P, PAR.hillA, hillBaseA, 19, 7.7, true);
     drawLandmarks(P); drawGround(P, gg); if (gg) drawRiver(P, gg); drawDrac(); drawNear(P, gg); drawProps(P); drawPlazas(P); drawRoad(P, gg); if (gg) drawBridge(P, gg);
     if (run.dim > 0.01) { ctx.globalAlpha = run.dim; ctx.fillStyle = "#0a0620"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     drawHero(dt); drawFg(P, gg); drawParts(); drawSpeed(); drawAmbient(); drawSnow();

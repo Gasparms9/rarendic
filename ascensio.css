@@ -10,10 +10,10 @@
   --cy2: #1f5f9a;
   --lure: #b3262e;
   --edge: #3a1c10;
-  --t1: #5b8c2a;
-  --t2: #d2691e;
-  --t3: #a3265f;
-  --t4: #d4a017;
+  --t1: #1f6fc4;
+  --t2: #c93636;
+  --t3: #7a4fd0;
+  --t4: #c08a0c;
   color-scheme: light;
 }
 
@@ -542,3 +542,30 @@ input { border-color: var(--edge); background: var(--navy2); }
 
 .ov, #panel, #toast, #rows, button.ghost { color: var(--ink); }
 #banner { color: #fff4dc; }
+
+/* ---------- assoliments i passaport ---------- */
+#ach { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 20; display: flex; gap: 10px; align-items: center; width: min(92%, 380px); padding: 8px 12px; background: #fff3d6; color: var(--ink); border: 3px solid var(--t4); box-shadow: 0 0 0 3px var(--edge); animation: achin .35s steps(5); pointer-events: none; }
+#ach i { font-style: normal; font-size: 28px; }
+#ach small { display: block; font-size: 15px; color: var(--cy2); }
+#ach b { font-family: "Press Start 2P", monospace; font-size: 11px; font-weight: 400; }
+@keyframes achin { from { transform: translate(-50%, -140%); } to { transform: translate(-50%, 0); } }
+#pass { top: 3%; height: 94%; max-height: 94%; z-index: 12; display: flex; flex-direction: column; }
+#passbody { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+#pass h3 { font-family: "Press Start 2P", monospace; font-size: 12px; font-weight: 400; color: var(--cy2); margin: 14px 0 8px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 16px; }
+.stats b { display: block; font-family: "Press Start 2P", monospace; font-size: 12px; font-weight: 400; color: var(--lure); }
+.stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.stamps figure { margin: 0; padding: 4px; border: 2px dashed rgba(58, 28, 16, .35); }
+.stamps img { display: block; width: 100%; height: 56px; object-fit: contain; image-rendering: pixelated; filter: brightness(0); opacity: .14; }
+.stamps figure.on { border: 2px solid var(--lure); background: #fff3d6; transform: rotate(-2deg); }
+.stamps figure.on:nth-child(even) { transform: rotate(2deg); }
+.stamps figure.on img { filter: none; opacity: 1; }
+.stamps figcaption { font-size: 15px; }
+.achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 6px; text-align: left; }
+.achs > div { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 2px solid rgba(58, 28, 16, .25); opacity: .6; }
+.achs > div.on { opacity: 1; border-color: var(--t4); background: #fff3d6; }
+.achs i { font-style: normal; font-size: 24px; }
+.achs b { display: block; font-weight: 400; font-size: 19px; }
+.achs small { font-size: 15px; }
+#record { font-size: 19px; color: #3d7a22; }
+@media (prefers-reduced-motion: reduce) { #ach { animation: none; } }

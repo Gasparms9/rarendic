@@ -50,7 +50,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div class="legend" id="legend"></div>
     <p class="bonus">Com més rara la paraula, més lluny arribes. Respondre de pressa i encadenar encerts dona punts extra.</p>
     <div class="row"><button id="begin" type="button" class="bigbtn">Comença la volta</button></div>
+    <div class="row"><button id="daily" type="button">Repte del dia</button><button id="openpass" class="ghost" type="button">Passaport</button></div>
     <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2.</p>
+  </div>
+  <div id="ach" class="hide" role="status"></div>
+  <div id="pass" class="ov hide">
+    <h2>Passaport</h2>
+    <div id="passbody"></div>
+    <div class="row"><button id="closepass" type="button">Tanca</button></div>
   </div>
   <div id="end" class="ov hide">
     <h2 id="eh">Has recorregut</h2>
@@ -58,21 +65,25 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div id="big"></div>
     <div id="lm"></div>
     <div id="score"></div>
+    <div id="record"></div>
     <div id="rows"></div>
     <pre id="share" class="hide"></pre>
-    <div class="row"><button id="copy" type="button">Copia</button><button id="again" class="ghost" type="button">Torna a jugar</button></div>
+    <div class="row"><button id="copy" type="button">Copia</button><button id="again" class="ghost" type="button">Torna a jugar</button><button id="endpass" class="ghost" type="button">Passaport</button></div>
     <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2.</p>
   </div>
 </div>
 
 <script src="sfx.js"></script>
 <script src="world.js"></script>
+<script src="lexic.js"></script>
+<script src="regles.js"></script>
+<script src="assoliments.js"></script>
 <script>
 // Nivells: [nom, punts, color de la raresa]
-const T={1:["Garrofa",10,"#5b8c2a"],2:["Avellana",30,"#d2691e"],3:["Tòfona",60,"#a3265f"],4:["Safrà",100,"#d4a017"]};
+const T={1:["Habitual",10,"#1f6fc4"],2:["Sorprenent",30,"#c93636"],3:["Excepcional",60,"#7a4fd0"],4:["Rarèndic",100,"#c08a0c"]};
 const RANKS=[[0,"Turista"],[60,"Motxiller"],[150,"Explorador"],[300,"Trotamón"],[480,"Rodamón"]];
 
-// Preguntes confirmades: llistes tancades de respostes per nivell (1 = Garrofa ... 4 = Safrà)
+// Preguntes confirmades: llistes tancades de respostes per nivell (1 = Habitual ... 4 = Rarèndic)
 const POOL=[
 {q:"Una paraula que comenci per al·le",lv:{
  1:"al·legar, al·legoria, al·lèrgia, al·lèrgic, al·lèrgica",
@@ -157,7 +168,12 @@ function variants(k){
   if(k.endsWith("s"))add(k.slice(0,-1));
   return c;
 }
+POOL.push(...REGLES);
 for(const q of POOL){
+  if(q.regla){
+    q.resolve=raw=>{const k=norm(raw);let m=q.lookup(k);if(!m)for(const v of variants(k)){m=q.lookup(v);if(m)break;}return m?[m[0],m[1],keep(raw)!==keep(m[1])]:undefined;};
+    continue;
+  }
   if(q.alt){
     q.resolve=raw=>{const k=norm(raw),w=ALT.get(k);return w?[altTier(k.length),w,keep(raw)!==keep(w)]:undefined;};
     continue;
@@ -177,12 +193,14 @@ for(const q of POOL){
 }
 
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-function pick(seed,n=10){const r=rng(seed),a=POOL.map((_,k)=>k);for(let k=a.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a.slice(0,n).map(k=>POOL[k]);}
+function pick(seed,n=10){const r=rng(seed),a=POOL.map((_,k)=>k);for(let k=a.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[a[k],a[j]]=[a[j],a[k]];}// cada partida: 6 preguntes de llista i 4 de regla, barrejades
+  const cl=a.filter(k=>!POOL[k].regla).slice(0,n-4),rg=a.filter(k=>POOL[k].regla).slice(0,4),out=[...cl,...rg];
+  for(let k=out.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[out[k],out[j]]=[out[j],out[k]];}return out.map(k=>POOL[k]);}
 const dayseed=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();};
 let Q=pick(Math.floor(Math.random()*4294967296));   // 10 preguntes a l’atzar a cada partida
 
 const LIMIT=30,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let i=0,total=0,base=0,streak=0,sPressa=0,sRatxa=0,curLeft=30,tiers=[],busy=true,tm=null,deadline=0,expired=false,hist=[],msgT=null,lastTick=0;
+let DAY=0,i=0,total=0,base=0,streak=0,sPressa=0,sRatxa=0,curLeft=30,tiers=[],busy=true,tm=null,deadline=0,expired=false,hist=[],msgT=null,lastTick=0;
 
 // ---- Distància (La Travessa): la càmera avança amb els punts
 const HOLD={1:1500,2:1700,3:2100,4:2900};
@@ -239,6 +257,7 @@ async function finish(tier,word,msg){
   base+=b;sPressa+=pressa;sRatxa+=ratxa;
   total+=m;tiers.push(tier);hist.push({q:Q[i],word,tier,m,msg});
   $("sc").textContent=total;
+  Ach.round({tier,word,left:curLeft,regla:!!Q[i].regla});
   if(tier){
     Sfx.burst(tier);World.burst(tier);
     banner(T[tier][0].toUpperCase(),`+${b}`+(pressa?` · PRESSA +${pressa}`:"")+(ratxa?` · RATXA x${streak}`:""),T[tier][2],HOLD[tier],tier===4);
@@ -274,6 +293,9 @@ function options(h){
   if(h.q.alt){const lab=["","6-7 lletres","8-9 lletres","10-12 lletres","13 lletres o més"];
     return [4,3,2,1].map(t=>`<div class="tr"><b style="color:${T[t][2]}">${T[t][0]} (${T[t][1]} pts)</b>${lab[t]} · ${ALTN[t].toLocaleString("ca")} paraules · p. ex. ${ALTEX[t]}</div>`).join("");}
   const mine=h.tier?h.word:"";
+  if(h.q.regla){const no=/^(puta|cony|collons|merda|follar|cardar|mamada|prostitut|violar|violació|nazi|negre|marica|maricó)/;
+    return [4,3,2,1].map(t=>{const all=h.q.L[t];if(!all.length)return "";const ex=all.filter(w=>!no.test(w)).slice(0,10).map(esc).join(", ");
+      return `<div class="tr"><b style="color:${T[t][2]}">${T[t][0]} (${T[t][1]} pts)</b>${all.length.toLocaleString("ca")} paraules · p. ex. ${ex}</div>`;}).join("");}
   return [4,3,2,1].map(t=>{
     const ws=[...h.q.L[t]].sort((a,b)=>a.localeCompare(b,"ca")).map(w=>w===mine?`<span class="mine">${esc(w)}</span>`:esc(w));
     return ws.length?`<div class="tr"><b style="color:${T[t][2]}">${T[t][0]} (${T[t][1]} pts)</b>${ws.join(", ")}</div>`:"";
@@ -302,16 +324,24 @@ $("next").onclick=async()=>{
   $("lm").textContent=top?`${top.n} — ${top.l}`:"";
   $("rank").textContent=RANKS.filter(r=>km>=r[0]).pop()[1];
   $("score").innerHTML=`Raresa <b>${base}</b> + pressa <b>${sPressa}</b> + ratxa <b>${sRatxa}</b><br>= <b>${total} punts</b>`;
-  $("share").textContent=`Rarèndic\n${tiers.map(t=>["⬛","🟢","🟠","🟣","🟡"][t]).join("")}\n${total} punts · 🪵 ${km.toLocaleString("ca")} km${top?` · ${top.n}`:""}`;
+  $("share").textContent=`Rarèndic\n${tiers.map(t=>["⬛","🔵","🔴","🟣","🟡"][t]).join("")}\n${total} punts · 🪵 ${km.toLocaleString("ca")} km${top?` · ${top.n}`:""}`;
+  const res=Ach.end({tiers,total,km,routeKm:fin,daily:DAY});
+  $("record").textContent=res.record?"★ Nou rècord personal!":`Rècord: ${res.best} punts`;
+  if(DAY)$("share").textContent=$("share").textContent.replace("Rarèndic",`Rarèndic · Repte del ${new Date().toLocaleDateString("ca")}`);
   renderRows();
   $("end").classList.remove("hide");
 };
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copy").textContent="Copiat";}catch(e){$("copy").textContent="No s’ha pogut copiar";}};
-$("again").onclick=()=>{hist=[];Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;sPressa=0;sRatxa=0;tiers=[];World.reset();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
-$("begin").onclick=()=>{Sfx.unlock();$("start").classList.add("hide");World.reset();show();};
+$("again").onclick=()=>{hist=[];DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
+const play=()=>{Sfx.unlock();$("start").classList.add("hide");World.reset();Ach.start();show();};
+$("begin").onclick=play;
+$("daily").onclick=()=>{DAY=dayseed();Q=pick(DAY);play();};
+{const d=Ach.daily(dayseed());if(d!==undefined)$("daily").textContent=`Repte del dia ✓ ${d}`;}
+$("openpass").onclick=$("endpass").onclick=()=>Ach.open();
+$("closepass").onclick=()=>Ach.close();
 $("snd").onclick=()=>{const m=Sfx.toggle();$("snd").textContent=m?"🔇":"🔊";$("snd").setAttribute("aria-label",m?"Activa el so":"Silencia");};
 $("legend").innerHTML=[1,2,3,4].map(t=>`<div style="--c:${T[t][2]}"><i></i>${T[t][0]}<em>${T[t][1]}</em></div>`).join("");
-World.onLandmark(lm=>{toast(`${lm.n} — ${esc(lm.l)}`);Sfx.landmark();});
+World.onLandmark(lm=>{Ach.stamp(lm.km);toast(`${lm.n} — ${esc(lm.l)}`);Sfx.landmark();});
 World.onDist(km=>{updateKm(km);});
 World.init($("world"));
 $("rpips").innerHTML=World.landmarks().map(lm=>`<i class="pip${lm.km>=RUTA_MAX?" finish":""}" style="left:${(lm.km/RUTA_MAX*100).toFixed(2)}%" title="${esc(lm.n)}"></i>`).join("");

@@ -1,6 +1,6 @@
 # Rarèndic — La Travessa
 
-Joc de lèxic en català. Cada paraula té una raresa (Garrofa, Avellana, Tòfona, Safrà) i, com més rara és, més lluny arribes.
+Joc de lèxic en català. Cada paraula té una raresa (Habitual, Sorprenent, Excepcional, Rarèndic) i, com més rara és, més lluny arribes.
 
 ## La Travessa
 
@@ -16,6 +16,12 @@ L'escena és 4:5 al mòbil vertical i 16:9 a l'escriptori (fins a 1100 px), amb 
 ## VFX i animació
 - **Personatges**: tió amb cicle de marxa de 4 tempos (peus clavats al terra, cos més baix al contacte i més alt al pas), squash & stretch, cara amb expressions i parpelleig, borla i faldilla amb física de molla, enxaneta que saluda i s'inclina, bandera amb cordes verlet; gegants que giren, castell que es munta pis a pis, drac amb ales en perspectiva i alè de foc.
 - **Fons**: raigs de llum a l'alba i al capvespre, núvols il·luminats pel sol, boira animada, pobles llunyans amb finestres que s'encenen, aigua a Mont-rebei i Aigüestortes, pètals, fulles, neu amb vent, cuques de llum, aurora, estels fugaços i bloom en llums registrades.
+
+## Preguntes
+Cada partida té 10 preguntes: 6 de llista (respostes tancades dins index.html) i 4 de regla (regles.js), que es comproven per codi contra lexic.js (dades de Softcatalà) i treuen la raresa de la freqüència real. Es regenera amb `node tools/make-lexicon.js <carpeta amb diccionari.txt i lemmas.txt>`.
+
+## Passaport
+Segells de cada parada, 20 assoliments, rècord i Repte del dia (assoliments.js, desat al navegador).
 
 ## Com es juga
 
