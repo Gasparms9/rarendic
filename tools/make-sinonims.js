@@ -19,6 +19,8 @@ const Q = [
   ["Un sinònim de “xivarri”", "xivarri", "n", ["xilladissa"]],
 ];
 const NO = new Set(["gestionar", "procurar", "resoldre", "tramitar", "cursar", "agenciar", "diligenciar"]);  // altres sentits de «caminar»
+// descartats a mà: el diccionari els agrupa, però són d’un altre sentit que el de l’enunciat
+const NOQ = { viatge: ["línia"], content: ["tou"], enfadat: ["delirant", "volat"], menjar: ["refresc", "ambigú"], feina: ["art", "llosa"], "ràpid": ["momentani", "urgent"], caminar: ["garrejar"] };
 const lines = read("sinonims.txt"), tier = n => (n >= 1500 ? 1 : n >= 100 ? 2 : n >= 6 ? 3 : 4);
 const out = Q.map(([q, head, cat, anchors]) => {
   const words = new Set();
@@ -28,7 +30,7 @@ const out = Q.map(([q, head, cat, anchors]) => {
     for (const it of items) {
       if (/antònim|NOFEM|antic|pre-2017|infantil/.test(it)) continue;
       const w = it.replace(/ \(col·loquial[^)]*\)$/, "").trim();
-      if (/^[a-zàèéíòóúïüç·]{2,}$/.test(w) && w !== head && !NO.has(w)) words.add(w);
+      if (/^[a-zàèéíòóúïüç·]{2,}$/.test(w) && w !== head && !NO.has(w) && !(NOQ[head] || []).includes(w)) words.add(w);
     }
   }
   const lv = { 1: [], 2: [], 3: [], 4: [] };

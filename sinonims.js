@@ -3,7 +3,7 @@ window.SINONIMS=[
  {
   "q": "Un sinònim de “viatge” (el que fas per anar lluny)",
   "lv": {
-   "1": "anada, aventura, camí, circuit, curs, excursió, expedició, jornada, línia, marxa, pas, passada, passatge, recorregut, rumb, ruta, sortida, traça, trajecte, trajectòria, travessa, vol",
+   "1": "anada, aventura, camí, circuit, curs, excursió, expedició, jornada, marxa, pas, passada, passatge, recorregut, rumb, ruta, sortida, traça, trajecte, trajectòria, travessa, vol",
    "2": "creuer, eixida, itinerari, odissea, peregrinació, peripècia, periple, traçat, travessia",
    "3": "singlada, singladura",
    "4": "caravàning"
@@ -34,16 +34,16 @@ window.SINONIMS=[
   "q": "Un sinònim de “menjar” (el nom)",
   "lv": {
    "1": "aliment, àpat, banquet, dinar, esmorzar, provisió, sopar",
-   "2": "avituallament, barbacoa, berenar, col·lació, convit, desdejuni, festí, menjada, queviures, ranxo, rebost, recapte, refresc, repàs, ressopó, tec, tiberi",
+   "2": "avituallament, barbacoa, berenar, col·lació, convit, desdejuni, festí, menjada, queviures, ranxo, rebost, recapte, repàs, ressopó, tec, tiberi",
    "3": "àgape, alifara, arrossada, berena, berenada, borina, borrasca, botifarrada, caragolada, castanyada, càtering, costellada, favada, fideuada, fontada, gasòfia, guisofi, manduca, menjussa, peixada, pitança, quemenjar, sardinada, xatonada, xeflis, xocolatada",
-   "4": "ambigú, barriscada, bunyolada, carnissada, carxofada, clotxinada, cocouada, convidada, creïllada, dinada, farnat, fesolada, figada, gaspatxada, guisopo, llagostada, maduixada, manteniments, marmany, marmanya, menjuga, nabada, neulada, patatada, raïmada, recalfat, reescalf, reescalfó, repeix, rostada, sopada, tomacada, torronada, tripada, trumfada, vitualles"
+   "4": "barriscada, bunyolada, carnissada, carxofada, clotxinada, cocouada, convidada, creïllada, dinada, farnat, fesolada, figada, gaspatxada, guisopo, llagostada, maduixada, manteniments, marmany, marmanya, menjuga, nabada, neulada, patatada, raïmada, recalfat, reescalf, reescalfó, repeix, rostada, sopada, tomacada, torronada, tripada, trumfada, vitualles"
   },
   "lex": 1
  },
  {
   "q": "Un sinònim de “content”",
   "lv": {
-   "1": "alegre, feliç, orgullós, radiant, tou",
+   "1": "alegre, feliç, orgullós, radiant",
    "2": "campal, cofoi, eufòric, exultant, joiós, pletòric, ufanós",
    "3": "gaudiós, gojós, ufà",
    "4": "debellit, enorgullit, envanit, estufat, satisfet"
@@ -54,16 +54,16 @@ window.SINONIMS=[
   "q": "Un sinònim d’“enfadat”",
   "lv": {
    "1": "cremat, furiós, molest, mosca, violent",
-   "2": "coent, colèric, delirant, emprenyat, enutjat, exaltat, frenètic, furibund, indignat, irat, irritable, irritat, malhumorat, rabiós",
+   "2": "coent, colèric, emprenyat, enutjat, exaltat, frenètic, furibund, indignat, irat, irritable, irritat, malhumorat, rabiós",
    "3": "felló, iracund, irós, maleit",
-   "4": "aïrat, arravatat, disgustat, empipat, empiulat, encolerit, enfuriat, enfurismat, enfurit, enrabiat, enverinat, molestat, socarrat, volat"
+   "4": "aïrat, arravatat, disgustat, empipat, empiulat, encolerit, enfuriat, enfurismat, enfurit, enrabiat, enverinat, molestat, socarrat"
   },
   "lex": 1
  },
  {
   "q": "Un sinònim de “feina”",
   "lv": {
-   "1": "activitat, art, càrrega, carrera, comanda, comissió, compromís, deure, encàrrec, exercici, funció, llosa, missió, obligació, ocupació, ofici, paper, professió, tasca, treball, vocació",
+   "1": "activitat, càrrega, carrera, comanda, comissió, compromís, deure, encàrrec, exercici, funció, missió, obligació, ocupació, ofici, paper, professió, tasca, treball, vocació",
    "2": "comesa, dedicació, faena, labor, quefer, rol",
    "3": "mester, taleia",
    "4": "guanyapà"
@@ -73,8 +73,8 @@ window.SINONIMS=[
  {
   "q": "Un sinònim de “ràpid”",
   "lv": {
-   "1": "lleuger, urgent, viu",
-   "2": "accelerat, àgil, amatent, atacat, expedit, expeditiu, exponencial, galopant, momentani, precipitat, prest, prompte, rabent, veloç, vertiginós",
+   "1": "lleuger, viu",
+   "2": "accelerat, àgil, amatent, atacat, expedit, expeditiu, exponencial, galopant, precipitat, prest, prompte, rabent, veloç, vertiginós",
    "3": "fuent, supersònic",
    "4": "alíger, apressat, cuitat, rapidíssim, velocíssim"
   },
@@ -86,7 +86,7 @@ window.SINONIMS=[
    "1": "anar, avançar, circular, errar, marxar, passejar, recórrer, rodar, rondar, viatjar",
    "2": "deambular, discórrer, espeternegar, transitar, trescar, trotar, vagar",
    "3": "camejar, espernegar, espernetegar, gambejar, peonar, pernabatre, pernejar, potejar, potollar",
-   "4": "atiranyar, garrejar"
+   "4": "atiranyar"
   },
   "lex": 1
  },
