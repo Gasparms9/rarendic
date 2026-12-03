@@ -293,10 +293,18 @@ async function answer(){
   }else retry(raw);
 }
 // Paraula invàlida: sense bola ni penalització; la caixa tremola, s’esborra el text i el temps segueix
+// Per què no val? Només s’afirma el que se sap del lèxic del joc.
+function perque(q,raw){
+  const k=norm(raw);
+  if(q.mon)return "no és vàlida";
+  if(EXISTEIX(k))return q.regla?"existeix, però no compleix l’enunciat":"no és a la llista d’aquesta pregunta";
+  if(q.regla&&!variants(k).some(EXISTEIX))return "no és al diccionari del joc";
+  return "no és vàlida";
+}
 function retry(word){
   const a=$("a");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake");a.value="";
-  $("res").innerHTML=`«${esc(word)}» no és vàlida`;$("qt").classList.add("hide");$("res").classList.remove("hide");
-  clearTimeout(msgT);msgT=setTimeout(()=>{if(!busy){$("res").classList.add("hide");$("qt").classList.remove("hide");}},1600);
+  $("res").innerHTML=`«${esc(word)}» ${perque(Q[i],word)}`;$("qt").classList.add("hide");$("res").classList.remove("hide");
+  clearTimeout(msgT);msgT=setTimeout(()=>{if(!busy){$("res").classList.add("hide");$("qt").classList.remove("hide");}},2200);
   busy=false;a.focus();
 }
 // ---- Comodins: una pista i 15 segons extra per partida

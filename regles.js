@@ -22,6 +22,8 @@
   ];
   let ALL = null;                                                  // [forma sense accents, paraula, nivell]
   const lexic = () => ALL || (ALL = window.LEXIC.flatMap((s, i) => s.split(" ").map(w => [plain(w), w, i + 1])));
+  let SET = null;                                                  // per dir si una paraula rebutjada existeix
+  window.EXISTEIX = k => (SET || (SET = new Set(lexic().map(e => e[0])))).has(k.replace(/·/g, ""));
   window.REGLES = R.map(([q, ok]) => {
     let M = null, L = null;
     const build = () => {
