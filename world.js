@@ -11,17 +11,20 @@
   function A() { return lerp(0.14, ANCHOR, sm(clamp(cam / 20, 0, 1))); }
 
   const LANDMARKS = [
-    { km: 0,   n: "Barcelona", s: "Barcelona", l: "aquí comença la travessa" },
+    { km: 0,   n: "Barcelona", s: "Barcelona", l: "aquí comença la volta al món" },
     { km: 25,  n: "Sagrada Família", s: "Sagrada Família", l: "Gaudí encara no ha acabat" },
-    { km: 60,  n: "Montserrat", s: "Montserrat", l: "la Moreneta saluda" },
-    { km: 110, n: "Poblet", s: "Poblet", l: "el monestir cistercenc" },
-    { km: 150, n: "Siurana", s: "Siurana", l: "el salt de la reina mora" },
-    { km: 200, n: "Seu Vella de Lleida", s: "Seu Vella", l: "el turó vigila la plana" },
-    { km: 260, n: "Congost de Mont-rebei", s: "Mont-rebei", l: "el penya-segat sobre el riu" },
-    { km: 320, n: "Aigüestortes", s: "Aigüestortes", l: "l'aigua que s'enrosca" },
-    { km: 400, n: "Pica d'Estats", s: "Pica d'Estats", l: "el sostre de Catalunya" },
-    { km: 480, n: "Vall d'Aran", s: "Vall d'Aran", l: "l'última frontera, sota les estrelles" },
+    { km: 60,  n: "Montserrat", s: "Montserrat", l: "l'últim adeu abans de sortir" },
+    { km: 110, n: "París", s: "París", l: "la torre de ferro" },
+    { km: 150, n: "Roma", s: "Roma", l: "tots els camins hi porten" },
+    { km: 200, n: "Piràmides de Giza", s: "Giza", l: "quaranta segles et miren" },
+    { km: 260, n: "Taj Mahal", s: "Taj Mahal", l: "marbre blanc a la vora del riu" },
+    { km: 320, n: "La Gran Muralla", s: "Gran Muralla", l: "pedra fins on arriba la vista" },
+    { km: 400, n: "Mont Fuji", s: "Fuji", l: "neu al cim del Japó" },
+    { km: 480, n: "Nova York", s: "Nova York", l: "l'altra banda del món" },
   ];
+  // La càmera i l'art treballen en unitats de ruta (0..480); als rètols es mostren quilòmetres de volta al món (480 = 40.075 km)
+  const KM_MON = 40075 / RUTA_MAX;
+  window.KM_MON = KM_MON;
   const DISTPTS = [[0, 0], [10, 4], [30, 13], [60, 28], [100, 48], [200, 100], [300, 150],
     [400, 200], [500, 250], [600, 300], [700, 345], [800, 390], [900, 435], [1000, 480]];
   function distOf(score) {
@@ -202,58 +205,7 @@
     return terrain(142, 128, (x) => { let best = 14 + 6 * fbm(x * 0.07, 2), bi = -1, bs = 0; for (let f = 0; f < fingers.length; f++) { const F = fingers[f], d = (x - F[0]) / F[1]; if (Math.abs(d) < 1) { const v = F[2] * Math.pow(Math.sqrt(1 - d * d), 0.55); if (v > best) { best = v; bi = f; bs = d; } } } return [best, bi < 0 ? 0 : bs]; },
       RP.ochre, { slope: 0.05, outline: RP.ochre[0], after: (set) => { for (let i = 0; i < 142; i++) for (let y = 0; y < 9; y++) if (H1(i * 2.7 + y) > 0.35) set(i, 127 - y + ((i * 7) % 3), pick(RP.green, 0.25 + y * 0.05, i, y)); shadeRect(set, 52, 100, 16, 9, RP.sand); for (let i = 0; i < 4; i++) set(55 + i * 3, 104, RP.stone[0]); merlons(set, 52, 100, 16, RP.sand); } });
   }
-  function mkPica() {
-    return terrain(150, 118, (x) => { const c = 68, hw = 76, d = Math.abs(x - c) / hw; return Math.max(0, 110 * Math.pow(Math.max(0, 1 - d), 1.05) + (fbm(x * 0.16, 3) - 0.5) * 22 * (1 - d)); },
-      RP.rock, { slope: 0.28, snow: 56, outline: RP.rock[0], after: (set, hs) => { let px = 0, bh = 0; hs.forEach((v, i) => { if (v > bh) { bh = v; px = i; } }); const ty = 118 - bh; for (let j = 0; j < 12; j++) set(px, ty - j, RP.wood[1]); for (let j = 0; j < 4; j++) for (let i = 0; i < 9; i++) set(px + 1 + i, ty - 12 + j + Math.round(Math.sin(i) * 0.6), j % 2 ? RP.red[2] : RP.gold[3]); } });
-  }
-  function mkSeu() {
-    return spr(148, 110, (set, has, w, h) => {
-      const t = terrain(148, 52, (x) => 36 * Math.pow(Math.max(0, 1 - Math.pow((x - 74) / 74, 2)), 0.7) + 3, RP.sand, { slope: 0.1 }).getContext("2d").getImageData(0, 0, 148, 52).data;
-      for (let j = 0; j < 52; j++) for (let i = 0; i < 148; i++) { const o = (j * 148 + i) * 4; if (t[o + 3]) set(i, h - 52 + j, [t[o], t[o + 1], t[o + 2]]); }
-      const gy = h - 36; shadeRect(set, 36, gy - 22, 76, 22, RP.sand, 1); merlons(set, 36, gy - 22, 76, RP.sand);
-      for (let i = 0; i < 18; i++) { set(42 + i * 4, gy - 12, RP.stone[0]); set(42 + i * 4, gy - 11, RP.stone[0]); }
-      shadeRect(set, 54, gy - 46, 34, 24, RP.sand, 5); shadeRect(set, 92, gy - 70, 14, 48, RP.sand, 7); merlons(set, 92, gy - 70, 14, RP.sand);
-      for (let j = 0; j < 4; j++) { set(98, gy - 62 + j * 9, RP.stone[0]); set(99, gy - 62 + j * 9, RP.stone[0]); }
-      spire(set, 99, gy - 70, 10, 12, RP.roof, 0, false); spire(set, 66, gy - 46, 8, 10, RP.roof, 0, false);
-    }, RP.sand[0]);
-  }
-  function mkPoblet() {
-    return spr(150, 76, (set, has, w, h) => {
-      const b = h - 1; shadeRect(set, 8, b - 24, 134, 24, RP.stone, 2); merlons(set, 8, b - 24, 134, RP.stone);
-      [[8, 38], [60, 44], [128, 36]].forEach((t, k) => { shadeRect(set, t[0], b - t[1], 14, t[1], RP.stone, k); merlons(set, t[0], b - t[1], 14, RP.stone); for (let j = 0; j < 3; j++) set(t[0] + 6, b - t[1] + 8 + j * 9, RP.stone[0]); });
-      shadeRect(set, 74, b - 50, 40, 26, RP.sand, 4); for (let i = 0; i < 40; i++) { const hh = Math.round(14 * (1 - Math.abs(i - 20) / 22)); for (let j = 0; j < hh; j++) set(74 + i, b - 50 - j, pick(RP.roof, 0.75 - (i / 40) * 0.5, i, j)); }
-      for (let r = 0; r < 4; r++) for (let i = 0; i < 150; i++) if ((i + r * 3) % 4 < 2) set(i, b - r * 2 - 1, pick(RP.green, 0.35 + r * 0.1, i, r));
-    }, RP.stone[0]);
-  }
-  function mkSiurana() {
-    return terrain(150, 112, (x) => { const edge = x < 70 ? 1 : Math.max(0, 1 - (x - 70) / 12), plat = 66 + 4 * fbm(x * 0.1, 2), cl = x < 70 ? plat : plat * edge + 16 * (1 - edge); return Math.max(14, cl); },
-      RP.rock, { slope: 0.08, outline: RP.rock[0], after: (set) => { const top = 112 - 66; for (let k = 0; k < 7; k++) { const x = 8 + k * 9 + (k % 2) * 2, w = 7 + (k % 3), hh = 6 + (k % 3) * 2; shadeRect(set, x, top - hh, w, hh, RP.sand, k); for (let i = 0; i < w; i++) { const rh = Math.round(3 * (1 - Math.abs(i - w / 2) / (w / 2 + 1))); for (let j = 0; j < rh + 1; j++) set(x + i, top - hh - j, pick(RP.roof, 0.7 - i * 0.04, i, j)); } } shadeRect(set, 74, top - 20, 6, 20, RP.sand, 2); spire(set, 77, top - 20, 6, 8, RP.roof, 0, false); } });
-  }
-  function mkMontrebei() {
-    return spr(170, 120, (set) => {
-      const L = terrain(64, 120, (x) => 112 - x * 0.12 + (fbm(x * 0.2 + 3, 3) - 0.5) * 8, RP.rock, { slope: 0.1, outline: RP.rock[0] }).getContext("2d").getImageData(0, 0, 64, 120).data;
-      const Rr = terrain(64, 120, (x) => 100 + x * 0.1 + (fbm(x * 0.2 + 9, 3) - 0.5) * 8, RP.rock, { slope: 0.1, outline: RP.rock[0] }).getContext("2d").getImageData(0, 0, 64, 120).data;
-      for (let j = 0; j < 120; j++) for (let i = 0; i < 64; i++) { const o = (j * 64 + i) * 4; if (L[o + 3]) set(i, j, [L[o], L[o + 1], L[o + 2]]); if (Rr[o + 3]) set(106 + i, j, [Rr[o], Rr[o + 1], Rr[o + 2]]); }
-      for (let i = 64; i < 106; i++) for (let j = 100; j < 120; j++) set(i, j, pick(RP.sea, 0.55 + (H1(i * 3 + j) - 0.5) * 0.3, i, j));
-      for (let i = 56; i < 114; i++) { const dy = Math.round(Math.sin((i - 56) / 58 * Math.PI) * 5); set(i, 40 + dy, RP.wood[2]); set(i, 41 + dy, RP.wood[0]); }
-    });
-  }
-  function mkAigues() {
-    return spr(160, 80, (set) => {
-      const mt = terrain(160, 56, (x) => 10 + 38 * Math.pow(fbm(x * 0.045 + 5, 3), 1.2), RP.rock, { slope: 0.25, snow: 36 }).getContext("2d").getImageData(0, 0, 160, 56).data;
-      for (let j = 0; j < 56; j++) for (let i = 0; i < 160; i++) { const o = (j * 160 + i) * 4; if (mt[o + 3]) set(i, j, [mt[o], mt[o + 1], mt[o + 2]]); }
-      for (let j = 50; j < 80; j++) for (let i = 0; i < 160; i++) { const k = (i - 80) / 78, jj = (j - 66) / 14; if (k * k + jj * jj < 1) set(i, j, pick(RP.sea, clamp(0.7 - jj * 0.2 + (H1(i * 0.5 + j * 9) - 0.5) * 0.2 + ((i + j) % 6 === 0 ? 0.2 : 0), 0, 1), i, j)); }
-      for (let t = 0; t < 22; t++) { const px = 4 + t * 7 + (t % 3) * 2, py = 58 + (t % 5) * 2; for (let yy = 0; yy < 12; yy++) { const half = (12 - yy) / 5; for (let i = -Math.floor(half); i <= Math.floor(half); i++) set(px + i, py - yy + 8, pick(RP.green, 0.7 - (i + half) * 0.12, i, yy)); } }
-    });
-  }
-  function mkAran() {
-    return spr(120, 104, (set, has, w, h) => {
-      const b = h - 1; shadeRect(set, 8, b - 84, 7, 84, RP.wood, 1); shadeRect(set, 105, b - 84, 7, 84, RP.wood, 2);
-      for (let j = 0; j < 30; j++) for (let i = 14; i < 106; i++) { const y = b - 82 + j + Math.round(Math.sin(i * 0.12) * 2), stripe = Math.floor(j / 3.4); set(i, y, stripe % 2 === 0 ? pick(RP.gold, 0.8, i, y) : pick(RP.red, 0.55, i, y)); }
-      for (let i = 0; i < 120; i += 6) { set(i, b - 3, RP.wood[1]); set(i + 1, b - 3, RP.wood[1]); }
-    }, RP.wood[0]);
-  }
-  function buildLandmarks() { LM[25] = mkSagrada(); LM[60] = mkMontserrat(); LM[110] = mkPoblet(); LM[150] = mkSiurana(); LM[200] = mkSeu(); LM[260] = mkMontrebei(); LM[320] = mkAigues(); LM[400] = mkPica(); LM[480] = mkAran(); }
+  function buildLandmarks() { LM[25] = mkSagrada(); LM[60] = mkMontserrat(); }
 
   // ───────────────────────── heroi: caga tió + enxaneta ─────────────────────────
   let TIO = null, RIDER = null;
@@ -304,7 +256,7 @@
   // Substitució opcional per sprites generats amb codixel (art/<nom>.png)
   function loadArt() {
     const tryImg = (name, cb) => { const im = new Image(); im.onload = () => cb(im); im.src = "art/" + name + ".png"; };
-    LANDMARKS.forEach(lm => [25, 60, 110, 150, 200, 260, 320, 400].includes(lm.km) && tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
+    LANDMARKS.forEach(lm => lm.km > 0 && tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
         for (const ty of ["oak", "poplar", "olive", "pine", "fir"]) ["s", "m", "l"].forEach((sz, si) => ["summer", "autumn", "snow"].forEach(v => tryImg("trees/" + ty + "-" + sz + "-" + v, im => { TREEART[ty + si + v] = im; })));
     tryImg("castell", im => { ANIM.castell = im; }); tryImg("drac-head", im => { ANIM.drac = im; });
     [0, 1, 2].forEach(i => tryImg("gegant" + i, im => { ANIM.gegants[i] = im; }));
@@ -345,8 +297,8 @@
   const TF = [{ t: [255, 150, 140], a: 0.22, k: 0.96 }, { t: [255, 255, 255], a: 0, k: 1 }, { t: [255, 176, 84], a: 0.26, k: 1 }, { t: [128, 84, 172], a: 0.32, k: 0.84 }, { t: [30, 48, 128], a: 0.44, k: 0.7 }];
   const BASEC = {
     farD: "#6a82be", farL: "#98b2de", farS: "#f4f8ff", farSs: "#c4d4f0",
-    hill0: ["#2c7a3c", "#48a04a", "#78c458", "#a8dc72"], hill1: ["#98682a", "#c29a40", "#e0c060", "#f4de8a"], hill2: ["#256a46", "#3c9460", "#66bc7a", "#96d89c"], hill3: ["#587a68", "#88b298", "#cfe0d6", "#ffffff"],
-    gr0: ["#3a8c3c", "#58b048", "#86d060", "#b4e67e"], gr1: ["#a47a30", "#cca648", "#e8c866", "#f8e496"], gr2: ["#2e7a50", "#46a468", "#72c882", "#a0e0a4"], gr3: ["#6a8a78", "#9cc0a8", "#d8e8e0", "#ffffff"],
+    hill0: ["#2c7a3c", "#48a04a", "#78c458", "#a8dc72"], hill1: ["#98682a", "#c29a40", "#e0c060", "#f4de8a"], hill2: ["#256a46", "#3c9460", "#66bc7a", "#96d89c"], hill3: ["#587a68", "#88b298", "#cfe0d6", "#ffffff"], hill4: ["#b0763c", "#d49c52", "#ecc476", "#fbe4a4"],
+    gr0: ["#3a8c3c", "#58b048", "#86d060", "#b4e67e"], gr1: ["#a47a30", "#cca648", "#e8c866", "#f8e496"], gr2: ["#2e7a50", "#46a468", "#72c882", "#a0e0a4"], gr3: ["#6a8a78", "#9cc0a8", "#d8e8e0", "#ffffff"], gr4: ["#bc8444", "#dcaa5c", "#f0cc80", "#fce8ac"],
     hedge: ["#1a4e2e", "#287a3a", "#40a048", "#72c860"], wall: ["#544e44", "#857f70", "#b6ae9a", "#e2dac6"], wood: ["#46281e", "#78482e", "#a8683a", "#d49a5a"],
     road: ["#3c2a2a", "#7c5c48", "#a47e5a", "#cca472", "#ecd29c"], roofR: ["#74262a", "#a63c38", "#d46844", "#f29a5c"], walC: ["#9a866c", "#cdb994", "#ecdcb6", "#fff4d6"],
     water: ["#12546a", "#1c8294", "#32b4ae", "#78dccf", "#c4f4eb"], dark: ["#0e2418", "#173222", "#22452e"], rock: ["#3e4658", "#68728a", "#98a4b8", "#c8d2e2"],
@@ -360,12 +312,12 @@
     const tr = c => { const o = [c[0] * tf.k, c[1] * tf.k, c[2] * tf.k]; return mix(o, tf.t, tf.a); };
     const haze = s5[2], P2 = { key, tf, tr, sky: Array.from({ length: N }, (_, j) => css(colAt((j + 0.5) / N))), hazeRgb: haze, haze: css(haze), night: i === 4 ? 1 : i === 3 && st[1] ? 0.5 : 0, c: {}, cl: {}, lm: new Map() };
     for (const [name, v] of Object.entries(BASEC)) P2.c[name] = Array.isArray(v) ? v.map(x => css(tr(hex(x)))) : css(tr(hex(v)));
-    for (let r = 0; r < 4; r++) P2.c["hillB" + r] = BASEC["hill" + r].map(x => css(mix(tr(hex(x)), haze, 0.3)));      // turons del fons: perspectiva atmosfèrica
+    for (let r = 0; r < 5; r++) P2.c["hillB" + r] = BASEC["hill" + r].map(x => css(mix(tr(hex(x)), haze, 0.3)));      // turons del fons: perspectiva atmosfèrica
     P2.c.farD2 = css(mix(tr(hex(BASEC.farD)), haze, 0.18)); P2.c.farL2 = css(mix(tr(hex(BASEC.farL)), haze, 0.18));
     P2.c.sunSh = css(mix(tr([20, 30, 20]), tf.t, 0.1));
     PALC.set(key, P2); return P2;
   }
-  const region = km => (km < 105 ? 0 : km < 250 ? 1 : km < 345 ? 2 : 3);
+  const region = km => (km >= 175 && km < 235 ? 4 : km < 105 ? 0 : km < 250 ? 1 : km < 345 ? 2 : 3);
   const kmAt = (x, par) => cam + (x - W * A()) / (K * par);
   const offOf = par => Math.round(cam * K * par);
   const hCol = (P, r, par) => P.c[(par === PAR.hillB ? "hillB" : "hill") + r];
@@ -380,7 +332,7 @@
     const w = textW(text) + 7, [cc, g] = mk(w, 20); g.fillStyle = P.c.wood[0]; g.fillRect(w >> 1, 11, 2, 9); g.fillRect(0, 0, w, 11); g.fillStyle = P.c.wood[2]; g.fillRect(1, 1, w - 2, 9); g.fillStyle = P.c.wood[3]; g.fillRect(1, 1, w - 2, 1);
     drawText(g, text, 3, 3, P.c.walC[3]); SIGNC.set(key, cc); return cc;
   }
-  const MARKERS = [[0, "BARCELONA"], [25, "SAGRADA"], [60, "MONTSERRAT"], [110, "POBLET"], [150, "SIURANA"], [200, "LLEIDA"], [260, "MONT-REBEI"], [320, "AIGUESTORTES"], [400, "PICA D ESTATS"], [480, "ARAN"]];
+  const MARKERS = [[0, "BARCELONA"], [25, "SAGRADA"], [60, "MONTSERRAT"], [110, "PARIS"], [150, "ROMA"], [200, "GIZA"], [260, "TAJ MAHAL"], [320, "GRAN MURALLA"], [400, "FUJI"], [480, "NOVA YORK"]];
 
   // ─ cel, sol, núvols ─
   function drawSky(P) {
@@ -463,14 +415,14 @@
   function drawLandmarks(P) {
     const hx = W * A(), base = hillBaseA + 3;
     for (const lm of LANDMARKS) {
-      const c = LM[lm.km]; if (!c) continue; const w = c.width, xc = hx + (lm.km === 260 ? 0 : W * 0.3) + (lm.km - cam) * K * PAR.hillA, x = Math.round(xc - w / 2); if (x > W + 4 || x + w < -4) continue;
+      const c = LM[lm.km]; if (!c) continue; const w = c.width, xc = hx + W * 0.3 + (lm.km - cam) * K * PAR.hillA, x = Math.round(xc - w / 2); if (x > W + 4 || x + w < -4) continue;
       const r = region(lm.km), cols = P.c["hill" + r];
-      if (lm.km !== 260) {                                          // mont de terra: la fita no flota
+      {                                                             // mont de terra: la fita no flota
         const mw = Math.min(w + 26, 150), mx = Math.round(xc - mw / 2);
         for (let j = 0; j < 7; j++) { const ins = Math.max(0, 8 - Math.round(j * 1.4)); ctx.fillStyle = j === 0 ? cols[3] : j < 3 ? cols[2] : j < 5 ? cols[1] : cols[0]; ctx.fillRect(mx + ins, base - 3 + j, mw - 2 * ins, 1); }
         clump(mx + 6, base - 2, 3, P); clump(mx + mw - 7, base - 2, 3, P);
       }
-      ctx.drawImage(lmTinted(c, P), x, base + 1 - c.height + (lm.km === 260 ? 14 : 0));
+      ctx.drawImage(lmTinted(c, P), x, base + 1 - c.height);
     }
     drawStartArch();
   }
@@ -514,13 +466,14 @@
     const slot = 36, k0 = Math.floor((off - 60) / slot), k1 = Math.floor((off + W + 60) / slot);
     for (let k = k0; k <= k1; k++) {                                   // fila del fons (bardisses, pobles, oliveres)
       const x = k * slot - off, km = kmAt(x, PAR.near), r = region(km), v = H1(k * 4.3 + 1.1); if (g && x > g[0] - 14 && x < g[1] + 4) continue;
-      if (v < 0.07 && km > 5) village(x, nearY1, P, k); else if (v < 0.5) hedge(x, nearY1, 22 + Math.floor(H1(k * 2.1) * 14), P);
+      if (r === 4) { if (v < 0.2) drawTree("rock", 1, x + 6, nearY1 + 1, k, km); }
+      else if (v < 0.07 && km > 5) village(x, nearY1, P, k); else if (v < 0.5) hedge(x, nearY1, 22 + Math.floor(H1(k * 2.1) * 14), P);
       else if (v < 0.7 && r !== 3) drawTree(r === 1 ? "olive" : r === 2 ? "pine" : "oak", 0, x + 8, nearY1 + 2, k, km); else if (v < 0.8) drawTree("bush", 1, x + 6, nearY1 + 1, k, km);
     }
     for (let k = Math.floor((off - 60) / 48); k <= Math.floor((off + W + 60) / 48); k++) {         // fila del davant (marges, tanques, arbres)
       const x = k * 48 - off + Math.floor(H1(k * 1.7) * 8), km = kmAt(x, PAR.near), r = region(km), v = H1(k * 6.7 + 2.3); if (g && x > g[0] - 22 && x < g[1] + 6) continue;
       if (v < 0.3) stoneWall(x, nearY2 + 2, 30 + Math.floor(H1(k * 3.3) * 18), P); else if (v < 0.5 && r !== 3) fence(x, nearY2 + 2, 32, P);
-      else if (v < 0.78) drawTree(r === 1 ? (v < 0.6 ? "olive" : "oak") : r === 2 || r === 3 ? "pine" : (v < 0.62 ? "oak" : v < 0.7 ? "cypress" : "oak"), v < 0.64 ? 1 : 0, x + 14, nearY2 + 4, k * 3 + 1, km);
+      else if (v < 0.78) drawTree(r === 4 ? (v < 0.6 ? "rock" : "palm") : r === 1 ? (v < 0.6 ? "olive" : "oak") : r === 2 || r === 3 ? "pine" : (v < 0.62 ? "oak" : v < 0.7 ? "cypress" : "oak"), v < 0.64 ? 1 : 0, x + 14, nearY2 + 4, k * 3 + 1, km);
       else if (v < 0.9) drawTree("rock", 1, x + 6, nearY2 + 3, k, km);
     }
   }
@@ -536,7 +489,7 @@
     const hx = W * A(), k0 = Math.floor(cam - 2 - hx / K), k1 = Math.ceil(cam + (W - hx) / K + 2);
     for (let km = Math.max(0, Math.floor(k0 / 10) * 10); km <= k1; km += 10) {                 // fita kilomètrica cada 10 km
       const x = Math.round(hx + (km - cam) * K); if (x < -10 || x > W + 10 || (g && x > g[0] - 6 && x < g[1] + 6)) continue;
-      const tw = textW(String(km)) + 3; ctx.fillStyle = P.c.wall[0]; ctx.fillRect(x - 3, roadTop - 11, tw + 1, 11); ctx.fillStyle = P.c.wall[3]; ctx.fillRect(x - 3, roadTop - 11, tw, 10); ctx.fillStyle = P.c.wall[2]; ctx.fillRect(x - 3, roadTop - 11, tw, 1); drawText(ctx, String(km), x - 3 + 1, roadTop - 9, P.c.dark[0]);
+      const tw = textW(String(Math.round(km * KM_MON))) + 3; ctx.fillStyle = P.c.wall[0]; ctx.fillRect(x - 3, roadTop - 11, tw + 1, 11); ctx.fillStyle = P.c.wall[3]; ctx.fillRect(x - 3, roadTop - 11, tw, 10); ctx.fillStyle = P.c.wall[2]; ctx.fillRect(x - 3, roadTop - 11, tw, 1); drawText(ctx, String(Math.round(km * KM_MON)), x - 3 + 1, roadTop - 9, P.c.dark[0]);
     }
     for (const m of MARKERS) {                                                                  // rètols amb el nom del poble, 6 km abans de cada fita
       const c = signCel(m[1], P), sx = Math.round(hx + (m[0] - 6 - cam) * K) - (c.width >> 1); if (sx > W + 4 || sx + c.width < -4 || (g && sx > g[0] - 10 && sx < g[1] + 4)) continue;
@@ -594,7 +547,7 @@
   }
   // Esdeveniments a la plaça (al costat del camí, no a l'horitzó): castell (~2,2x el tió) i gegants (~1,6x) ballant davant de la gent
   const sxKm = km => Math.round(W * A() + (km - cam) * K);
-  const castA = [], PLAZAS = [[22, "castell", 96], [112, "gegants", 118], [206, "gegants", 118]];
+  const castA = [], PLAZAS = [[22, "castell", 96]];
   function drawPlazas(P) {
     for (const pz of PLAZAS) {
       drawPlazaBack(pz[0], P, pz[2]);
@@ -643,6 +596,7 @@
 
   function regKind(km, k) {
     const r = H1(k * 5.1);
+    if (km >= 175 && km < 235) return r < 0.35 ? "palm" : "rock";
     if (km < 22) return r < 0.1 ? "palm" : r < 0.4 ? "oak" : r < 0.6 ? "cypress" : r < 0.85 ? "bush" : "rock";
     if (km > 270) return r < 0.6 ? "pine" : r < 0.8 ? "rock" : "bush";
     if (km > 130 && km < 260) return r < 0.4 ? "olive" : r < 0.6 ? "cypress" : r < 0.85 ? "bush" : "rock";
@@ -716,7 +670,7 @@
   const DSC = 0.62, DPAD = 220; let dracC = null, dracO = { x: 0, y: 0 };
   const dmap = (x, y) => [dracO.x + (x - dracO.x) * DSC, dracO.y + (y - dracO.y) * DSC];
   function drawDrac() {
-    const hd = ANIM.drac; if (!hd || cam < 40 || cam >= 480) return;
+    const hd = ANIM.drac; if (!hd || cam < 296 || cam >= 345) return;
     if (!dracC || dracC.width !== W + DPAD || dracC.height !== H) { dracC = document.createElement("canvas"); dracC.width = W + DPAD; dracC.height = H; }
     const main = ctx, dc = dracC.getContext("2d"); dc.imageSmoothingEnabled = false; dc.setTransform(1, 0, 0, 1, 0, 0); dc.clearRect(0, 0, dracC.width, H); dc.translate(DPAD, 0);
     ctx = dc; try { drawDracBody(hd); } finally { ctx = main; dc.setTransform(1, 0, 0, 1, 0, 0); }
@@ -804,10 +758,10 @@
       if (o.arm != null) { g.fillStyle = C_SKIN[2]; g.fillRect(5 + o.arm, 12, 1, 9); g.fillRect(4 + o.arm, 10, 3, 3); g.fillStyle = C_SKIN[3]; g.fillRect(5 + o.arm, 10, 1, 1); }
       return { c, tipx }; };
     RCEL.idle = [mkR({}), mkR({ sink: 1 })]; RCEL.wave = [-1, 0, 1].map(a => mkR({ arm: a })); RCEL.lean = mkR({ lean: -3 });
-    // senyera: bucle de 4 cels (ona precuinada), 8 fps en repòs i 16 fps a l'esprint
+    // bandera del món: bucle de 4 cels (ona precuinada), 8 fps en repòs i 16 fps a l'esprint
     for (let k = 0; k < 4; k++) {
       const [c, g] = mk(20, 14), wv = col => Math.round(Math.sin(col * 0.5 + k * Math.PI / 2) * (0.8 + col * 0.05));
-      for (let col = 0; col < 20; col++) { const w0 = wv(col), sl = wv(col + 1) - w0; for (let j = 0; j < 10; j++) { g.fillStyle = Math.floor(j / 1.15) % 2 === 0 ? C_GOLD[sl < 0 || col < 2 ? 4 : 3] : C_RED[sl > 0 ? 1 : 2]; g.fillRect(19 - col, 2 + j + w0, 1, 1); } }
+      for (let col = 0; col < 20; col++) { const w0 = wv(col), sl = wv(col + 1) - w0; for (let j = 0; j < 10; j++) { const dx = col - 10, dy = j - 4.5, globe = dx * dx + dy * dy <= 17; g.fillStyle = globe ? ((((col * 3 + j * 5) % 11) < 4) ? "#4cb05c" : "#2f7ad0") : sl < 0 ? "#ffffff" : sl > 0 ? "#c8d0e8" : "#eef2ff"; g.fillRect(19 - col, 2 + j + w0, 1, 1); } }
       FLAGC.push(c);
     }
   }

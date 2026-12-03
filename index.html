@@ -44,13 +44,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div id="nx" class="hide"><button id="next" type="button">Següent</button></div>
   </div>
   <div id="start" class="ov pixframe">
-    <div class="senyera" aria-hidden="true"></div>
     <h1 class="title" aria-label="Rarèndic"><span class="t-ghost t-cyan">RARÈNDIC</span><span class="t-ghost t-pink">RARÈNDIC</span><span class="t-main">RARÈNDIC</span></h1>
-    <div class="subtitle">La Travessa</div>
+    <div class="subtitle">La Volta al Món</div>
     <div class="rules"><span>10 preguntes</span><span>30 s cadascuna</span></div>
     <div class="legend" id="legend"></div>
     <p class="bonus">Com més rara la paraula, més lluny arribes. Respondre de pressa i encadenar encerts dona punts extra.</p>
-    <div class="row"><button id="begin" type="button" class="bigbtn">Comença la Travessa</button></div>
+    <div class="row"><button id="begin" type="button" class="bigbtn">Comença la volta</button></div>
     <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2.</p>
   </div>
   <div id="end" class="ov hide">
@@ -71,7 +70,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
 <script>
 // Nivells: [nom, punts, color de la raresa]
 const T={1:["Garrofa",10,"#5b8c2a"],2:["Avellana",30,"#d2691e"],3:["Tòfona",60,"#a3265f"],4:["Safrà",100,"#d4a017"]};
-const RANKS=[[0,"Pastoret"],[60,"Pagès"],[150,"Bastoner"],[300,"Gegant"],[480,"Rei de la Travessa"]];
+const RANKS=[[0,"Turista"],[60,"Motxiller"],[150,"Explorador"],[300,"Trotamón"],[480,"Volta al món"]];
 
 // Preguntes confirmades: llistes tancades de respostes per nivell (1 = Garrofa ... 4 = Safrà)
 const POOL=[
@@ -205,7 +204,7 @@ function toast(html){
 }
 function updateKm(km){
   const k=km!=null?km:World.km();
-  $("rkm").textContent=Math.round(k).toLocaleString("ca")+" km";
+  $("rkm").textContent=Math.round(k*KM_MON).toLocaleString("ca")+" km";
   $("rmark").style.left=(clamp01(k/RUTA_MAX)*100).toFixed(2)+"%";
 }
 function clamp01(v){return v<0?0:v>1?1:v;}
@@ -296,7 +295,7 @@ $("next").onclick=async()=>{
   stopTimer();["ctl","nx","panel"].forEach(id=>$(id).classList.add("hide"));
   World.celebrate();Sfx.celebrate();
   const fin=World.distOf(base);
-  const km=Math.round(fin);
+  const km=Math.round(fin*KM_MON);
   const top=World.topAt(fin);
   $("eh").textContent="Has recorregut";
   $("big").textContent=km.toLocaleString("ca")+" km";

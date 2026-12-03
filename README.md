@@ -4,9 +4,11 @@ Joc de lèxic en català. Cada paraula té una raresa (Garrofa, Avellana, Tòfon
 
 ## La Travessa
 
-L'enxaneta avança cap a la dreta muntat en un **caga tió**, de Barcelona fins a la Vall d'Aran. Cada resposta correcta fa avançar el tió per la ruta amb una seqüència èpica que creix amb la raresa: **anticipació** (s'ajup, la pols s'aspira cap als peus), **llançament** (hit-stop, ona expansiva, flaix, aberració cromàtica, i el tió **caga** regals cap enrere com l'escapament d'un coet), **esprint** (línies de velocitat en tres capes, imatges fantasma, guspires, cinta de senyera, fons amb rastre) i **frenada** (derrapada, squash & stretch, i als Rarèndic focs artificials, càmera lenta i bloom).
+L'enxaneta avança cap a la dreta muntat en un **caga tió**, sortint de Barcelona per fer la volta al món. Cada resposta correcta fa avançar el tió per la ruta amb una seqüència èpica que creix amb la raresa: **anticipació** (s'ajup, la pols s'aspira cap als peus), **llançament** (hit-stop, ona expansiva, flaix, aberració cromàtica, i el tió **caga** regals cap enrere com l'escapament d'un coet), **esprint** (línies de velocitat en tres capes, imatges fantasma, guspires, cinta de senyera, fons amb rastre) i **frenada** (derrapada, squash & stretch, i als Rarèndic focs artificials, càmera lenta i bloom).
 
-El camí travessa deu fites de Catalunya (Sagrada Família, Montserrat, Poblet, Siurana, Seu Vella de Lleida, Congost de Mont-rebei, Aigüestortes, Pica d'Estats i la Vall d'Aran), i el cel canvia amb els quilòmetres: alba, dia, hora daurada, capvespre i nit estelada amb aurores quan t'acostes a la meta.
+La ruta surt de Catalunya (Barcelona, Sagrada Família, Montserrat) i fa la volta al món: París, Roma, Giza, el Taj Mahal, la Gran Muralla, el Fuji i Nova York. El cel canvia amb els quilòmetres: alba, dia, hora daurada, capvespre i nit estelada.
+
+Les fites del món es dibuixen per codi amb `tools/make-world.js`. Compte: les eines antigues (`make-art.js`, `make-buildings.js`, `places-to-pixels.js`, `gba-remap.js`) escriuen els mateixos `art/lm*.png`; si les fas servir, torna a executar `make-world.js` després.
 
 ## Enquadrament
 L'escena és 4:5 al mòbil vertical i 16:9 a l'escriptori (fins a 1100 px), amb el HUD a dalt i la pregunta/resposta a sota. La resolució interna es fixa per alçada (~216 px), així que el món sempre es veu proporcionat. El shake retalla un buffer, sense vores buides, i `prefers-reduced-motion` desactiva shake, flaix, hit-stop, càmera lenta i partícules massives.
