@@ -258,6 +258,7 @@
     const tryImg = (name, cb) => { const im = new Image(); im.onload = () => cb(im); im.src = "art/" + name + ".png"; };
     LANDMARKS.forEach(lm => lm.km > 0 && tryImg("lm" + lm.km, im => { im.isPhoto = true; LM[lm.km] = im; }));
         for (const ty of ["oak", "poplar", "olive", "pine", "fir"]) ["s", "m", "l"].forEach((sz, si) => ["summer", "autumn", "snow"].forEach(v => tryImg("trees/" + ty + "-" + sz + "-" + v, im => { TREEART[ty + si + v] = im; })));
+    [...new Set(PROPS.map(p => p[1]))].forEach(n => tryImg("prop-" + n, im => { PROPART[n] = im; }));
     tryImg("castell", im => { ANIM.castell = im; }); tryImg("drac-head", im => { ANIM.drac = im; });
     [0, 1, 2].forEach(i => tryImg("gegant" + i, im => { ANIM.gegants[i] = im; }));
   }
@@ -403,7 +404,7 @@
       if (r === 0 && km > 14 && km < 92 && isA && hv < 0.28) {   // vinyes: files paral·leles
         const vw = 26; ctx.fillStyle = P.c.hill0[0]; for (let yy = top + 5; yy < base + 1; yy += 3) ctx.fillRect(x - 2, yy, vw, 1); ctx.fillStyle = P.c.hill0[3]; for (let yy = top + 6; yy < base + 1; yy += 6) ctx.fillRect(x, yy, vw - 4, 1);
       } else if (hv > 0.52 && r !== 1 && !(r === 3 && km > 400)) clump(x, top + 3, 3 + (hv > 0.8 ? 2 : 0), P);
-      else if (hv > 0.46 && hv <= 0.52 && isA) houseAt(x - 4, top + 8, 9, 6, P, 0, P.night > 0.4 && H1(k * 9.1) < 0.8, k);
+      else if (hv > 0.46 && hv <= 0.52 && isA && km < 90) houseAt(x - 4, top + 8, 9, 6, P, 0, P.night > 0.4 && H1(k * 9.1) < 0.8, k);
     }
   }
   // ─ fites: dempeus SOBRE els turons, amb un mont de terra a la base (contacte amb el terra), recolorides a la paleta actual ─
@@ -467,7 +468,7 @@
     for (let k = k0; k <= k1; k++) {                                   // fila del fons (bardisses, pobles, oliveres)
       const x = k * slot - off, km = kmAt(x, PAR.near), r = region(km), v = H1(k * 4.3 + 1.1); if (g && x > g[0] - 14 && x < g[1] + 4) continue;
       if (r === 4) { if (v < 0.2) drawTree("rock", 1, x + 6, nearY1 + 1, k, km); }
-      else if (v < 0.07 && km > 5) village(x, nearY1, P, k); else if (v < 0.5) hedge(x, nearY1, 22 + Math.floor(H1(k * 2.1) * 14), P);
+      else if (v < 0.07 && km > 5 && km < 90) village(x, nearY1, P, k); else if (v < 0.5) hedge(x, nearY1, 22 + Math.floor(H1(k * 2.1) * 14), P);
       else if (v < 0.7 && r !== 3) drawTree(r === 1 ? "olive" : r === 2 ? "pine" : "oak", 0, x + 8, nearY1 + 2, k, km); else if (v < 0.8) drawTree("bush", 1, x + 6, nearY1 + 1, k, km);
     }
     for (let k = Math.floor((off - 60) / 48); k <= Math.floor((off + W + 60) / 48); k++) {         // fila del davant (marges, tanques, arbres)
@@ -548,6 +549,16 @@
   // Esdeveniments a la plaça (al costat del camí, no a l'horitzó): castell (~2,2x el tió) i gegants (~1,6x) ballant davant de la gent
   const sxKm = km => Math.round(W * A() + (km - cam) * K);
   const castA = [], PLAZAS = [[22, "castell", 96]];
+  // Detalls de cada país al costat del camí (tools/make-props.js): [km de ruta, nom]
+  const PROPS = [[96, "paris"], [118, "paris"], [140, "roma"], [163, "roma"], [187, "egipte"], [214, "egipte"], [244, "india"], [274, "india"], [308, "xina"], [334, "xina"],
+    [362, "japo"], [386, "japo"], [412, "japo"], [442, "novayork"], [466, "novayork"], [486, "novayork"]];
+  const PROPART = {};
+  function drawProps(P) {
+    for (const [km, n] of PROPS) {
+      const im = PROPART[n]; if (!im) continue; const x = sxKm(km) - (im.width >> 1); if (x > W + 4 || x + im.width < -4) continue;
+      ctx.drawImage(lmTinted(im, P), x, roadTop - 2 - im.height);
+    }
+  }
   function drawPlazas(P) {
     for (const pz of PLAZAS) {
       drawPlazaBack(pz[0], P, pz[2]);
@@ -1006,7 +1017,7 @@
     lights.length = 0;
     const P = getPal(cam), gg = gorgeRange();
     drawSky(P); drawStarsMoon(); drawAurora(); drawClouds(P); drawFar(P); drawHills(P, PAR.hillB, hillBaseB, 15, 3.1, false); drawFlyers(); drawHills(P, PAR.hillA, hillBaseA, 19, 7.7, true);
-    drawLandmarks(P); drawGround(P, gg); if (gg) drawRiver(P, gg); drawDrac(); drawNear(P, gg); drawPlazas(P); drawRoad(P, gg); if (gg) drawBridge(P, gg);
+    drawLandmarks(P); drawGround(P, gg); if (gg) drawRiver(P, gg); drawDrac(); drawNear(P, gg); drawProps(P); drawPlazas(P); drawRoad(P, gg); if (gg) drawBridge(P, gg);
     if (run.dim > 0.01) { ctx.globalAlpha = run.dim; ctx.fillStyle = "#0a0620"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     drawHero(dt); drawFg(P, gg); drawParts(); drawSpeed(); drawAmbient(); drawSnow();
     if (flashF > 0) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); flashF--; }          // flaix GBA: pantalla blanca N fotogrames exactes
