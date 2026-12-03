@@ -575,3 +575,9 @@ input { border-color: var(--edge); background: var(--navy2); }
 #jok button { font-size: 18px; padding: 4px 12px; }
 #jok button:disabled { opacity: .4; }
 .rares span { display: inline-block; margin: 2px; padding: 2px 8px; border: 2px solid var(--t4); background: #fff3d6; font-size: 18px; }
+/* els rètols de parada i els assoliments no han de tapar ni la fita ni el marcador */
+#toast { top: 6px; width: auto; max-width: calc(100% - 62px); padding: 3px 9px; font-size: 16px; line-height: 1.15; animation: none; right: auto; left: 8px; }
+#ach { top: 132px; width: min(80%, 300px); padding: 3px 8px; gap: 8px; animation: none; }
+#ach i { font-size: 20px; }
+#ach small { font-size: 13px; line-height: 1; }
+#ach b { font-size: 9px; }
