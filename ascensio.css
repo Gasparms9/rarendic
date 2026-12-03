@@ -54,7 +54,7 @@ html, body {
   position: relative;
   flex: 1 1 0;
   min-height: 180px;
-  max-height: 135vw;
+  max-height: 124vw;
   overflow: hidden;
   background: #05030d;
 }

@@ -432,7 +432,7 @@
   function drawLandmarks(P) {
     const hx = W * A(), base = hillBaseA + 3;
     for (const lm of LANDMARKS) {
-      const c = LM[lm.km]; if (!c) continue; const w = c.width, xc = hx + W * 0.3 + (lm.km - cam) * K * PAR.hillA, x = Math.round(xc - w / 2); if (x > W + 4 || x + w < -4) continue;
+      const c = LM[lm.km]; if (!c) continue; const w = c.width, xc = hx + W * (W < 260 ? 0.12 : 0.3) + (lm.km - cam) * K * PAR.hillA, x = Math.round(xc - w / 2); if (x > W + 4 || x + w < -4) continue;
       const r = region(lm.km), cols = P.c["hill" + r];
       {                                                             // mont de terra: la fita no flota
         const mw = Math.min(w + 26, 150), mx = Math.round(xc - mw / 2);
