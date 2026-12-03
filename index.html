@@ -70,7 +70,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
 <script>
 // Nivells: [nom, punts, color de la raresa]
 const T={1:["Garrofa",10,"#5b8c2a"],2:["Avellana",30,"#d2691e"],3:["Tòfona",60,"#a3265f"],4:["Safrà",100,"#d4a017"]};
-const RANKS=[[0,"Turista"],[60,"Motxiller"],[150,"Explorador"],[300,"Trotamón"],[480,"Volta al món"]];
+const RANKS=[[0,"Turista"],[60,"Motxiller"],[150,"Explorador"],[300,"Trotamón"],[480,"Rodamón"]];
 
 // Preguntes confirmades: llistes tancades de respostes per nivell (1 = Garrofa ... 4 = Safrà)
 const POOL=[
@@ -302,7 +302,7 @@ $("next").onclick=async()=>{
   $("lm").textContent=top?`${top.n} — ${top.l}`:"";
   $("rank").textContent=RANKS.filter(r=>km>=r[0]).pop()[1];
   $("score").innerHTML=`Raresa <b>${base}</b> + pressa <b>${sPressa}</b> + ratxa <b>${sRatxa}</b><br>= <b>${total} punts</b>`;
-  $("share").textContent=`Rarèndic\n${tiers.map(t=>["⬛","🟢","🟠","🟣","🟡"][t]).join("")}\n${total} punts · 🪵 ${km} km${top?` · ${top.n}`:""}`;
+  $("share").textContent=`Rarèndic\n${tiers.map(t=>["⬛","🟢","🟠","🟣","🟡"][t]).join("")}\n${total} punts · 🪵 ${km.toLocaleString("ca")} km${top?` · ${top.n}`:""}`;
   renderRows();
   $("end").classList.remove("hide");
 };
