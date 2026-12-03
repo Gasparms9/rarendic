@@ -51,7 +51,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <p class="bonus">Com més rara la paraula, més lluny arribes. Respondre de pressa i encadenar encerts dona punts extra.</p>
     <div class="row"><button id="begin" type="button" class="bigbtn">Comença la volta</button></div>
     <div class="row"><button id="daily" type="button">Repte del dia</button><button id="openpass" class="ghost" type="button">Passaport</button></div>
-    <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2.</p>
+    <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2. Sinònims: Softcatalà, CC BY 4.0.</p>
   </div>
   <div id="ach" class="hide" role="status"></div>
   <div id="pass" class="ov hide">
@@ -69,7 +69,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div id="rows"></div>
     <pre id="share" class="hide"></pre>
     <div class="row"><button id="copy" type="button">Copia</button><button id="again" class="ghost" type="button">Torna a jugar</button><button id="endpass" class="ghost" type="button">Passaport</button></div>
-    <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2.</p>
+    <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2. Sinònims: Softcatalà, CC BY 4.0.</p>
   </div>
 </div>
 
@@ -77,6 +77,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
 <script src="world.js"></script>
 <script src="lexic.js"></script>
 <script src="regles.js"></script>
+<script src="sinonims.js"></script>
 <script src="assoliments.js"></script>
 <script>
 // Nivells: [nom, punts, color de la raresa]
@@ -168,7 +169,7 @@ function variants(k){
   if(k.endsWith("s"))add(k.slice(0,-1));
   return c;
 }
-POOL.push(...REGLES);
+POOL.push(...SINONIMS,...REGLES);
 for(const q of POOL){
   if(q.regla){
     q.resolve=raw=>{const k=norm(raw);let m=q.lookup(k);if(!m)for(const v of variants(k)){m=q.lookup(v);if(m)break;}return m?[m[0],m[1],keep(raw)!==keep(m[1])]:undefined;};

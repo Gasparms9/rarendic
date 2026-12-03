@@ -20,6 +20,8 @@ L'escena és 4:5 al mòbil vertical i 16:9 a l'escriptori (fins a 1100 px), amb 
 ## Preguntes
 Cada partida té 10 preguntes: 6 de llista (respostes tancades dins index.html) i 4 de regla (regles.js), que es comproven per codi contra lexic.js (dades de Softcatalà) i treuen la raresa de la freqüència real. Es regenera amb `node tools/make-lexicon.js <carpeta amb diccionari.txt i lemmas.txt>`.
 
+Les preguntes de sinònims (sinonims.js) surten de [sinonims-cat](https://github.com/Softcatala/sinonims-cat) de Softcatalà (dades CC BY 4.0) amb `tools/make-sinonims.js`.
+
 ## Passaport
 Segells de cada parada, 20 assoliments, rècord i Repte del dia (assoliments.js, desat al navegador).
 
