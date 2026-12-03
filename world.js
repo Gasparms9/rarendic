@@ -413,6 +413,22 @@
     t = recolor(c, (d) => { for (let o = 0; o < d.length; o += 4) { if (!d[o + 3]) continue; const m = P.tr([d[o], d[o + 1], d[o + 2]]); d[o] = m[0]; d[o + 1] = m[1]; d[o + 2] = m[2]; } });
     P.lm.set(c, t); return t;
   }
+  function drawStopFx(km, x, y, w, h) {
+    if (RM) return;
+    const t = af, px = (a, b, c, s) => { ctx.fillStyle = c; ctx.fillRect(Math.round(a), Math.round(b), s || 1, s || 1); };
+    const spark = (a, b, c) => { px(a, b, c); px(a - 1, b, c); px(a + 1, b, c); px(a, b - 1, c); px(a, b + 1, c); };
+    if (km === 25) for (let i = 0; i < 6; i++) { const u = ((t + i * 11) % 60) / 60; px(x + w * (0.25 + 0.1 * i) + Math.sin(u * 7 + i) * 4, y + h * 0.4 - u * 30, i % 2 ? "#ffffff" : "#d8d8e8", 2); }   // coloms
+    if (km === 110) for (let i = 0; i < 5; i++) { const k = (t >> 2) + i * 7; if (k % 3) spark(x + w * (0.35 + H1(k) * 0.3), y + H1(k + 5) * h * 0.85, "#fff6b0"); }                      // llumets de la torre
+    if (km === 150) for (let i = 0; i < 4; i++) { const bx = x + ((t * (1 + i * 0.3) + i * 31) % (w + 30)) - 15, by = y - 6 - i * 3 + Math.sin((t + i * 9) * 0.15) * 2, f = (t >> 2) & 1; px(bx, by, "#2a2040"); px(bx - 1, by - f, "#2a2040"); px(bx + 1, by - f, "#2a2040"); }   // ocells
+    if (km === 200) for (let i = 0; i < 14; i++) { const u = (t * 2 + i * 23) % (w + 20); px(x - 10 + u, y + h - 3 - (i % 5) * 2 - Math.sin(u * 0.1) * 2, "#fbe4a4"); }                     // sorra que vola
+    if (km === 260) for (let i = 0; i < 8; i++) { if (((t >> 3) + i) % 3) px(x + w * 0.1 + i * w * 0.11, y + h + 2 + (i % 3), "#ffffff", 2); }                                              // reflexos
+    if (km === 320) for (let i = 0; i < 6; i++) { const u = ((t + i * 19) % 110) / 110, lx = x + w * (0.08 + i * 0.17) + Math.sin(u * 8 + i) * 3, ly = y + h * 0.6 - u * 55; ctx.fillStyle = "#e84a30"; ctx.fillRect(Math.round(lx), Math.round(ly), 3, 4); px(lx + 1, ly + 1, "#ffd860"); }   // fanals que pugen
+    if (km === 400) for (let i = 0; i < 18; i++) { const u = (t + i * 29) % 80; px(x - 20 + (i * 17) % (w + 40) + Math.sin(u * 0.2 + i) * 4, y + u, i % 3 ? "#f8a8c4" : "#ffd6e4", i % 4 ? 1 : 2); }   // pètals
+    if (km === 480) {                                                                                       // flama de la torxa i focs
+      const fx = x + 75, fy = y + 4 - ((t >> 1) & 1); spark(fx, fy, "#ffd040"); px(fx, fy - 2, "#fff6b0");
+      for (let i = 0; i < 3; i++) { const u = (t + i * 17) % 36, cx = x + w * (0.15 + i * 0.35), cy = y - 6 - (i % 2) * 10; if (u < 18) for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; px(cx + Math.cos(a) * u, cy + Math.sin(a) * u * 0.8 + u * u * 0.02, ["#ff5d5d", "#ffd040", "#6ad0ff"][i]); } }
+    }
+  }
   function drawLandmarks(P) {
     const hx = W * A(), base = hillBaseA + 3;
     for (const lm of LANDMARKS) {
@@ -424,6 +440,7 @@
         clump(mx + 6, base - 2, 3, P); clump(mx + mw - 7, base - 2, 3, P);
       }
       ctx.drawImage(lmTinted(c, P), x, base + 1 - c.height);
+      drawStopFx(lm.km, x, base + 1 - c.height, w, c.height);
     }
     drawStartArch();
   }
