@@ -35,7 +35,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const send = (method, params = {}) => new Promise((res, rej) => { const n = ++id; wait.set(n, m => (m.error ? rej(new Error(method + ": " + m.error.message)) : res(m.result))); ws.send(JSON.stringify({ id: n, method, params })); });
     await send("Runtime.enable"); await send("Page.enable");
     await send("Emulation.setDeviceMetricsOverride", { width: +W, height: +H, deviceScaleFactor: 1, mobile: +W < 700 });
-    await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/` });
+    await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/${process.env.SHOT_QUERY || ""}` });
     await sleep(2500);
     if (code) {
       const r = await send("Runtime.evaluate", { expression: `(async()=>{for(const k of Object.keys(Sfx))if(typeof Sfx[k]==="function")Sfx[k]=()=>{};const $=s=>document.querySelector(s),z=ms=>new Promise(r=>setTimeout(r,ms));${code}})()`, awaitPromise: true, returnByValue: true });
