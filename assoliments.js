@@ -87,11 +87,21 @@
       `</div><h3>Assoliments ${m}/${A.length}</h3><div class="achs">` +
       A.map(a => { const on = !!S.got[a[0]], p = !on && a[4] ? a[4]() : null; return `<div class="${on ? "on" : ""}"><i>${on ? a[1] : "🔒"}</i><span><b>${a[2]}</b><small>${a[3]}${p ? ` · ${p[0].toLocaleString("ca")}/${p[1].toLocaleString("ca")}` : ""}</small></span></div>`; }).join("") + "</div>";
   }
+  let opener = null;
+  // teclat: Esc tanca i el tabulador no surt del passaport
+  document.addEventListener("keydown", e => {
+    if ($("pass").classList.contains("hide")) return;
+    if (e.key === "Escape") { e.preventDefault(); window.Ach.close(); }
+    else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === $("closepass") ? $("passbody") : $("closepass")).focus(); }
+  });
   window.Ach = {
     start, round, stamp, end,
     joker() { if (game) game.jokers++; },
     daily: day => S.daily[day],
-    open() { render(); $("pass").classList.remove("hide"); },
-    close() { $("pass").classList.add("hide"); },
+    open() {
+      queue.length = 0; $("ach").classList.add("hide");          // al passaport ja hi surten tots: els avisos no el tapen
+      opener = document.activeElement; render(); $("pass").classList.remove("hide"); $("closepass").focus();
+    },
+    close() { $("pass").classList.add("hide"); if (opener && opener.focus) opener.focus(); opener = null; },
   };
 })();
