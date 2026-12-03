@@ -35,6 +35,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div class="scanlines" aria-hidden="true"></div>
     <div class="vignette" aria-hidden="true"></div>
     <button id="snd" type="button" aria-label="So">🔊</button>
+    <div id="jok" class="hide"><button id="jpista" type="button" class="ghost">💡 Pista</button><button id="jtemps" type="button" class="ghost">⏳ +15 s</button></div>
     <div id="toast" class="hide" aria-live="polite"></div>
     <div id="banner" class="hide"><b id="bt"></b><b id="bp"></b></div>
   </div>
@@ -233,7 +234,7 @@ function clamp01(v){return v<0?0:v>1?1:v;}
 function stopTimer(){clearInterval(tm);tm=null;}
 function startTimer(){stopTimer();deadline=Date.now()+LIMIT*1000;tick();tm=setInterval(tick,200);}
 function tick(){
-  const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));curLeft=left;$("hc").style.setProperty("--f",(left/LIMIT*100).toFixed(1)+"%");
+  const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));curLeft=left;$("hc").style.setProperty("--f",(Math.min(1,left/LIMIT)*100).toFixed(1)+"%");
   $("tv").textContent=left;$("hc").classList.toggle("low",left<=10);
   if(left<=5&&left>0&&left!==lastTick){lastTick=left;Sfx.tick();}
   if(left<=0){stopTimer();expired=true;if(!busy){busy=true;finish(0,"","Temps esgotat");}}
@@ -246,14 +247,14 @@ function show(){
   $("panel").classList.remove("hide");$("qt").textContent=Q[i].q;$("qt").classList.remove("hide");$("res").classList.add("hide");
   $("a").value="";$("a").disabled=false;$("go").disabled=false;$("skip").disabled=false;
   $("ctl").classList.remove("hide");$("nx").classList.add("hide");
-  expired=false;startTimer();if(i>0)$("a").focus();
+  expired=false;jokers();$("jok").classList.remove("hide");startTimer();if(i>0)$("a").focus();
 }
 async function finish(tier,word,msg){
   clearTimeout(msgT);
   ["a","go","skip"].forEach(id=>{$(id).disabled=true;});
   const b=tier?T[tier][1]:0;
   streak=tier?streak+1:0;
-  const pressa=tier?Math.round(curLeft/LIMIT*20):0;          // 0-20 segons que sobren
+  const pressa=tier?Math.round(Math.min(curLeft,LIMIT)/LIMIT*20):0;          // 0-20 segons que sobren
   const ratxa=tier&&streak>1?Math.min(15,(streak-1)*3):0;    // encerts seguits
   const m=b+pressa+ratxa;
   base+=b;sPressa+=pressa;sRatxa+=ratxa;
@@ -269,7 +270,7 @@ async function finish(tier,word,msg){
   const line=tier?`<span style="color:${T[tier][2]}">${esc(word)}</span> · ${T[tier][0]} · +${m}`:(word?`${esc(word)} · `:"")+esc(msg||"Sense resposta")+" · +0";
   if(tier)$("panel").classList.add("hide");   // després del banner no cal el record de la resposta
   else{$("res").innerHTML=line;$("qt").classList.add("hide");$("res").classList.remove("hide");}
-  $("ctl").classList.add("hide");$("nx").classList.remove("hide");
+  $("ctl").classList.add("hide");$("jok").classList.add("hide");$("nx").classList.remove("hide");
   $("next").textContent=i===Q.length-1?"Veure resultat":"Següent";$("next").focus();
 }
 async function answer(){
@@ -290,6 +291,18 @@ function retry(word){
   clearTimeout(msgT);msgT=setTimeout(()=>{if(!busy){$("res").classList.add("hide");$("qt").classList.remove("hide");}},1600);
   busy=false;a.focus();
 }
+// ---- Comodins: una pista i 15 segons extra per partida
+let used={pista:false,temps:false};
+function jokers(){$("jpista").disabled=used.pista;$("jtemps").disabled=used.temps;}
+function hint(q){                                  // primera lletra i llargada d'una resposta comuna
+  if(q.alt)return ALTEX[1];
+  for(const t of [1,2,3,4])if(q.L[t].length){const l=q.L[t].slice(0,12);return l[Math.floor(Math.random()*l.length)];}
+  return "";
+}
+$("jpista").onclick=()=>{if(busy||used.pista)return;const w=hint(Q[i]);if(!w)return;used.pista=true;jokers();Ach.joker();
+  clearTimeout(msgT);$("res").innerHTML=`Pista: comença per <b>${esc(w[0].toUpperCase())}</b> i té ${w.length} caràcters`;$("res").classList.remove("hide");$("a").focus();};
+$("jtemps").onclick=()=>{if(busy||used.temps)return;used.temps=true;jokers();Ach.joker();deadline+=15000;tick();$("a").focus();};
+
 // ---- Resultats: cada pregunta es desplega amb totes les opcions, per raresa
 function options(h){
   if(h.q.alt){const lab=["","6-7 lletres","8-9 lletres","10-12 lletres","13 lletres o més"];
@@ -316,7 +329,7 @@ $("a").addEventListener("input",()=>{Sfx.blip();});
 $("skip").onclick=()=>{if(busy)return;busy=true;stopTimer();finish(0,"","Has passat");};
 $("next").onclick=async()=>{
   if(i<Q.length-1){i++;show();return;}
-  stopTimer();["ctl","nx","panel"].forEach(id=>$(id).classList.add("hide"));
+  stopTimer();["ctl","nx","panel","jok"].forEach(id=>$(id).classList.add("hide"));
   World.celebrate();Sfx.celebrate();
   const fin=World.distOf(base);
   const km=Math.round(fin*KM_MON);
@@ -328,17 +341,19 @@ $("next").onclick=async()=>{
   $("score").innerHTML=`Raresa <b>${base}</b> + pressa <b>${sPressa}</b> + ratxa <b>${sRatxa}</b><br>= <b>${total} punts</b>`;
   $("share").textContent=`Rarèndic\n${tiers.map(t=>["⬛","🔵","🔴","🟣","🟡"][t]).join("")}\n${total} punts · 🪵 ${km.toLocaleString("ca")} km${top?` · ${top.n}`:""}`;
   const res=Ach.end({tiers,total,km,routeKm:fin,daily:DAY});
+  dailyLabel();
   $("record").textContent=res.record?"★ Nou rècord personal!":`Rècord: ${res.best} punts`;
   if(DAY)$("share").textContent=$("share").textContent.replace("Rarèndic",`Rarèndic · Repte del ${new Date().toLocaleDateString("ca")}`);
   renderRows();
   $("end").classList.remove("hide");
 };
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copy").textContent="Copiat";}catch(e){$("copy").textContent="No s’ha pogut copiar";}};
-$("again").onclick=()=>{hist=[];DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
-const play=()=>{Sfx.unlock();$("start").classList.add("hide");World.reset();Ach.start();show();};
+$("again").onclick=()=>{hist=[];used={pista:false,temps:false};DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
+function dailyLabel(){const d=Ach.daily(dayseed());if(d!==undefined)$("daily").textContent=`Repte del dia ✓ ${d}`;}
+const play=()=>{used={pista:false,temps:false};Sfx.unlock();$("start").classList.add("hide");World.reset();Ach.start();show();};
 $("begin").onclick=play;
 $("daily").onclick=()=>{DAY=dayseed();Q=pick(DAY);play();};
-{const d=Ach.daily(dayseed());if(d!==undefined)$("daily").textContent=`Repte del dia ✓ ${d}`;}
+dailyLabel();
 $("openpass").onclick=$("endpass").onclick=()=>Ach.open();
 $("closepass").onclick=()=>Ach.close();
 $("snd").onclick=()=>{const m=Sfx.toggle();$("snd").textContent=m?"🔇":"🔊";$("snd").setAttribute("aria-label",m?"Activa el so":"Silencia");};

@@ -416,10 +416,10 @@
   function drawStopFx(km, x, y, w, h) {
     if (RM) return;
     const t = af, px = (a, b, c, s) => { ctx.fillStyle = c; ctx.fillRect(Math.round(a), Math.round(b), s || 1, s || 1); };
-    const spark = (a, b, c) => { px(a, b, c); px(a - 1, b, c); px(a + 1, b, c); px(a, b - 1, c); px(a, b + 1, c); };
-    if (km === 25) for (let i = 0; i < 6; i++) { const u = ((t + i * 11) % 60) / 60; px(x + w * (0.25 + 0.1 * i) + Math.sin(u * 7 + i) * 4, y + h * 0.4 - u * 30, i % 2 ? "#ffffff" : "#d8d8e8", 2); }   // coloms
+    const spark = (a, b, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(a) - 2, Math.round(b), 5, 1); ctx.fillRect(Math.round(a), Math.round(b) - 2, 1, 5); ctx.fillRect(Math.round(a) - 1, Math.round(b) - 1, 3, 3); };
+    if (km === 25) for (let i = 0; i < 6; i++) { const u = ((t + i * 11) % 60) / 60; const bx = x + w * (0.25 + 0.1 * i) + Math.sin(u * 7 + i) * 6, by = y + h * 0.4 - u * 34, f = (t >> 1) & 1; ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(bx), Math.round(by), 3, 2); ctx.fillRect(Math.round(bx) - 3, Math.round(by) - f * 2 + 1, 3, 1); ctx.fillRect(Math.round(bx) + 3, Math.round(by) - f * 2 + 1, 3, 1); }   // coloms
     if (km === 110) for (let i = 0; i < 5; i++) { const k = (t >> 2) + i * 7; if (k % 3) spark(x + w * (0.35 + H1(k) * 0.3), y + H1(k + 5) * h * 0.85, "#fff6b0"); }                      // llumets de la torre
-    if (km === 150) for (let i = 0; i < 4; i++) { const bx = x + ((t * (1 + i * 0.3) + i * 31) % (w + 30)) - 15, by = y - 6 - i * 3 + Math.sin((t + i * 9) * 0.15) * 2, f = (t >> 2) & 1; px(bx, by, "#2a2040"); px(bx - 1, by - f, "#2a2040"); px(bx + 1, by - f, "#2a2040"); }   // ocells
+    if (km === 150) for (let i = 0; i < 4; i++) { const bx = x + ((t * (1 + i * 0.3) + i * 31) % (w + 30)) - 15, by = y - 6 - i * 3 + Math.sin((t + i * 9) * 0.15) * 2, f = (t >> 2) & 1; for (let d = -3; d <= 3; d++) px(bx + d, by - (f ? 1 : -1) * Math.round(Math.abs(d) / 2), "#2a2040"); }   // ocells
     if (km === 200) for (let i = 0; i < 14; i++) { const u = (t * 2 + i * 23) % (w + 20); px(x - 10 + u, y + h - 3 - (i % 5) * 2 - Math.sin(u * 0.1) * 2, "#fbe4a4"); }                     // sorra que vola
     if (km === 260) for (let i = 0; i < 8; i++) { if (((t >> 3) + i) % 3) px(x + w * 0.1 + i * w * 0.11, y + h + 2 + (i % 3), "#ffffff", 2); }                                              // reflexos
     if (km === 320) for (let i = 0; i < 6; i++) { const u = ((t + i * 19) % 110) / 110, lx = x + w * (0.08 + i * 0.17) + Math.sin(u * 8 + i) * 3, ly = y + h * 0.6 - u * 55; ctx.fillStyle = "#e84a30"; ctx.fillRect(Math.round(lx), Math.round(ly), 3, 4); px(lx + 1, ly + 1, "#ffd860"); }   // fanals que pugen

@@ -3,7 +3,7 @@
   const plain = w => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/·/g, "");
   const count = s => { const m = {}; for (const c of s) m[c] = (m[c] || 0) + 1; return m; };
   const nomes = base => { const have = count(base); return w => w.length >= 5 && w !== base && Object.entries(count(w)).every(([c, n]) => (have[c] || 0) >= n); };
-  const amaga = sub => w => w.length > sub.length + 1 && w.indexOf(sub, 1) > 0;
+  const amaga = sub => w => w.length > sub.length + 1 && !w.startsWith(sub) && w.includes(sub);
   const R = [
     ["Una paraula que tingui les cinc vocals", w => "aeiou".split("").every(v => w.includes(v))],
     ["Una paraula de 9 lletres o més sense cap lletra repetida", w => w.length >= 9 && new Set(w).size === w.length],

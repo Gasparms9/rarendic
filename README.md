@@ -25,6 +25,9 @@ Les preguntes de sinònims (sinonims.js) surten de [sinonims-cat](https://github
 ## Passaport
 Segells de cada parada, 20 assoliments, rècord i Repte del dia (assoliments.js, desat al navegador).
 
+## Comodins i proves
+Una pista i +15 s per partida. `node tools/test.js` comprova totes les preguntes sense navegador.
+
 ## Com es juga
 
 Obre `index.html` en un navegador. No cal compilar ni instal·lar res: web estàtica sense build ni dependències.
