@@ -581,3 +581,8 @@ input { border-color: var(--edge); background: var(--navy2); }
 #ach i { font-size: 20px; }
 #ach small { font-size: 13px; line-height: 1; }
 #ach b { font-size: 9px; }
+
+.ov .row { flex-wrap: wrap; }
+#end .row { gap: 6px; }
+#end .row button { font-size: 9px; padding: 8px 8px; }
+#end .credit { font-size: 15px; line-height: 1.1; margin: 6px 0 0; }

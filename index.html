@@ -69,7 +69,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div id="record"></div>
     <div id="rows"></div>
     <pre id="share" class="hide"></pre>
-    <div class="row"><button id="copy" type="button">Copia</button><button id="again" class="ghost" type="button">Torna a jugar</button><button id="endpass" class="ghost" type="button">Passaport</button></div>
+    <div class="row"><button id="copy" type="button">Copia</button><button id="again" class="ghost" type="button">Torna a jugar</button><button id="endpass" class="ghost" type="button">Passaport</button><button id="postal" type="button">Postal</button></div>
     <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2. Sinònims: Softcatalà, CC BY 4.0.</p>
   </div>
 </div>
@@ -81,6 +81,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
 <script src="sinonims.js"></script>
 <script src="mon.js"></script>
 <script src="assoliments.js"></script>
+<script src="postal.js"></script>
 <script>
 // Nivells: [nom, punts, color de la raresa]
 const T={1:["Habitual",10,"#1f6fc4"],2:["Sorprenent",30,"#c93636"],3:["Excepcional",60,"#7a4fd0"],4:["Rarèndic",100,"#c08a0c"]};
@@ -352,6 +353,8 @@ $("next").onclick=async()=>{
   dailyLabel();
   $("record").textContent=res.record?"★ Nou rècord personal!":`Rècord: ${res.best} punts`;
   if(DAY)$("share").textContent=$("share").textContent.replace("Rarèndic",`Rarèndic · Repte del ${new Date().toLocaleDateString("ca")}`);
+  $("postal").textContent="Postal";
+  POSTAL={km,fin,rank:$("rank").textContent,total,tiers:[...tiers],colors:Object.fromEntries(Object.entries(T).map(([k,v])=>[k,v[2]])),daily:DAY};
   renderRows();
   $("end").classList.remove("hide");
 };
@@ -364,6 +367,8 @@ $("daily").onclick=()=>{DAY=dayseed();Q=pick(DAY);play();};
 dailyLabel();
 $("openpass").onclick=$("endpass").onclick=()=>Ach.open();
 $("closepass").onclick=()=>Ach.close();
+let POSTAL=null;
+$("postal").onclick=async()=>{if(POSTAL)$("postal").textContent=await Postal.share(POSTAL);};
 $("snd").onclick=()=>{const m=Sfx.toggle();$("snd").textContent=m?"🔇":"🔊";$("snd").setAttribute("aria-label",m?"Activa el so":"Silencia");};
 $("legend").innerHTML=[1,2,3,4].map(t=>`<div style="--c:${T[t][2]}"><i></i>${T[t][0]}<em>${T[t][1]}</em></div>`).join("");
 World.onLandmark(lm=>{Ach.stamp(lm.km);toast(`${lm.n} — ${esc(lm.l)}`);Sfx.landmark();});
