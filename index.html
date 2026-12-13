@@ -37,7 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <button id="snd" type="button" aria-label="So">🔊</button>
     <div id="jok" class="hide"><button id="jpista" type="button" class="ghost">💡 Pista</button><button id="jtemps" type="button" class="ghost">⏳ +15 s</button></div>
     <div id="toast" class="hide" aria-live="polite"></div>
-    <div id="banner" class="hide"><b id="bt"></b><b id="bp"></b></div>
+    <div id="banner" class="hide"><b id="bt"></b><b id="bp"></b></div><div id="bfx"><i></i><b></b></div>
   </div>
   <div id="dock">
     <div id="panel" class="pixframe"><div id="qt"></div><div id="res" class="hide" aria-live="polite"></div></div>
@@ -223,6 +223,7 @@ async function banner(title,sub,col,hold,chroma){
   $("bt").textContent=title;$("bp").textContent=sub;
   $("bt").classList.toggle("chroma",!!chroma);
   b.classList.remove("hide","slam");void b.offsetWidth;b.classList.add("slam");
+  const fx=$("bfx");fx.style.setProperty("--c",col);fx.style.top=(b.offsetTop+b.offsetHeight/2)+"px";fx.classList.remove("go");void fx.offsetWidth;fx.classList.add("go");
   await sleep(RM?600:hold);
   b.classList.add("hide");b.classList.remove("slam");
 }
@@ -235,6 +236,13 @@ function updateKm(km){
   const k=km!=null?km:World.km();
   $("rkm").textContent=Math.round(k*KM_MON).toLocaleString("ca")+" km";
   $("rmark").style.left=(clamp01(k/RUTA_MAX)*100).toFixed(2)+"%";
+}
+// El marcador puja d'un en un (a l'estil de Krillion) i fa un cop quan arriba
+function countUp(el,from,to){
+  if(RM||to<=from){el.textContent=to;return;}
+  el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump");
+  const t0=performance.now(),D=650;
+  (function f(now){const u=Math.min(1,(now-t0)/D);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f);})(t0);
 }
 function clamp01(v){return v<0?0:v>1?1:v;}
 
@@ -266,11 +274,12 @@ async function finish(tier,word,msg){
   const ratxa=tier&&streak>1?Math.min(15,(streak-1)*3):0;    // encerts seguits
   const m=b+pressa+ratxa;
   base+=b;sPressa+=pressa;sRatxa+=ratxa;
-  total+=m;tiers.push(tier);hist.push({q:Q[i],word,tier,m,msg});
+  const prevTotal=total;total+=m;tiers.push(tier);hist.push({q:Q[i],word,tier,m,msg});
   $("sc").textContent=total;
   Ach.round({tier,word,left:curLeft,regla:!!Q[i].regla});
   if(tier){
     Sfx.burst(tier);World.burst(tier);
+    const ab=$("a");ab.style.setProperty("--c",T[tier][2]);ab.classList.remove("ok");void ab.offsetWidth;ab.classList.add("ok");
     banner(T[tier][0].toUpperCase(),`+${b}`+(pressa?` · PRESSA +${pressa}`:"")+(ratxa?` · RATXA x${streak}`:""),T[tier][2],HOLD[tier],tier===4);
     Sfx.whoosh();
   }

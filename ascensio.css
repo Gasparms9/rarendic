@@ -282,12 +282,27 @@ html, body {
   font-size: 11px;
   color: var(--ink);
 }
-.slam { animation: slam 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.slam { animation: slam 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 @keyframes slam {
-  0% { transform: scale(2.4) rotate(-3deg); opacity: 0; }
-  60% { opacity: 1; }
-  100% { transform: scale(1) rotate(0); }
+  0% { transform: scale(2.6) rotate(-4deg); opacity: 0; filter: brightness(3); }
+  30% { transform: scale(0.9, 1.12) rotate(1.5deg); opacity: 1; filter: brightness(1.8); }
+  48% { transform: scale(1.12, 0.92) rotate(-1deg); filter: brightness(1.2); }
+  68% { transform: scale(0.98, 1.03) rotate(0.4deg); filter: brightness(1); }
+  100% { transform: scale(1) rotate(0); filter: brightness(1); }
 }
+/* anell d'impacte i espurnes que surten del rètol (a l'estil dels cops de Krillion) */
+#bfx { position: absolute; left: 50%; width: 0; height: 0; z-index: 30; pointer-events: none; }
+#bfx i, #bfx b { position: absolute; opacity: 0; }
+#bfx i { left: -20px; top: -20px; width: 40px; height: 40px; border: 3px solid #fff4dc; box-shadow: 0 0 0 2px var(--c, var(--lure)); border-radius: 50%; }
+#bfx.go i { animation: ring 0.7s steps(7, end) 0.1s both; }
+@keyframes ring { 0% { opacity: 0.95; transform: scale(0.3); } 100% { opacity: 0; transform: scale(7, 3.2); } }
+#bfx b { left: 0; top: 0; width: 4px; height: 4px; background: #fff; box-shadow: -84px -46px 0 #fff, 120px -42px 0 var(--c, var(--lure)), -60px 52px 0 var(--c, var(--lure)), 90px 56px 0 #fff, 0 -70px 0 #fff, -140px 4px 0 var(--c, var(--lure)), 150px 6px 0 #fff, 30px 70px 0 var(--c, var(--lure)); }
+#bfx.go b { animation: sparks 0.6s steps(6, end) 0.12s both; }
+@keyframes sparks { 0% { opacity: 1; transform: scale(0.25); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5); } }
+#sc.bump { animation: scbump 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes scbump { 0% { transform: scale(1); } 30% { transform: scale(1.5); color: #fff; } 100% { transform: scale(1); } }
+#a.ok { animation: okflash 0.5s ease-out; }
+@keyframes okflash { 0% { box-shadow: 0 0 0 3px var(--c, #fff), 0 0 24px var(--c, #fff); } 100% { box-shadow: none; } }
 
 /* ---------- dock inferior (pregunta + resposta, sempre visible) ---------- */
 #dock {
@@ -471,7 +486,7 @@ input.shake { animation: shake 0.38s; border-color: #b3262e; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, input.shake, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #sc.bump, input.shake, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
