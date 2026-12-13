@@ -520,7 +520,7 @@ input { border-color: var(--edge); background: var(--navy2); }
 
 /* menú d'inici */
 #start { padding-top: 0; }
-#start .senyera { height: 18px; margin: 0 -16px 12px; background: repeating-linear-gradient(180deg, #f2c94e 0 4px, #b3262e 4px 8px); border-bottom: 3px solid var(--edge); }
+#start .senyera { height: 18px; margin: 0 -16px 12px; background: repeating-linear-gradient(180deg, #f2c94e 0 2px, #b3262e 2px 4px); background-size: 100% 18px; background-repeat: no-repeat; /* 9 franges de 2 px = 5 grogues + 4 vermelles */ border-bottom: 3px solid var(--edge); }
 .subtitle { color: var(--cy2); }
 .rules { display: flex; justify-content: center; gap: 8px; margin: 10px 0 8px; flex-wrap: wrap; }
 .rules span { background: var(--navy2); border: 2px solid var(--edge); padding: 3px 8px; font-size: 17px; }
