@@ -781,6 +781,7 @@
   const CEL = { idle: [], walk: [], run: [], ant: null, launch: null, land: null, recover: null };
   const RCEL = { idle: [], wave: [], lean: null }, FLAGC = [];
   const IDLESEQ = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 0, 0, 3, 3];      // respiració; parpelleig a la 4a cel
+  const VHOP = [5, 11, 16, 18, 16, 11, 6, 2, 0];                                               // salt de victòria (raresa 3-4) en frenar
   const HOP = [3, 4, 4, 2, 0];                                                                 // saltet del tió en una fita (px per cel)
   const LEG = [[-12, 0, -1], [-6, 0.5, -1], [7, 0.25, 1], [13, 0.75, 1]];                    // x del maluc, fase, costat del genoll
 
@@ -864,7 +865,7 @@
     h.salute = Math.max(0, h.salute - dt);
     if (h.salute > 0 && !cruise && run.ph !== ANT) rd = RCEL.wave[af % 3];
     if (dt > 0) { if (cruise) h.lead = Math.min(V.lead, h.lead + Math.ceil(V.lead / 4)); else h.lead = Math.max(0, h.lead - Math.ceil(V.lead / 8)); }   // 6 px endavant en 4 fotogrames; tornada en 8
-    const hopI = af - h.hopAf, hop = hopI >= 0 && hopI < HOP.length ? HOP[hopI] : 0;
+    const hopI = af - h.hopAf, vI = af - (h.vhopAf === undefined ? -99 : h.vhopAf), hop = Math.max(hopI >= 0 && hopI < HOP.length ? HOP[hopI] : 0, vI >= 0 && vI < VHOP.length ? VHOP[vI] : 0);
     const ox = Math.round(W * A()) + h.lead - CX, oy = heroY - CY - hop;
     h.sx = ox + CX;
     const sw = 34 - hop * 2 + (cel === CEL.ant || cel === CEL.land ? 2 : 0), sx0 = ox + CX - (sw >> 1);
@@ -951,6 +952,7 @@
   // espurnes de l'escapament, darrere el tió (x limitada perquè no surtin de pantalla)
   function exhaust(tier) { const bx = Math.max(8, hero.sx - 22 || W * A() - 22); for (let i = 0; i < 4 + tier * 2; i++) spawn({ kind: "twink", tier, x: Math.max(6, bx - Math.floor(Math.random() * 20)), y: heroY - 18 + Math.floor(Math.random() * 14), life: 0.25 + Math.random() * 0.15 }); }
   function enterBrake() {
+    if (run.tier >= 3 && !RM) hero.vhopAf = af + 2;
     const V = VFX[run.tier], tier = run.tier, hx = W * A();
     run.ph = BRAKE; run.t = 0; run.dur = V.brake; camArmed = false; shakeStart(tier >= 3 ? 2 : 0);
     for (let i = 0; i < 5; i++) spawn({ kind: "puff", x: hx - 8 + Math.floor(Math.random() * 36), y: heroY - 1, vx: 25 + Math.random() * 45, vy: -4 - Math.random() * 8, life: 0.33, gnd: true });
