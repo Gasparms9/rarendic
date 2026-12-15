@@ -224,7 +224,7 @@ async function banner(title,sub,col,hold,chroma,tier){
   const b=$("banner");b.style.setProperty("--c",col);
   $("bt").textContent=title;$("bp").textContent=sub;
   $("bt").classList.toggle("chroma",!!chroma);
-  b.classList.remove("hide","slam");void b.offsetWidth;b.classList.add("slam");
+  b.classList.remove("hide","slam");b.classList.toggle("s4",tier===4);void b.offsetWidth;b.classList.add("slam");
   const fx=$("bfx");fx.style.setProperty("--c",col);fx.style.top=(b.offsetTop+b.offsetHeight/2)+"px";fx.className="";void fx.offsetWidth;if(tier)fx.className="go t"+tier;
   if(!RM){const sc=$("scene");sc.classList.remove("hit","h2","h3","h4");void sc.offsetWidth;sc.classList.add("hit","h"+(tier||2));if(tier>=3)confetti(fx,col,tier===4?46:26);}
   await sleep(RM?600:hold);
