@@ -37,7 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <button id="snd" type="button" aria-label="So">🔊</button>
     <div id="jok" class="hide"><button id="jpista" type="button" class="ghost">💡 Pista</button><button id="jtemps" type="button" class="ghost">⏳ +15 s</button></div>
     <div id="toast" class="hide" aria-live="polite"></div><div id="sr" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
-    <div id="banner" class="hide"><b id="bt"></b><b id="bp"></b></div><div id="bfx"><i></i><b></b></div><div id="fpts" aria-hidden="true"></div><div id="wpop" aria-hidden="true"></div>
+    <div id="banner" class="hide"><b id="bt"></b><b id="bp"></b></div><div id="bfx"><i></i><b></b></div><div id="fpts" aria-hidden="true"></div><div id="pcard" aria-hidden="true"><img alt=""><b></b></div><div id="wpop" aria-hidden="true"></div>
   </div>
   <div id="dock">
     <div id="panel" class="pixframe"><div id="qt"></div><div id="res" class="hide" aria-live="polite"></div></div>
@@ -490,7 +490,13 @@ $("openpass").onclick=$("endpass").onclick=()=>Ach.open();
 $("closepass").onclick=()=>Ach.close();
 $("snd").onclick=()=>{const m=Sfx.toggle();$("snd").textContent=m?"🔇":"🔊";$("snd").setAttribute("aria-label",m?"Activa el so":"Silencia");};
 $("legend").innerHTML=[1,2,3,4].map(t=>`<div style="--c:${T[t][2]}"><i></i>${T[t][0]}<em>${T[t][1]}</em></div>`).join("");
-World.onLandmark(lm=>{Ach.stamp(lm.km);toast(`${lm.n} — ${esc(lm.l)}`);Sfx.stamp();Sfx.landmark(World.landmarks().findIndex(l=>l.km===lm.km));});
+let pcT=0;
+function postcard(lm){
+  if(RM||!lm.km)return;const p=$("pcard"),im=p.querySelector("img");
+  im.onerror=()=>p.classList.remove("go");im.src=`art/lm${lm.km}.png`;p.querySelector("b").textContent=lm.s||lm.n;
+  p.classList.remove("go");void p.offsetWidth;p.classList.add("go");clearTimeout(pcT);pcT=setTimeout(()=>p.classList.remove("go"),2600);
+}
+World.onLandmark(lm=>{postcard(lm);Ach.stamp(lm.km);toast(`${lm.n} — ${esc(lm.l)}`);Sfx.stamp();Sfx.landmark(World.landmarks().findIndex(l=>l.km===lm.km));});
 World.onDist(km=>{updateKm(km);});
 World.init($("world"));{const rmh=e=>{RM=e.matches;World.setRM(e.matches);};RMQ.addEventListener?RMQ.addEventListener("change",rmh):RMQ.addListener(rmh);}
 $("rpips").innerHTML=World.landmarks().map(lm=>`<i class="pip${lm.km>=RUTA_MAX?" finish":""}" style="left:${(lm.km/RUTA_MAX*100).toFixed(2)}%" title="${esc(lm.n)}"></i>`).join("");
