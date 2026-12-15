@@ -358,7 +358,7 @@
   function drawClouds(P) {
     const fade = clamp(1.05 - Math.max(0, (cam - 380) / 60), 0.15, 1);
     for (let layer = 0; layer < 2; layer++) {
-      const par = 0.04 + layer * 0.06, sp = 150 + layer * 60, off = Math.round(cam * K * par + tt / 1000 * (RM ? 0 : 2 + layer * 2));
+      const par = 0.04 + layer * 0.06, sp = 150 + layer * 60, off = Math.round(cam * K * par + tt / 1000 * (RM ? 0 : 2 + layer * 2) + windOff * (0.5 + layer * 0.5));
       for (let k = Math.floor((off - 70) / sp); k <= Math.floor((off + W + 70) / sp); k++) {
         const r = H1(k * 5.7 + layer * 31), d = (Math.floor(r * 10) + layer * 2) % 5, c = cloudCel(d, P), x = Math.round(k * sp + r * 50 - off), y = Math.round(horizonY * (0.08 + 0.46 * H1(k * 2.3 + layer * 9)) + layer * 6);
         ctx.globalAlpha = fade; ctx.drawImage(c, x, y); ctx.globalAlpha = 1;
@@ -782,6 +782,7 @@
   const RCEL = { idle: [], wave: [], lean: null }, FLAGC = [];
   const IDLESEQ = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 0, 0, 3, 3];      // respiració; parpelleig a la 4a cel
   const VHOP = [5, 11, 16, 18, 16, 11, 6, 2, 0];                                               // salt de victòria (raresa 3-4) en frenar
+  let windOff = 0, windV = 0;                                                                      // ràfega de vent als núvols en un encert rar
   let streakLv = 0;                                                                              // ratxa actual (la posa index.html): flames a l'heroi des de 5
   const HOP = [3, 4, 4, 2, 0];                                                                 // saltet del tió en una fita (px per cel)
   const LEG = [[-12, 0, -1], [-6, 0.5, -1], [7, 0.25, 1], [13, 0.75, 1]];                    // x del maluc, fase, costat del genoll
@@ -1014,7 +1015,7 @@
   function firework(x, y, col) { spawn({ kind: "rocket", x, y: horizonY * 0.95, vx: 0, vy: -150, g: 60, life: Math.max(0.2, (horizonY * 0.95 - y) / 140), max: 1, col: "#ffe08a", fc: col }); }
   function explode(x, y, cols) { for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, s = 28 + Math.random() * 26; spawn({ kind: "px", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 38, life: 0.9 + Math.random() * 0.5, col: cols[i % cols.length], sz: 2 }); } }
   function burst(tier) {
-    tier = clamp(tier | 0, 1, 4);
+    tier = clamp(tier | 0, 1, 4); if (!RM && tier >= 2) windV = Math.max(windV, 35 * tier);
     if (RM) { gifts(tier); return; }                                  // sense moviment: només els regals
     pend = tier; pendT = nowMs;
   }
@@ -1099,6 +1100,7 @@
     const rdt = Math.min(0.05, (ts - (lastTs || ts)) / 1000); lastTs = ts; nowMs = ts;
     let dt = rdt;
     if (hitF > 0) { hitF--; dt = 0; } else if (slowMs > 0) { slowMs -= rdt * 1000; dt *= 0.35; }   // hit-stop: tota l'escena congelada N fotogrames
+    windV *= Math.pow(0.35, dt); windOff += windV * dt;
     gt += dt; tt = gt * 1000; af = Math.floor(gt * 12); if (dt > 0) rfc++;                       // rellotge d'animació a 12 fps
     if (pend && nowMs - pendT > 160) { gifts(pend); pend = 0; }                                // burst sense setDistance
     // càmera: només corre quan la seqüència l'arma (després de l'anticipació); sempre amb posicions enteres al dibuix
