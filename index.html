@@ -303,13 +303,13 @@ function show(){
   busy=false;clearTimeout(msgT);
   $("rd").textContent=`${i+1}/${Q.length}`;countUp($("sc"),total,total);
   const pn=$("panel");pn.classList.remove("hide","qin");void pn.offsetWidth;if(!RM)pn.classList.add("qin");$("qt").textContent=Q[i].q;$("qt").classList.remove("hide");$("res").classList.add("hide");
-  $("a").value="";$("a").disabled=false;$("go").disabled=false;$("skip").disabled=false;
+  $("a").value="";ready();$("a").disabled=false;$("go").disabled=false;$("skip").disabled=false;
   $("ctl").classList.remove("hide");$("nx").classList.add("hide");
   expired=false;jokers();$("jok").classList.remove("hide");startTimer();if(i>0)$("a").focus();
 }
 async function finish(tier,word,msg){
   clearTimeout(msgT);$("scene").classList.remove("urgent");
-  ["a","go","skip"].forEach(id=>{$(id).disabled=true;});
+  ["a","go","skip"].forEach(id=>{$(id).disabled=true;});$("go").classList.remove("ready");
   const b=tier?T[tier][1]:0;
   const hadStreak=streak;streak=tier?streak+1:0;renderStreak(hadStreak);
   const pressa=tier?Math.round(Math.min(curLeft,LIMIT)/LIMIT*20):0;          // 0-20 segons que sobren
@@ -355,7 +355,7 @@ function perque(q,raw){
   return "no és vàlida";
 }
 function retry(word){
-  vib(70);Sfx.buzz();const a=$("a");a.classList.remove("bad");void a.offsetWidth;a.classList.add("bad");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake");a.value="";
+  vib(70);Sfx.buzz();const a=$("a");a.classList.remove("bad");void a.offsetWidth;a.classList.add("bad");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake");a.value="";ready();
   $("res").innerHTML=`«${esc(word)}» ${perque(Q[i],word)}`;$("qt").classList.add("hide");$("res").classList.remove("hide");
   clearTimeout(msgT);msgT=setTimeout(()=>{if(!busy){$("res").classList.add("hide");$("qt").classList.remove("hide");}},2200);
   busy=false;a.focus();
@@ -394,7 +394,9 @@ function renderRows(){
 }
 $("go").onclick=answer;
 $("a").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();answer();}});
-$("a").addEventListener("input",()=>{Sfx.blip();});
+// tecleig: l'input fa un cop breu i RESPON s'encén quan hi ha alguna cosa escrita
+function ready(){$("go").classList.toggle("ready",!!$("a").value.trim()&&!$("a").disabled);}
+$("a").addEventListener("input",()=>{Sfx.blip();ready();if(RM)return;const a=$("a");a.classList.remove("typ");void a.offsetWidth;a.classList.add("typ");});
 $("skip").onclick=()=>{if(busy)return;busy=true;stopTimer();finish(0,"","Has passat");};
 $("next").onclick=async()=>{
   if(i<Q.length-1){i++;show();return;}

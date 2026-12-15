@@ -379,6 +379,11 @@ body.daily #hl small::after { content: " ★"; }
 body.daily #eh { color: #c08a0c; text-shadow: 2px 2px 0 #fff3d6; }
 #dstk { margin: 4px 0 0; text-align: center; font-family: "Press Start 2P", monospace; font-size: 10px; color: #c08a0c; text-shadow: 1px 1px 0 #fff3d6; animation: dstk 1.2s steps(2, end) infinite; }
 @keyframes dstk { 50% { filter: brightness(1.5); } }
+/* tecleig: cop a l'input i RESPON encès quan hi ha text */
+#a.typ { animation: typpop 0.14s steps(2, end); }
+@keyframes typpop { 0% { transform: scale(1.025); box-shadow: 0 0 0 3px rgba(31, 95, 154, 0.55); } 100% { transform: none; box-shadow: none; } }
+#go.ready { animation: goready 0.9s steps(2, end) infinite; }
+@keyframes goready { 0% { box-shadow: 0 0 0 0 rgba(255, 210, 74, 0.9); } 100% { box-shadow: 0 0 0 5px rgba(255, 210, 74, 0); } }
 /* pips de ruta encesos */
 .pip.hit { background: #ffd24a; box-shadow: 0 0 5px rgba(255, 210, 74, 0.95); }
 .pip.pop { animation: pippop 0.6s steps(6, end); }
@@ -574,7 +579,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
