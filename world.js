@@ -954,6 +954,15 @@
       spawn({ kind: "gift", tier, x: bx, y: by, vx, vy, g: gG, life: 2.3 + Math.random() * 0.5, bounce: 1, gy, gnd: false, landed: false, rot: i & 3 });
     }
   }
+  // segell d'arribada a una fita: anell + estrella d'impacte sobre l'heroi, escalat per raresa (no bloqueja res, <0,5 s)
+  function stamp() {
+    const t = clamp(run.tier | 0, 1, 4), sx = hero.sx || W * A(), sy = heroY - 14;
+    if (RM) { spawn({ kind: "pop", x: sx, y: sy, life: 0.05 }); return; }
+    spawn({ kind: "shock", tier: t, x: sx, y: sy, life: 0.42 });
+    if (t >= 2) spawn({ kind: "impact", x: sx, y: sy - 12, life: 0.3 });
+    if (t >= 3) hitF = Math.max(hitF, 2);
+    if (t >= 4) for (let k = 0; k < 2; k++) spawn({ kind: "puff", x: sx - 14 + k * 28, y: sy + 8, life: 0.35 });
+  }
   function firework(x, y, col) { spawn({ kind: "rocket", x, y: horizonY * 0.95, vx: 0, vy: -150, g: 60, life: Math.max(0.2, (horizonY * 0.95 - y) / 140), max: 1, col: "#ffe08a", fc: col }); }
   function explode(x, y, cols) { for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, s = 28 + Math.random() * 26; spawn({ kind: "px", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 38, life: 0.9 + Math.random() * 0.5, col: cols[i % cols.length], sz: 2 }); } }
   function burst(tier) {
@@ -1046,7 +1055,7 @@
     }
     if (dt > 0) camVel = lerp(camVel, (cam - pc) / dt, 0.5);
     updateRun(dt);
-    while (reached < LANDMARKS.length && cam >= LANDMARKS[reached].km - 0.01) { const lm = LANDMARKS[reached]; reached++; hero.salute = 1.8; if (!RM) hero.hopAf = af; if (onLmCb) onLmCb(lm); if (lm.km >= RUTA_MAX) celebrate(); }
+    while (reached < LANDMARKS.length && cam >= LANDMARKS[reached].km - 0.01) { const lm = LANDMARKS[reached]; reached++; hero.salute = 1.8; if (!RM) hero.hopAf = af; if (onLmCb) onLmCb(lm); stamp(); if (lm.km >= RUTA_MAX) celebrate(); }
     const ki = Math.round(cam); if (ki !== lastKm) { lastKm = ki; if (onDistCb) onDistCb(cam); }
     for (let i = queue.length - 1; i >= 0; i--) if (nowMs >= queue[i].t) { const q = queue.splice(i, 1)[0]; q.fn(); }
     updateParts(dt);

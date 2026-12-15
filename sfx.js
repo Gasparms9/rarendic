@@ -89,6 +89,7 @@
   Sfx.land = t => { noise(0.22, 0.1, 0, "highpass", 2500); tone(140, 60, 0.14, "sine", 0.12 + t * 0.02, 0.08); };
 
   // campaneta en creuar una fita
+  Sfx.stamp = () => { noise(0.08, 0.12, 0, "lowpass", 600); tone(330, 220, 0.12, "square", 0.08); };
   Sfx.landmark = () => { tone(880, null, 0.1, "triangle", 0.13); tone(1175, null, 0.16, "triangle", 0.13, 0.09); };
 
   // fanfàrria final
