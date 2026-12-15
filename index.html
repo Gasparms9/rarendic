@@ -290,6 +290,10 @@ function clamp01(v){return v<0?0:v>1?1:v;}
 
 // ---- Temporitzador
 function stopTimer(){clearInterval(tm);tm=null;}
+// primera vegada: l'input explica com respondre fins a la primera resposta de la vida
+let ESTRENA=false;try{ESTRENA=!localStorage.getItem("rarendic.vist");}catch(e){}
+function estrena(){if(ESTRENA)$("a").placeholder="Escriu i prem Enter ↵";}
+function estrenaFi(){if(!ESTRENA)return;ESTRENA=false;$("a").placeholder="Escriu aquí";try{localStorage.setItem("rarendic.vist","1");}catch(e){}}
 // pantalla encesa durant la partida (si el navegador ho permet); es torna a demanar en tornar a la pestanya
 let wl=null;
 async function keepAwake(on){try{if(on&&"wakeLock" in navigator&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null;});}else if(!on&&wl){await wl.release();wl=null;}}catch(e){wl=null;}}
@@ -300,7 +304,7 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){if(tm&&!busy)hidAt=Date.now();}
   else if(hidAt){deadline+=Date.now()-hidAt;hidAt=0;if(tm)tick();}
 });
-function startTimer(){hidAt=0;keepAwake(true);stopTimer();deadline=Date.now()+LIMIT*1000;tick();tm=setInterval(tick,200);}
+function startTimer(){estrena();hidAt=0;keepAwake(true);stopTimer();deadline=Date.now()+LIMIT*1000;tick();tm=setInterval(tick,200);}
 function tick(){if(hidAt)return;
   const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));curLeft=left;$("hc").style.setProperty("--f",(Math.min(1,left/LIMIT)*100).toFixed(1)+"%");
   $("tv").textContent=left;$("hc").classList.toggle("low",left<=10);
@@ -318,7 +322,7 @@ function show(){
   $("ctl").classList.remove("hide");$("nx").classList.add("hide");
   expired=false;jokers();$("jok").classList.remove("hide");startTimer();if(i>0)$("a").focus();
 }
-async function finish(tier,word,msg){
+async function finish(tier,word,msg){estrenaFi();
   clearTimeout(msgT);$("scene").classList.remove("urgent");
   ["a","go","skip"].forEach(id=>{$(id).disabled=true;});$("go").classList.remove("ready");
   const b=tier?T[tier][1]:0;
