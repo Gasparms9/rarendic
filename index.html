@@ -284,6 +284,7 @@ function startTimer(){stopTimer();deadline=Date.now()+LIMIT*1000;tick();tm=setIn
 function tick(){
   const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));curLeft=left;$("hc").style.setProperty("--f",(Math.min(1,left/LIMIT)*100).toFixed(1)+"%");
   $("tv").textContent=left;$("hc").classList.toggle("low",left<=10);
+  $("scene").classList.toggle("urgent",left<=5&&left>0);
   if(left<=5&&left>0&&left!==lastTick){lastTick=left;Sfx.tick();}
   if(left<=0){stopTimer();expired=true;if(!busy){busy=true;finish(0,"","Temps esgotat");}}
 }
@@ -298,7 +299,7 @@ function show(){
   expired=false;jokers();$("jok").classList.remove("hide");startTimer();if(i>0)$("a").focus();
 }
 async function finish(tier,word,msg){
-  clearTimeout(msgT);
+  clearTimeout(msgT);$("scene").classList.remove("urgent");
   ["a","go","skip"].forEach(id=>{$(id).disabled=true;});
   const b=tier?T[tier][1]:0;
   const hadStreak=streak;streak=tier?streak+1:0;renderStreak(hadStreak);
