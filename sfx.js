@@ -80,6 +80,22 @@
   Sfx.drain = () => { tone(420, 300, 0.12, "triangle", 0.08, 0); tone(300, 180, 0.16, "triangle", 0.08, 0.1); };
   const lastAt = {}; const gate = (k, ms) => { const n = performance.now(); if (n - (lastAt[k] || 0) < ms) return false; lastAt[k] = n; return true; };   // evita que els sons s'apilin
   Sfx.trail = () => { if (gate("trail", 300)) tone(260, 520, 0.18, "triangle", 0.04); };
+  // Llit musical per capes que creix amb la ratxa: arpegi (2+), baix (4+), címbal (6+). Para en trencar-se la ratxa.
+  const ARP = [262, 330, 392, 523, 392, 330, 262, 196];
+  let bedT = null, bedStep = 0, bedLevel = 0;
+  function bedTick() {
+    if (muted || (typeof document !== "undefined" && document.hidden)) return;
+    const s = bedStep++ % 8;
+    if (bedLevel >= 1) tone(ARP[s], ARP[s], 0.2, "triangle", 0.035);
+    if (bedLevel >= 2 && s % 2 === 0) tone(ARP[0] / 2, ARP[0] / 2, 0.22, "sine", 0.06);
+    if (bedLevel >= 3) noise(0.04, 0.03, 0, "highpass", 6000);
+  }
+  Sfx.bed = n => {
+    bedLevel = n >= 6 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0;
+    if (bedLevel && !bedT) { bedStep = 0; bedT = setInterval(bedTick, 250); }
+    else if (!bedLevel && bedT) { clearInterval(bedT); bedT = null; }
+  };
+  Sfx.debug = () => ({ level: bedLevel, running: !!bedT, step: bedStep, muted });
   Sfx.tick = () => tone(1250, 1250, 0.03, "square", 0.07);
 
   // xiuxiueig en ascendir

@@ -261,7 +261,7 @@ function confetti(fx,col,n){
 function renderStreak(had){
   const s=$("stk"),n=Math.min(5,streak);
   [...s.children].forEach((p,k)=>{p.classList.toggle("on",k<n);p.style.setProperty("--d",(k*0.06)+"s");});
-  s.classList.toggle("gold",streak>=5);
+  s.classList.toggle("gold",streak>=5);Sfx.bed(streak);
   if(streak>=3){setTimeout(()=>Sfx.streak(streak),300);s.classList.remove("pulse");void s.offsetWidth;s.classList.add("pulse");}
   if(!RM&&streak>=5){const sc=$("scene");sc.classList.remove("hit","h2","h3","h4");void sc.offsetWidth;sc.classList.add("hit","h2");}
   if(!RM&&streak>=7){clearTimeout(cfT);cfT=setTimeout(()=>confetti($("bfx"),"#ffd24a",22),250);}
@@ -391,7 +391,7 @@ $("a").addEventListener("input",()=>{Sfx.blip();});
 $("skip").onclick=()=>{if(busy)return;busy=true;stopTimer();finish(0,"","Has passat");};
 $("next").onclick=async()=>{
   if(i<Q.length-1){i++;show();return;}
-  stopTimer();["ctl","nx","panel","jok"].forEach(id=>$(id).classList.add("hide"));
+  stopTimer();Sfx.bed(0);["ctl","nx","panel","jok"].forEach(id=>$(id).classList.add("hide"));
   World.celebrate();Sfx.celebrate();
   const fin=World.distOf(base);
   const km=Math.round(fin*KM_MON);
