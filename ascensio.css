@@ -250,6 +250,8 @@ html, body {
 }
 @keyframes toastIn { to { right: 8px; } }
 #toast b { color: var(--lure); font-weight: 400; }
+#toast.tw { animation: twtype 0.9s steps(22, end) both; }
+@keyframes twtype { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
 /* ---------- banner de raresa ---------- */
 #banner {
@@ -592,7 +594,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #stk.snap i, #record.rec, #cdn, #pcard, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #toast.tw, #stk.snap i, #record.rec, #cdn, #pcard, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 

@@ -232,8 +232,8 @@ async function banner(title,sub,col,hold,chroma,tier){
   b.classList.add("hide");b.classList.remove("slam");
 }
 let toastT=null;
-function toast(html){
-  const t=$("toast");t.innerHTML=html;t.classList.remove("hide");
+function toast(html,tw){
+  const t=$("toast");t.innerHTML=html;t.classList.remove("hide","tw");if(tw&&!RM){void t.offsetWidth;t.classList.add("tw");}
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hide"),2600);
 }
 function updateKm(km){
@@ -498,7 +498,7 @@ function postcard(lm){
   im.onerror=()=>p.classList.remove("go");im.src=`art/lm${lm.km}.png`;p.querySelector("b").textContent=lm.s||lm.n;
   p.classList.remove("go");void p.offsetWidth;p.classList.add("go");clearTimeout(pcT);pcT=setTimeout(()=>p.classList.remove("go"),2600);
 }
-World.onLandmark(lm=>{postcard(lm);Ach.stamp(lm.km);toast(`${lm.n} — ${esc(lm.l)}`);Sfx.stamp();Sfx.landmark(World.landmarks().findIndex(l=>l.km===lm.km));});
+World.onLandmark(lm=>{postcard(lm);Ach.stamp(lm.km);toast(`${lm.n} — ${esc(lm.l)}`,true);Sfx.stamp();Sfx.landmark(World.landmarks().findIndex(l=>l.km===lm.km));});
 World.onDist(km=>{updateKm(km);});
 World.init($("world"));{const rmh=e=>{RM=e.matches;World.setRM(e.matches);};RMQ.addEventListener?RMQ.addEventListener("change",rmh):RMQ.addListener(rmh);}
 $("rpips").innerHTML=World.landmarks().map(lm=>`<i class="pip${lm.km>=RUTA_MAX?" finish":""}" style="left:${(lm.km/RUTA_MAX*100).toFixed(2)}%" title="${esc(lm.n)}"></i>`).join("");
