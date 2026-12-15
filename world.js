@@ -980,6 +980,8 @@
     if (RM) { spawn({ kind: "pop", x: sx, y: sy, life: 0.05 }); return; }
     spawn({ kind: "stamp", tier: t, x: sx, y: heroY, life: 0.6, late: true });
     if (t >= 2) spawn({ kind: "impact", x: sx, y: sy - 12, life: 0.3, late: true });
+    const nf = [0, 6, 8, 11, 15][t], sk = ["#f2c9a0", "#d9a273", "#a8734a"], sh = ["#d6407f", "#3d8fd9", "#ffd24a", "#7fbf3a", "#ffffff", "#ff8a3d"];
+    for (let k = 0; k < nf; k++) spawn({ kind: "fan", x: sx + 26 + Math.random() * Math.max(10, W - sx - 44), y: heroY + 1 + Math.floor(Math.random() * 9), life: 1.1 + Math.random() * 0.5, ph: Math.random() * 6, skin: sk[k % 3], shirt: sh[k % 6], late: true });   // públic que celebra l'arribada
     if (t >= 3) hitF = Math.max(hitF, 2);
     if (t >= 4) for (let k = 0; k < 2; k++) spawn({ kind: "puff", x: sx - 14 + k * 28, y: sy + 8, life: 0.35 });
   }
@@ -1012,6 +1014,7 @@
       switch (p.kind) {
         case "puff": { const i = Math.min(3, Math.floor(f * 4)); if (i < 3) ctx.drawImage(FX.puff[i], x - 5, y - 5); break; }
         case "fire": { const i = Math.min(4, Math.floor(f * 5)), c = FX.fire[i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
+        case "fan": { const hop = Math.round(Math.abs(Math.sin(tt / 1000 * 11 + p.ph)) * 3), arms = (af + (p.ph | 0)) & 1, fy = y - hop; if (p.life < 0.25 && (rfc & 1)) break; ctx.fillStyle = p.shirt; ctx.fillRect(x - 1, fy - 4, 3, 4); ctx.fillStyle = p.skin; ctx.fillRect(x - 1, fy - 7, 3, 3); ctx.fillRect(x - 2, fy - (arms ? 8 : 5), 1, 3); ctx.fillRect(x + 2, fy - (arms ? 8 : 5), 1, 3); ctx.fillStyle = "#2a1822"; ctx.fillRect(x - 1, fy, 1, 1); ctx.fillRect(x + 1, fy, 1, 1); break; }
         case "stamp": { const [halo, flash] = FX.stamp[p.tier], dx = x - (halo.width >> 1), dy = y - (halo.height >> 1); if (f < 0.15) ctx.drawImage(flash, dx, dy); ctx.globalAlpha = 1 - f * 0.7; ctx.drawImage(halo, dx, dy); ctx.globalAlpha = 1; break; }
         case "shock": { const i = p.late ? 3 + (f > 0.45 ? 1 : 0) : Math.min(4, Math.floor(f * 5)), c = FX.shock[p.tier][i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
         case "impact": { const i = Math.min(2, Math.floor(f * 3)), c = FX.impact[i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
