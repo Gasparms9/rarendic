@@ -393,6 +393,7 @@ function renderRows(){
   }).join("");
 }
 $("go").onclick=answer;
+addEventListener("pointermove",e=>{World.setPointer((e.clientX/innerWidth)*2-1);},{passive:true});
 $("a").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();answer();}});
 // tecleig: l'input fa un cop breu i RESPON s'encén quan hi ha alguna cosa escrita
 function ready(){$("go").classList.toggle("ready",!!$("a").value.trim()&&!$("a").disabled);}
