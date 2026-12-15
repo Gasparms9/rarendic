@@ -374,6 +374,8 @@ button:active { transform: translateY(2px); box-shadow: 0 0 0 2px var(--edge), i
 button.ghost { background: var(--navy); color: var(--ink); padding: 6px 12px; }
 input:focus-visible, button:focus-visible { outline: 3px solid #1f5f9a; outline-offset: 2px; }
 input.shake { animation: shake 0.38s; border-color: #b3262e; }
+input.bad { animation: badflash 0.5s ease-out; }
+@keyframes badflash { 0% { background: #b3262e; box-shadow: 0 0 0 3px #b3262e, 0 0 18px #b3262e; } 100% { box-shadow: none; } }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-5px); }
@@ -501,7 +503,7 @@ input.shake { animation: shake 0.38s; border-color: #b3262e; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #scene.hit, #sc.bump, input.shake, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
