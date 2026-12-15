@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div class="vignette" aria-hidden="true"></div>
     <button id="snd" type="button" aria-label="So">🔊</button>
     <div id="jok" class="hide"><button id="jpista" type="button" class="ghost">💡 Pista</button><button id="jtemps" type="button" class="ghost">⏳ +15 s</button></div>
-    <div id="toast" class="hide" aria-live="polite"></div>
+    <div id="toast" class="hide" aria-live="polite"></div><div id="sr" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="banner" class="hide"><b id="bt"></b><b id="bp"></b></div><div id="bfx"><i></i><b></b></div><div id="fpts" aria-hidden="true"></div><div id="wpop" aria-hidden="true"></div>
   </div>
   <div id="dock">
@@ -279,6 +279,8 @@ function juice(tier,word,m,col){
   void w.offsetWidth;w.className="go t"+tier;
   const wd=$("world");wd.classList.remove("punch","p2","p3","p4");void wd.offsetWidth;wd.classList.add("punch","p"+Math.max(2,tier));
 }
+// Avís per a lectors de pantalla: el resultat de cada resposta i la ratxa
+function announce(t){const s=$("sr");s.textContent="";setTimeout(()=>{s.textContent=t;},30);}
 function clamp01(v){return v<0?0:v>1?1:v;}
 
 // ---- Temporitzador
@@ -313,6 +315,7 @@ async function finish(tier,word,msg){
   const prevTotal=total;total+=m;tiers.push(tier);hist.push({q:Q[i],word,tier,m,msg});
   $("sc").textContent=total;
   Ach.round({tier,word,left:curLeft,regla:!!Q[i].regla});
+  announce(tier?`${T[tier][0]}: ${word}. ${m} punts${streak>1?`. Ratxa de ${streak}`:""}.`:`${msg||"Sense resposta"}. 0 punts.`);
   if(tier){
     Sfx.burst(tier);World.burst(tier);
     const ab=$("a");ab.style.setProperty("--c",T[tier][2]);ab.classList.remove("ok");void ab.offsetWidth;ab.classList.add("ok");
