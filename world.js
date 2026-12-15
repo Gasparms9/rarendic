@@ -849,6 +849,10 @@
     ctx.drawImage(litCel(FLAGC[Math.floor(tt / (cruise ? 62.5 : 125)) & 3], PL), rcx + rd.tipx - 21, rcy + 3);
     if (cruise && !RM) {                                              // pols de les potes i guspires, a cada cel (no cada fotograma)
       if (af !== h.lastDust && af % 2 === 0) { h.lastDust = af; spawn({ kind: "puff", x: ox + CX - 18, y: heroY - 2, life: 0.33, gnd: true }); }
+      if (V.trail && af !== h.lastTr) {                              // estela de guspires del color de la raresa, cada cel; creix amb la raresa
+        h.lastTr = af; const tc = GCOL[run.tier];
+        for (let i = 0; i < V.trail; i++) spawn({ kind: "px", x: ox + CX - 20 - Math.floor(Math.random() * 6), y: heroY - 3 - Math.floor(Math.random() * 16), vx: -(40 + Math.random() * 50), vy: 0, g: 0, life: 0.28 + Math.random() * 0.2, col: tc[i % tc.length], sz: run.tier >= 3 ? 2 : 1 });
+      }
       if (V.spark && af !== h.lastTw && af % 3 === 0) { h.lastTw = af; spawn({ kind: "twink", tier: run.tier, x: ox + CX - 22 + Math.floor(Math.random() * 40), y: heroY - 8 - Math.floor(Math.random() * 30), life: 0.33 }); }
     }
   }
@@ -857,10 +861,10 @@
   const GCOL = [null, ["#7fbf3a", "#c3e88d", "#ffffff"], ["#ff8a3d", "#ffc08a", "#ffd24a"], ["#d6407f", "#ff9cc4", "#ffe27a"], ["#ffd24a", "#fff4a8", "#ff8a4a", "#ffffff"]];
   // Paràmetres per raresa (1..4). hit = fotogrames (60 Hz) d'hit-stop de TOTA l'escena; flash = fotogrames de pantalla blanca
   const VFX = [null,
-    { ant: 0.25, launch: 0.10, brake: 0.30, lead: 5, ghosts: 2, lines: 10, flash: 0, hit: 0, shake: 0, spark: 0, wave: 54, land: 1 },
-    { ant: 0.25, launch: 0.10, brake: 0.34, lead: 6, ghosts: 2, lines: 16, flash: 0, hit: 0, shake: 2, spark: 1, wave: 66, land: 1 },
-    { ant: 0.30, launch: 0.12, brake: 0.40, lead: 7, ghosts: 3, lines: 24, flash: 2, hit: 4, shake: 3, spark: 1, wave: 86, land: 2 },
-    { ant: 0.33, launch: 0.15, brake: 0.50, lead: 8, ghosts: 3, lines: 34, flash: 4, hit: 7, shake: 4, spark: 2, wave: 110, land: 2 }];
+    { ant: 0.25, launch: 0.10, brake: 0.30, lead: 5, ghosts: 2, lines: 10, flash: 0, hit: 0, shake: 0, spark: 0, trail: 0, wave: 54, land: 1 },
+    { ant: 0.25, launch: 0.10, brake: 0.34, lead: 6, ghosts: 2, lines: 16, flash: 0, hit: 0, shake: 2, spark: 1, trail: 2, wave: 66, land: 1 },
+    { ant: 0.30, launch: 0.12, brake: 0.40, lead: 7, ghosts: 3, lines: 24, flash: 2, hit: 4, shake: 3, spark: 1, trail: 3, wave: 86, land: 2 },
+    { ant: 0.33, launch: 0.15, brake: 0.50, lead: 8, ghosts: 3, lines: 34, flash: 4, hit: 7, shake: 4, spark: 2, trail: 5, wave: 110, land: 2 }];
   const SHAKE = [null, null, [1, -1, 1, 0], [2, -2, 1, -1, 1, 0], [3, -3, 2, -2, 2, -1, 1, -1, 1, 0]];   // desplaçaments enters fixos, un per fotograma
   let camVel = 0, camArmed = false, camStart = 0, gt = 0, tt = 0, af = 0, rfc = 0, hitF = 0, slowMs = 0, flashF = 0, shakeTab = null, shakeI = 0, pend = 0, pendT = 0;
   // camí d'esprint: arrencada ràpida (~0,15 s), velocitat de creuer constant i frenada curta (~0,35 s)
