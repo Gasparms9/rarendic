@@ -98,6 +98,14 @@
     start, round, stamp, end,
     joker() { if (game) game.jokers++; },
     daily: day => S.daily[day],
+    // dies seguits amb el repte del dia fet (si avui encara no s'ha fet, compta des d'ahir)
+    dailyStreak() {
+      const key = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+      const d = new Date(); let n = 0;
+      if (S.daily[key(d)] === undefined) d.setDate(d.getDate() - 1);
+      while (S.daily[key(d)] !== undefined) { n++; d.setDate(d.getDate() - 1); }
+      return n;
+    },
     open() {
       queue.length = 0; $("ach").classList.add("hide");          // al passaport ja hi surten tots: els avisos no el tapen
       opener = document.activeElement; render(); $("pass").classList.remove("hide"); $("closepass").focus();

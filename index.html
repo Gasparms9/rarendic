@@ -51,7 +51,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div class="legend" id="legend"></div>
     <p class="bonus">Com més rara la paraula, més lluny arribes. Respondre de pressa i encadenar encerts dona punts extra.</p>
     <div class="row"><button id="begin" type="button" class="bigbtn">Comença la volta</button></div>
-    <div class="row"><button id="daily" type="button">Repte del dia</button><button id="openpass" class="ghost" type="button">Passaport</button></div>
+    <div class="row"><button id="daily" type="button">Repte del dia</button><button id="openpass" class="ghost" type="button">Passaport</button></div><div id="dstk" class="hide" aria-live="polite"></div>
     <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2. Sinònims: Softcatalà, CC BY 4.0.</p>
   </div>
   <div id="ach" class="hide" role="status"></div>
@@ -462,7 +462,7 @@ function reveal(km){
 }
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copy").textContent="Copiat";}catch(e){$("copy").textContent="No s’ha pogut copiar";}};
 $("again").onclick=()=>{document.body.classList.remove("daily");rvT.forEach(clearTimeout);rvT=[];$("end").classList.remove("revealing");clearTimeout(cfT);cfT=0;hist=[];used={pista:false,temps:false};DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;renderStreak(0);sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
-function dailyLabel(){const d=Ach.daily(dayseed());if(d!==undefined)$("daily").textContent=`Repte del dia ✓ ${d}`;}
+function dailyLabel(){const d=Ach.daily(dayseed());if(d!==undefined)$("daily").textContent=`Repte del dia ✓ ${d}`;const n=Ach.dailyStreak(),s=$("dstk");s.classList.toggle("hide",n<2);s.textContent=n>=2?`★ ${n} dies seguits`:"";}
 // Pantalla d'inici viva: el tió i l'enxaneta corren en bucle (cels del món), sòl que passa; res si RM (imatge fixa)
 (function(){
   const cv=$("srun");if(!cv)return;const g=cv.getContext("2d");g.imageSmoothingEnabled=false;let raf=0,t0=0;
