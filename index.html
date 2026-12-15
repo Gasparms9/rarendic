@@ -243,10 +243,11 @@ function updateKm(km){
 }
 // El marcador puja d'un en un (a l'estil de Krillion) i fa un cop quan arriba
 function countUp(el,from,to){
+  el._cu=(el._cu||0)+1;
   if(RM||to<=from){el.textContent=to;return;}
   el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump");
-  const t0=performance.now(),D=650;
-  (function f(now){const u=Math.min(1,(now-t0)/D);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f);})(t0);
+  const t0=performance.now(),D=650,tk=el._cu=(el._cu||0)+1;
+  (function f(now){if(el._cu!==tk)return;const u=Math.min(1,(now-t0)/D);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f);})(t0);
 }
 // confeti de píxels que surt del rètol (raresa 3-4)
 function confetti(fx,col,n){
@@ -297,7 +298,7 @@ function tick(){
 // ---- Joc
 function show(){
   busy=false;clearTimeout(msgT);
-  $("rd").textContent=`${i+1}/${Q.length}`;$("sc").textContent=total;
+  $("rd").textContent=`${i+1}/${Q.length}`;countUp($("sc"),total,total);
   $("panel").classList.remove("hide");$("qt").textContent=Q[i].q;$("qt").classList.remove("hide");$("res").classList.add("hide");
   $("a").value="";$("a").disabled=false;$("go").disabled=false;$("skip").disabled=false;
   $("ctl").classList.remove("hide");$("nx").classList.add("hide");
@@ -313,7 +314,7 @@ async function finish(tier,word,msg){
   const m=b+pressa+ratxa;
   base+=b;sPressa+=pressa;sRatxa+=ratxa;
   const prevTotal=total;total+=m;tiers.push(tier);hist.push({q:Q[i],word,tier,m,msg});
-  $("sc").textContent=total;
+  countUp($("sc"),prevTotal,total);
   Ach.round({tier,word,left:curLeft,regla:!!Q[i].regla});
   announce(tier?`${T[tier][0]}: ${word}. ${m} punts${streak>1?`. Ratxa de ${streak}`:""}.`:`${msg||"Sense resposta"}. 0 punts.`);
   if(tier){
