@@ -78,6 +78,8 @@
   // tic suau dels últims 5 segons
   Sfx.streak = n => { const k = Math.min(4, n - 2); for (let j = 0; j < k; j++) tone(520 * Math.pow(1.26, j + (n > 5 ? 2 : 0)), 520 * Math.pow(1.26, j + 1 + (n > 5 ? 2 : 0)), 0.09, "square", 0.07, j * 0.07); };
   Sfx.drain = () => { tone(420, 300, 0.12, "triangle", 0.08, 0); tone(300, 180, 0.16, "triangle", 0.08, 0.1); };
+  const lastAt = {}; const gate = (k, ms) => { const n = performance.now(); if (n - (lastAt[k] || 0) < ms) return false; lastAt[k] = n; return true; };   // evita que els sons s'apilin
+  Sfx.trail = () => { if (gate("trail", 300)) tone(260, 520, 0.18, "triangle", 0.04); };
   Sfx.tick = () => tone(1250, 1250, 0.03, "square", 0.07);
 
   // xiuxiueig en ascendir

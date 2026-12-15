@@ -210,7 +210,7 @@ function pick(seed,n=10){
 const dayseed=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();};
 let Q=pick(Math.floor(Math.random()*4294967296));   // 10 preguntes a l’atzar a cada partida
 
-const LIMIT=30,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const LIMIT=30,RMQ=matchMedia("(prefers-reduced-motion:reduce)");let RM=RMQ.matches;
 let DAY=0,i=0,total=0,base=0,streak=0,sPressa=0,sRatxa=0,curLeft=30,tiers=[],busy=true,tm=null,deadline=0,expired=false,hist=[],msgT=null,lastTick=0;
 
 // ---- Distància (La Travessa): la càmera avança amb els punts
@@ -427,7 +427,7 @@ $("snd").onclick=()=>{const m=Sfx.toggle();$("snd").textContent=m?"🔇":"🔊";
 $("legend").innerHTML=[1,2,3,4].map(t=>`<div style="--c:${T[t][2]}"><i></i>${T[t][0]}<em>${T[t][1]}</em></div>`).join("");
 World.onLandmark(lm=>{Ach.stamp(lm.km);toast(`${lm.n} — ${esc(lm.l)}`);Sfx.stamp();Sfx.landmark();});
 World.onDist(km=>{updateKm(km);});
-World.init($("world"));
+World.init($("world"));RMQ.addEventListener("change",e=>{RM=e.matches;World.setRM(e.matches);});
 $("rpips").innerHTML=World.landmarks().map(lm=>`<i class="pip${lm.km>=RUTA_MAX?" finish":""}" style="left:${(lm.km/RUTA_MAX*100).toFixed(2)}%" title="${esc(lm.n)}"></i>`).join("");
 $("rd").textContent=`1/${Q.length}`;
 $("panel").classList.add("hide");

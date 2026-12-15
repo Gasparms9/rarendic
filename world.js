@@ -4,7 +4,7 @@
    i, si existeixen, es substitueixen per art/<nom>.png (generat amb codixel, MIT). */
 (function () {
   "use strict";
-  const RM = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let RM = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
   const RUTA_MAX = 480, K = 8, ANCHOR = 0.34;
   window.RUTA_MAX = RUTA_MAX;   // l'usa index.html (barra de ruta)
   // Posició horitzontal de l'heroi: surt de l'esquerra (línia de sortida) i s'acomoda al 34 % en els primers ~20 km
@@ -923,7 +923,7 @@
     const V = VFX[run.tier];
     run.t += dt;
     if (run.ph === ANT) { run.dim = run.tier === 4 ? 0.12 : 0; if (run.t >= run.dur) enterLaunch(); }
-    else if (run.ph === LAUNCH) { if (run.t >= run.dur) { run.ph = SPRINT; run.t = 0; } }
+    else if (run.ph === LAUNCH) { if (run.t >= run.dur) { run.ph = SPRINT; run.t = 0; if (window.Sfx && Sfx.trail) Sfx.trail(); } }
     else if (run.ph === BRAKE) { run.dim = 0; if (run.t >= run.dur) run.ph = IDLE; }
     run.e = camArmed && camDur > 0 ? 1 : 0;
   }
@@ -1092,7 +1092,7 @@
       else if (run.ph === ANT) run.tier = Math.max(run.tier, tier);
       else startRun(tier);
     },
-    burst, celebrate,
+    setRM(v) { RM = !!v; }, burst, celebrate,
     onLandmark(cb) { onLmCb = cb; }, onDist(cb) { onDistCb = cb; },
     reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; camArmed = false; run.ph = IDLE; run.e = 0; run.dim = 0; camVel = 0; pend = 0; hitF = 0; slowMs = 0; flashF = 0; shakeTab = null; hero.lead = 0; reached = 1; lastKm = -1; parts.length = 0; queue.length = 0; },
     km() { return cam; },
