@@ -697,6 +697,12 @@
       ctx.fillStyle = "rgba(255,170,70," + (0.09 * heat).toFixed(3) + ")"; ctx.fillRect(0, 0, W, H);
       for (let k = 0; k < 9; k++) { const y = horizonY + 2 + k * 3 + Math.sin(t * 2 + k) * 1, x0 = ((H1(k * 6.1) * W + t * 9 * (k % 2 ? 1 : -1)) % W + W) % W; ctx.fillStyle = "rgba(255,238,190," + (0.22 * heat).toFixed(3) + ")"; ctx.fillRect(Math.round(x0), Math.round(y), 14 + (k % 3) * 8, 1); ctx.fillRect(Math.round((x0 + 40) % W), Math.round(y + 1), 10, 1); }
     }
+    const lant = clamp(1 - Math.abs(cam - 325) / 30, 0, 1);
+    if (lant > 0) {                                                  // fanalets que pugen a la Gran Muralla
+      const n = Math.round(14 * lant), WW = W + 20;
+      for (let k = 0; k < n; k++) { const x = (((H1(k * 2.9) * WW - cam * K * 0.12 + Math.sin(t * 0.6 + k * 1.7) * 6) % WW) + WW) % WW - 10, y = H * 0.9 - ((H1(k * 6.7) * H * 0.9 + t * (6 + (k % 3) * 3)) % (H * 0.85)), fl = (Math.floor(t * 8 + k) & 3) === 0;
+        ctx.fillStyle = "rgba(255,150,50,0.28)"; ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 7, 8); ctx.fillStyle = fl ? "#ffe9a0" : "#ff9a3c"; ctx.fillRect(Math.round(x), Math.round(y), 3, 4); ctx.fillStyle = "#c93636"; ctx.fillRect(Math.round(x), Math.round(y) + 4, 3, 1); }
+    }
     if (petal > 0) {
       const n = Math.round(45 * petal), WW = W + 30;
       for (let k = 0; k < n; k++) { const sp = 10 + (k % 4) * 5, x = (((H1(k * 4.3) * WW - cam * K * 0.25 - t * 9 + Math.sin(t * 1.3 + k) * 8) % WW) + WW) % WW - 15, y = (H1(k * 8.1) * (H + 10) + t * sp) % (H + 10) - 5; ctx.fillStyle = k % 3 === 0 ? "#ffd1e6" : k % 3 === 1 ? "#ffffff" : "#ff9cc4"; ctx.fillRect(Math.round(x), Math.round(y), 2, (k & 1) ? 1 : 2); }
