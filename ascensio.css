@@ -390,6 +390,10 @@ body.daily #eh { color: #c08a0c; text-shadow: 2px 2px 0 #fff3d6; }
 @keyframes typpop { 0% { transform: scale(1.025); box-shadow: 0 0 0 3px rgba(31, 95, 154, 0.55); } 100% { transform: none; box-shadow: none; } }
 #go.ready { animation: goready 0.9s steps(2, end) infinite; }
 @keyframes goready { 0% { box-shadow: 0 0 0 0 rgba(255, 210, 74, 0.9); } 100% { box-shadow: 0 0 0 5px rgba(255, 210, 74, 0); } }
+/* barra de progrés del passaport */
+.pbar { height: 8px; margin: 2px 0 8px; background: #d8c8a4; box-shadow: 0 0 0 2px #3a1c10; }
+.pbar i { display: block; height: 100%; width: var(--w); background: repeating-linear-gradient(90deg, #f2b422 0 6px, #d99a10 6px 8px); animation: pbfill 0.9s steps(12, end) both; }
+@keyframes pbfill { from { width: 0; } to { width: var(--w); } }
 /* última ronda */
 #hl.last { animation: lastpulse 0.9s steps(2, end) infinite; }
 #hl.last b { color: #ffd24a; text-shadow: 0 0 6px rgba(255, 210, 74, 0.9); }
@@ -599,7 +603,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #hl.last, #tstrip i, #toast.tw, #stk.snap i, #record.rec, #cdn, #pcard, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, .pbar i, #hl.last, #tstrip i, #toast.tw, #stk.snap i, #record.rec, #cdn, #pcard, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
