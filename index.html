@@ -218,12 +218,13 @@ const HOLD={1:1500,2:1700,3:2100,4:2900};
 const sleep=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
 
 // ---- Banner, toast i ruta (km) ----
-async function banner(title,sub,col,hold,chroma){
+async function banner(title,sub,col,hold,chroma,tier){
   const b=$("banner");b.style.setProperty("--c",col);
   $("bt").textContent=title;$("bp").textContent=sub;
   $("bt").classList.toggle("chroma",!!chroma);
   b.classList.remove("hide","slam");void b.offsetWidth;b.classList.add("slam");
-  const fx=$("bfx");fx.style.setProperty("--c",col);fx.style.top=(b.offsetTop+b.offsetHeight/2)+"px";fx.classList.remove("go");void fx.offsetWidth;fx.classList.add("go");
+  const fx=$("bfx");fx.style.setProperty("--c",col);fx.style.top=(b.offsetTop+b.offsetHeight/2)+"px";fx.className="";void fx.offsetWidth;fx.className="go t"+(tier||1);
+  if(!RM&&tier){const sc=$("scene");sc.classList.remove("hit");void sc.offsetWidth;sc.classList.add("hit","h"+tier);if(tier>=3)confetti(fx,col,tier===4?46:26);}
   await sleep(RM?600:hold);
   b.classList.add("hide");b.classList.remove("slam");
 }
@@ -243,6 +244,15 @@ function countUp(el,from,to){
   el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump");
   const t0=performance.now(),D=650;
   (function f(now){const u=Math.min(1,(now-t0)/D);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f);})(t0);
+}
+// confeti de píxels que surt del rètol (raresa 3-4)
+function confetti(fx,col,n){
+  const cols=[col,"#fff4dc","#ffd24a","#ff9cc4","#7fd6ff"];
+  for(let i=0;i<n;i++){
+    const p=document.createElement("u"),a=Math.random()*Math.PI*2,r=60+Math.random()*130;
+    p.style.cssText=`--x:${Math.round(Math.cos(a)*r)}px;--y:${Math.round(Math.sin(a)*r*0.8-40)}px;--d:${(0.7+Math.random()*0.6).toFixed(2)}s;background:${cols[i%cols.length]}`;
+    fx.appendChild(p);setTimeout(()=>p.remove(),1500);
+  }
 }
 function clamp01(v){return v<0?0:v>1?1:v;}
 
@@ -280,7 +290,7 @@ async function finish(tier,word,msg){
   if(tier){
     Sfx.burst(tier);World.burst(tier);
     const ab=$("a");ab.style.setProperty("--c",T[tier][2]);ab.classList.remove("ok");void ab.offsetWidth;ab.classList.add("ok");
-    banner(T[tier][0].toUpperCase(),`+${b}`+(pressa?` · PRESSA +${pressa}`:"")+(ratxa?` · RATXA x${streak}`:""),T[tier][2],HOLD[tier],tier===4);
+    banner(T[tier][0].toUpperCase(),`+${b}`+(pressa?` · PRESSA +${pressa}`:"")+(ratxa?` · RATXA x${streak}`:""),T[tier][2],HOLD[tier],tier===4,tier);
     Sfx.whoosh();
   }
   World.setDistance(World.distOf(base),{animate:true});

@@ -304,6 +304,21 @@ html, body {
 #a.ok { animation: okflash 0.5s ease-out; }
 @keyframes okflash { 0% { box-shadow: 0 0 0 3px var(--c, #fff), 0 0 24px var(--c, #fff); } 100% { box-shadow: none; } }
 
+/* més impacte a l'encert segons la raresa (t1..t4) */
+#bfx.t3 i, #bfx.t4 i { border-width: 4px; }
+#bfx.go.t2 i, #bfx.go.t3 i, #bfx.go.t4 i { animation-name: ring; }
+#bfx.t3 b, #bfx.t4 b { width: 6px; height: 6px; }
+#bfx.go.t3 b, #bfx.go.t4 b { animation-name: sparks2; }
+@keyframes sparks2 { 0% { opacity: 1; transform: scale(0.2); } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(2.4); } }
+#bfx u { position: absolute; left: 0; top: 0; width: 5px; height: 5px; animation: conf var(--d, 1s) steps(8, end) both; }
+@keyframes conf { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), calc(var(--y) + 60px)); opacity: 0; } }
+#scene.hit.h2 { animation: hit2 0.25s steps(5, end); }
+#scene.hit.h3 { animation: hit3 0.4s steps(8, end); }
+#scene.hit.h4 { animation: hit4 0.6s steps(12, end); }
+@keyframes hit2 { 0%,100% { transform: none; } 25% { transform: translate(2px, -1px); } 50% { transform: translate(-2px, 1px); } 75% { transform: translate(1px, 0); } }
+@keyframes hit3 { 0%,100% { transform: none; } 15% { transform: translate(-4px, 2px); } 35% { transform: translate(4px, -2px); } 55% { transform: translate(-3px, 1px); } 75% { transform: translate(2px, -1px); } }
+@keyframes hit4 { 0%,100% { transform: none; filter: none; } 8% { transform: translate(-6px, 3px); filter: brightness(2.2); } 25% { transform: translate(6px, -3px); filter: brightness(1.5); } 42% { transform: translate(-5px, 2px); } 60% { transform: translate(4px, -2px); } 80% { transform: translate(-2px, 1px); } }
+
 /* ---------- dock inferior (pregunta + resposta, sempre visible) ---------- */
 #dock {
   position: relative;
@@ -486,7 +501,7 @@ input.shake { animation: shake 0.38s; border-color: #b3262e; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #sc.bump, input.shake, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #scene.hit, #sc.bump, input.shake, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
