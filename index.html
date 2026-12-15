@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
   </div>
   <div id="start" class="ov pixframe">
     <h1 class="title" aria-label="Rarèndic"><span class="t-ghost t-cyan">RARÈNDIC</span><span class="t-ghost t-pink">RARÈNDIC</span><span class="t-main">RARÈNDIC</span></h1>
-    <div class="subtitle">La Volta al Món</div>
+    <div class="subtitle">La Volta al Món</div><canvas id="srun" width="150" height="62" aria-hidden="true"></canvas>
     <div class="rules"><span>10 preguntes</span><span>30 s cadascuna</span></div>
     <div class="legend" id="legend"></div>
     <p class="bonus">Com més rara la paraula, més lluny arribes. Respondre de pressa i encadenar encerts dona punts extra.</p>
@@ -458,6 +458,21 @@ function reveal(km){
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copy").textContent="Copiat";}catch(e){$("copy").textContent="No s’ha pogut copiar";}};
 $("again").onclick=()=>{rvT.forEach(clearTimeout);rvT=[];$("end").classList.remove("revealing");clearTimeout(cfT);cfT=0;hist=[];used={pista:false,temps:false};DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;renderStreak(0);sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
 function dailyLabel(){const d=Ach.daily(dayseed());if(d!==undefined)$("daily").textContent=`Repte del dia ✓ ${d}`;}
+// Pantalla d'inici viva: el tió i l'enxaneta corren en bucle (cels del món), sòl que passa; res si RM (imatge fixa)
+(function(){
+  const cv=$("srun");if(!cv)return;const g=cv.getContext("2d");g.imageSmoothingEnabled=false;let raf=0,t0=0;
+  function draw(ts){
+    const C=World.cels(),gy=54,fr=Math.floor(ts/83),cel=RM?C.CEL.idle[0]:C.CEL.run[fr%6],rd=RM?C.RCEL.idle[0]:C.RCEL.lean;
+    g.clearRect(0,0,150,62);
+    g.fillStyle="#7a4a24";g.fillRect(0,gy+1,150,2);g.fillStyle="#3b6b2a";g.fillRect(0,gy+3,150,8);
+    if(!RM)for(let k=0;k<9;k++){g.fillStyle="#f2c94e";g.fillRect(((k*19-ts*0.09)%150+150)%150,gy+5+(k%3)*2,5,1);}
+    const ox=34,oy=gy-cel.c.height+1;
+    g.drawImage(cel.c,ox,oy);const rx=ox+cel.rx-2,ry=oy+cel.ry-18;g.drawImage(rd.c,rx,ry);
+    g.drawImage(C.FLAGC[Math.floor(ts/62)&3],rx+rd.tipx-21,ry+3);
+  }
+  function loop(ts){if($("start").classList.contains("hide")){raf=0;return;}draw(ts);if(!RM)raf=requestAnimationFrame(loop);}
+  try{raf=requestAnimationFrame(loop);}catch(e){}
+})();
 const play=async()=>{
   if(!window.LEXIC){const b=$("begin"),t=b.textContent;b.disabled=true;b.textContent="Carregant…";await window.LEXIC_READY;b.disabled=false;b.textContent=t;}   // lexic.js (1,4 MB) carrega en segon pla
   used={pista:false,temps:false};Sfx.unlock();$("start").classList.add("hide");World.reset();Ach.start();show();};
