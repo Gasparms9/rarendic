@@ -1153,7 +1153,7 @@
       else if (run.ph === ANT) run.tier = Math.max(run.tier, tier);
       else startRun(tier);
     },
-    setRM(v) { RM = !!v; }, fail, meteor, idea, setPointer(u) { parT = RM ? 0 : Math.max(-1, Math.min(1, u)); }, setStreak(n) { streakLv = n | 0; }, burst, celebrate,
+    setRM(v) { RM = !!v; }, fail, meteor, idea, skyTop() { const s = getPal(cam).sky; return s && s[0]; }, setPointer(u) { parT = RM ? 0 : Math.max(-1, Math.min(1, u)); }, setStreak(n) { streakLv = n | 0; }, burst, celebrate,
     onLandmark(cb) { onLmCb = cb; }, onDist(cb) { onDistCb = cb; },
     reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; camArmed = false; run.ph = IDLE; run.e = 0; run.dim = 0; camVel = 0; pend = 0; hitF = 0; slowMs = 0; flashF = 0; shakeTab = null; hero.lead = 0; reached = 1; lastKm = -1; streakLv = 0; parts.length = 0; queue.length = 0; },
     km() { return cam; },
