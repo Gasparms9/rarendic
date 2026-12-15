@@ -66,6 +66,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div id="big"></div>
     <div id="lm"></div>
     <div id="score"></div>
+    <div id="tstrip" aria-hidden="true"></div>
     <div id="record"></div>
     <div id="rows"></div>
     <pre id="share" class="hide"></pre>
@@ -415,6 +416,7 @@ $("next").onclick=async()=>{
   const res=Ach.end({tiers,total,km,routeKm:fin,daily:DAY});
   dailyLabel();
   $("record").textContent=res.record?"★ Nou rècord personal!":`Rècord: ${res.best} punts`;
+  $("tstrip").innerHTML=tiers.map((t,k)=>`<i class="t${t}" style="--k:${k}"></i>`).join("");
   {const rc=$("record");rc.classList.remove("rec");if(res.record){rc.textContent="★ Nou rècord personal! ↑";if(!RM){void rc.offsetWidth;rc.classList.add("rec");}rvT.push(setTimeout(()=>{Sfx.streak(9);vib([30,40,30]);},900));}}
   if(DAY)$("share").textContent=$("share").textContent.replace("Rarèndic",`Rarèndic · Repte del ${new Date().toLocaleDateString("ca")}`);
   lastRun={km,total,top,rank:$("rank").textContent,tiers:[...tiers],daily:!!DAY};

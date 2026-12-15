@@ -594,7 +594,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #toast.tw, #stk.snap i, #record.rec, #cdn, #pcard, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #tstrip i, #toast.tw, #stk.snap i, #record.rec, #cdn, #pcard, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
@@ -698,6 +698,10 @@ input { border-color: var(--edge); background: var(--navy2); }
 .achs i { font-style: normal; font-size: 24px; }
 .achs b { display: block; font-weight: 400; font-size: 19px; }
 .achs small { font-size: 15px; }
+#tstrip { display: flex; justify-content: center; gap: 4px; margin: 6px 0 4px; }
+#tstrip i { width: 16px; height: 16px; background: #8a7a62; box-shadow: 0 0 0 2px #3a1c10, 2px 2px 0 2px rgba(58, 28, 16, 0.35); animation: tspop 0.3s steps(3, end) both; animation-delay: calc(0.5s + var(--k) * 0.09s); }
+#tstrip i.t1 { background: #2e6fd0; } #tstrip i.t2 { background: #c8372d; } #tstrip i.t3 { background: #8a3fc8; } #tstrip i.t4 { background: #f2b422; }
+@keyframes tspop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 #record { font-size: 19px; color: #3d7a22; }
 #record.rec { display: inline-block; animation: recpop 1.4s steps(14, end) both; }
 @keyframes recpop { 0% { transform: scale(0.2) rotate(-8deg); filter: brightness(3); } 25% { transform: scale(1.35) rotate(3deg); filter: brightness(1.8); } 45% { transform: scale(1); filter: none; text-shadow: 0 0 8px #ffd24a; } 100% { transform: scale(1); text-shadow: 0 0 0 #ffd24a; filter: none; } }
