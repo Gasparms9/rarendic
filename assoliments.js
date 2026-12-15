@@ -83,7 +83,7 @@
       `<div class="stats"><span><b>${S.games}</b>partides</span><span><b>${S.best}</b>rècord</span><span><b>${S.words.length}</b>paraules</span><span><b>${Math.round(S.km).toLocaleString("ca")}</b>km</span></div>` +
       (S.rares.length ? `<h3>Les teves Rarèndic (${S.rares.length})</h3><p class="rares">${S.rares.slice(-40).reverse().map(w => `<span>${w.replace(/[&<>"]/g, "")}</span>`).join(" ")}</p>` : "") +
       `<h3>Segells ${n}/${lms.length}</h3><div class="stamps">` +
-      lms.map(l => `<figure class="${S.stamps[l.km] ? "on" : ""}">${ART[l.km] ? `<img src="art/${ART[l.km]}.png" alt="">` : "<img src=\"art/castell.png\" alt=\"\">"}<figcaption>${S.stamps[l.km] ? l.s : "?"}</figcaption></figure>`).join("") +
+      lms.map((l, ix) => `<figure style="--i:${ix}" class="${S.stamps[l.km] ? "on" : ""}">${ART[l.km] ? `<img src="art/${ART[l.km]}.png" alt="">` : "<img src=\"art/castell.png\" alt=\"\">"}<figcaption>${S.stamps[l.km] ? l.s : "?"}</figcaption></figure>`).join("") +
       `</div><h3>Assoliments ${m}/${A.length}</h3><div class="achs">` +
       A.map(a => { const on = !!S.got[a[0]], p = !on && a[4] ? a[4]() : null; return `<div class="${on ? "on" : ""}"><i>${on ? a[1] : "🔒"}</i><span><b>${a[2]}</b><small>${a[3]}${p ? ` · ${p[0].toLocaleString("ca")}/${p[1].toLocaleString("ca")}` : ""}</small></span></div>`; }).join("") + "</div>";
   }
