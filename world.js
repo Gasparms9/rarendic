@@ -1020,6 +1020,7 @@
     pend = tier; pendT = nowMs;
   }
   // núvol de mala sort sobre l'heroi en fallar (res si RM)
+  function meteor() { if (RM) return; const x0 = W * (0.25 + Math.random() * 0.7), y0 = horizonY * (0.08 + Math.random() * 0.3); spawn({ kind: "meteor", x: x0, y: y0, vx: -75 - Math.random() * 40, vy: 30 + Math.random() * 14, life: 0.9, late: true }); }
   function fail() { if (RM) return; spawn({ kind: "gloom", x: (hero.sx || W * A()) - 2, y: heroY - 58, life: 1.5, late: true }); }
   function celebrate() { for (let k = 0; k < 14; k++) queue.push({ t: nowMs + k * 220, fn: () => firework(W * (0.1 + Math.random() * 0.8), horizonY * (0.1 + Math.random() * 0.5), GCOL[4]) }); if (!RM) { flashF = 4; shakeStart(3); } }
   function updateParts(dt) {
@@ -1043,6 +1044,7 @@
       switch (p.kind) {
         case "puff": { const i = Math.min(3, Math.floor(f * 4)); if (i < 3) ctx.drawImage(FX.puff[i], x - 5, y - 5); break; }
         case "fire": { const i = Math.min(4, Math.floor(f * 5)), c = FX.fire[i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
+        case "meteor": { const L = Math.max(0, p.life) / p.max, hx = x, hy = y; for (let k = 0; k < 9; k++) { const tx = Math.round(hx + k * 3), ty = Math.round(hy - k * 1.2); ctx.fillStyle = k < 2 ? "#ffffff" : k < 5 ? "#cfe0ff" : "#8fa4d4"; ctx.globalAlpha = Math.min(1, L * 2.2) * (1 - k / 11); ctx.fillRect(tx, ty, k < 3 ? 2 : 1, 1); } ctx.globalAlpha = 1; break; }
         case "gloom": { const cy = y + Math.round(Math.sin(tt / 1000 * 3) * 1); if (p.life < 0.3 && (rfc & 1)) break; ctx.fillStyle = "#3d3a46"; ctx.fillRect(x - 12, cy + 3, 24, 5); ctx.fillStyle = "#6a6670"; ctx.fillRect(x - 15, cy + 1, 30, 5); ctx.fillRect(x - 9, cy - 2, 16, 4); ctx.fillStyle = "#8a8690"; ctx.fillRect(x - 6, cy - 1, 8, 1); ctx.fillStyle = "#8fa4d4"; for (let k = 0; k < 4; k++) ctx.fillRect(x - 11 + k * 7, cy + 9 + ((Math.floor(tt / 60) * 3 + k * 5) % 15), 1, 3); break; }
         case "fan": { const hop = Math.round(Math.abs(Math.sin(tt / 1000 * 11 + p.ph)) * 3), arms = (af + (p.ph | 0)) & 1, fy = y - hop; if (p.life < 0.25 && (rfc & 1)) break; ctx.fillStyle = p.shirt; ctx.fillRect(x - 1, fy - 4, 3, 4); ctx.fillStyle = p.skin; ctx.fillRect(x - 1, fy - 7, 3, 3); ctx.fillRect(x - 2, fy - (arms ? 8 : 5), 1, 3); ctx.fillRect(x + 2, fy - (arms ? 8 : 5), 1, 3); ctx.fillStyle = "#2a1822"; ctx.fillRect(x - 1, fy, 1, 1); ctx.fillRect(x + 1, fy, 1, 1); break; }
         case "stamp": { const [halo, flash] = FX.stamp[p.tier], dx = x - (halo.width >> 1), dy = y - (halo.height >> 1); if (f < 0.15) ctx.drawImage(flash, dx, dy); ctx.globalAlpha = 1 - f * 0.7; ctx.drawImage(halo, dx, dy); ctx.globalAlpha = 1; break; }
@@ -1101,6 +1103,7 @@
     let dt = rdt;
     if (hitF > 0) { hitF--; dt = 0; } else if (slowMs > 0) { slowMs -= rdt * 1000; dt *= 0.35; }   // hit-stop: tota l'escena congelada N fotogrames
     windV *= Math.pow(0.35, dt); windOff += windV * dt;
+    if (!RM && dt > 0 && Math.random() < dt / 7 && getPal(cam).night > 0.4) meteor();                  // estels fugaços a la nit
     gt += dt; tt = gt * 1000; af = Math.floor(gt * 12); if (dt > 0) rfc++;                       // rellotge d'animació a 12 fps
     if (pend && nowMs - pendT > 160) { gifts(pend); pend = 0; }                                // burst sense setDistance
     // càmera: només corre quan la seqüència l'arma (després de l'anticipació); sempre amb posicions enteres al dibuix
@@ -1147,7 +1150,7 @@
       else if (run.ph === ANT) run.tier = Math.max(run.tier, tier);
       else startRun(tier);
     },
-    setRM(v) { RM = !!v; }, fail, setStreak(n) { streakLv = n | 0; }, burst, celebrate,
+    setRM(v) { RM = !!v; }, fail, meteor, setStreak(n) { streakLv = n | 0; }, burst, celebrate,
     onLandmark(cb) { onLmCb = cb; }, onDist(cb) { onDistCb = cb; },
     reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; camArmed = false; run.ph = IDLE; run.e = 0; run.dim = 0; camVel = 0; pend = 0; hitF = 0; slowMs = 0; flashF = 0; shakeTab = null; hero.lead = 0; reached = 1; lastKm = -1; streakLv = 0; parts.length = 0; queue.length = 0; },
     km() { return cam; },
