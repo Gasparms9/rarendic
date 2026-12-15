@@ -958,8 +958,8 @@
   function stamp() {
     const t = clamp(run.tier | 0, 1, 4), sx = hero.sx || W * A(), sy = heroY - 14;
     if (RM) { spawn({ kind: "pop", x: sx, y: sy, life: 0.05 }); return; }
-    spawn({ kind: "shock", tier: t, x: sx, y: sy, life: 0.42 });
-    if (t >= 2) spawn({ kind: "impact", x: sx, y: sy - 12, life: 0.3 });
+    spawn({ kind: "shock", tier: t, x: sx, y: sy, life: 0.42, late: true });
+    if (t >= 2) spawn({ kind: "impact", x: sx, y: sy - 12, life: 0.3, late: true });
     if (t >= 3) hitF = Math.max(hitF, 2);
     if (t >= 4) for (let k = 0; k < 2; k++) spawn({ kind: "puff", x: sx - 14 + k * 28, y: sy + 8, life: 0.35 });
   }
@@ -985,13 +985,14 @@
       if (p.kind === "rocket" && Math.random() < 0.8) spawn({ kind: "px", x: p.x, y: p.y, vx: (Math.random() - 0.5) * 6, vy: 10, life: 0.3, col: "#ffcf5c", sz: 1 });
     }
   }
-  function drawParts() {
+  function drawParts(late) {
     for (const p of parts) {
+      if (!!p.late !== !!late) continue;                                // les partícules «late» (segell) es dibuixen per damunt de l'estela
       const f = 1 - p.life / p.max, x = Math.round(p.x), y = Math.round(p.y);
       switch (p.kind) {
         case "puff": { const i = Math.min(3, Math.floor(f * 4)); if (i < 3) ctx.drawImage(FX.puff[i], x - 5, y - 5); break; }
         case "fire": { const i = Math.min(4, Math.floor(f * 5)), c = FX.fire[i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
-        case "shock": { const i = Math.min(4, Math.floor(f * 5)), c = FX.shock[p.tier][i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
+        case "shock": { const i = p.late ? 3 + (f > 0.45 ? 1 : 0) : Math.min(4, Math.floor(f * 5)), c = FX.shock[p.tier][i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
         case "impact": { const i = Math.min(2, Math.floor(f * 3)), c = FX.impact[i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
         case "pop": { const c = FX.impact[0]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
         case "twink": { const i = Math.min(3, Math.floor(f * 4)); if (i < 3) ctx.drawImage(FX.twink[p.tier][i], x - 3, y - 3); break; }
@@ -1064,7 +1065,7 @@
     drawSky(P); drawStarsMoon(); drawAurora(); drawClouds(P); drawFar(P); drawHills(P, PAR.hillB, hillBaseB, 15, 3.1, false); drawFlyers(); drawVehicles(); drawHills(P, PAR.hillA, hillBaseA, 19, 7.7, true);
     drawLandmarks(P); drawGround(P, gg); if (gg) drawRiver(P, gg); drawDrac(); drawNear(P, gg); drawProps(P); drawPlazas(P); drawRoad(P, gg); if (gg) drawBridge(P, gg);
     if (run.dim > 0.01) { ctx.globalAlpha = run.dim; ctx.fillStyle = "#0a0620"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    drawHero(dt); drawFg(P, gg); drawParts(); drawSpeed(); drawAmbient(); drawSnow();
+    drawHero(dt); drawFg(P, gg); drawParts(false); drawSpeed(); drawParts(true); drawAmbient(); drawSnow();
     if (flashF > 0) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); flashF--; }          // flaix GBA: pantalla blanca N fotogrames exactes
     present();
   }
