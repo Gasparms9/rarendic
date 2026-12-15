@@ -299,7 +299,7 @@ function tick(){
 function show(){
   busy=false;clearTimeout(msgT);
   $("rd").textContent=`${i+1}/${Q.length}`;countUp($("sc"),total,total);
-  $("panel").classList.remove("hide");$("qt").textContent=Q[i].q;$("qt").classList.remove("hide");$("res").classList.add("hide");
+  const pn=$("panel");pn.classList.remove("hide","qin");void pn.offsetWidth;if(!RM)pn.classList.add("qin");$("qt").textContent=Q[i].q;$("qt").classList.remove("hide");$("res").classList.add("hide");
   $("a").value="";$("a").disabled=false;$("go").disabled=false;$("skip").disabled=false;
   $("ctl").classList.remove("hide");$("nx").classList.add("hide");
   expired=false;jokers();$("jok").classList.remove("hide");startTimer();if(i>0)$("a").focus();
