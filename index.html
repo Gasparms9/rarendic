@@ -69,7 +69,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div id="record"></div>
     <div id="rows"></div>
     <pre id="share" class="hide"></pre>
-    <div class="row" id="endbtns"><button id="copy" type="button">Copia</button><button id="again" class="ghost" type="button">Torna a jugar</button><button id="endpass" class="ghost" type="button">Passaport</button></div>
+    <div class="row" id="endbtns"><button id="copy" type="button">Copia</button><button id="img" class="ghost" type="button">Imatge</button><button id="again" class="ghost" type="button">Torna a jugar</button><button id="endpass" class="ghost" type="button">Passaport</button></div>
     <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2. Sinònims: Softcatalà, CC BY 4.0.</p>
   </div>
 </div>
@@ -406,9 +406,36 @@ $("next").onclick=async()=>{
   dailyLabel();
   $("record").textContent=res.record?"★ Nou rècord personal!":`Rècord: ${res.best} punts`;
   if(DAY)$("share").textContent=$("share").textContent.replace("Rarèndic",`Rarèndic · Repte del ${new Date().toLocaleDateString("ca")}`);
+  lastRun={km,total,top,rank:$("rank").textContent,tiers:[...tiers],daily:!!DAY};
   renderRows();
   $("end").classList.remove("hide");
   reveal(km);
+};
+// Targeta de compartir en PNG (canvas): ruta, rang, quilòmetres i una tira amb la raresa de cada resposta
+let lastRun=null;
+function shareCard(r){
+  const c=document.createElement("canvas");c.width=720;c.height=420;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+  const sky=g.createLinearGradient(0,0,0,420);sky.addColorStop(0,"#2a1b4d");sky.addColorStop(0.55,"#d6407f");sky.addColorStop(1,"#ffb45e");g.fillStyle=sky;g.fillRect(0,0,720,420);
+  g.fillStyle="#3b6b2a";g.fillRect(0,350,720,70);g.fillStyle="#7a4a24";g.fillRect(0,350,720,10);
+  for(let k=0;k<26;k++){g.fillStyle=k%3?"#fff4dc":"#ffd24a";g.fillRect((k*97)%720,(k*53)%170+20,k%4?2:4,k%4?2:4);}   // estels
+  const f=(px,col,x,y,al="center")=>{g.font=`${px}px "Press Start 2P", monospace`;g.textAlign=al;g.fillStyle="#1d0c08";g.fillText(col[0],x+3,y+3);g.fillStyle=col[1];g.fillText(col[0],x,y);};
+  f(26,["RARÈNDIC · LA VOLTA AL MÓN","#fff4dc"],360,56);
+  f(60,[r.km.toLocaleString("ca")+" km","#ffd24a"],360,150);
+  f(22,[r.rank,"#fff4dc"],360,198);
+  if(r.top)f(14,[`${r.top.n} — ${r.top.l}`,"#ffe9b8"],360,232);
+  const n=r.tiers.length,w=44,gap=8,x0=360-(n*(w+gap)-gap)/2;
+  r.tiers.forEach((t,k)=>{g.fillStyle="#1d0c08";g.fillRect(x0+k*(w+gap)-3,262-3,w+6,w+6);g.fillStyle=t?T[t][2]:"#5a4a5a";g.fillRect(x0+k*(w+gap),262,w,w);});
+  f(22,[`${r.total} punts`+(r.daily?" · repte del dia":""),"#fff4dc"],360,370);
+  f(11,[(location.host+location.pathname).replace(/index\.html$/,"").replace(/\/$/,""),"#fff4dc"],360,404);
+  return c;
+}
+$("img").onclick=()=>{
+  if(!lastRun)return;const c=shareCard(lastRun);
+  c.toBlob(async b=>{
+    const file=new File([b],"rarendic.png",{type:"image/png"});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:$("share").textContent});return;}}catch(e){}
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="rarendic.png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  },"image/png");
 };
 // Final escalonat: rang, km que pugen, fita, puntuació, rècord, resta; un toc ho salta (RM: tot d'una)
 let rvT=[];
