@@ -679,6 +679,16 @@
       ctx.fillStyle = L === 0 ? "#c4d4f2" : "#ffffff"; ctx.fillRect(Math.round(x), Math.round(y), big ? 2 : 1, big ? 2 : 1);
     }
   }
+  // pluja fina a l'entorn de París (km 85-140): ratlles en diagonal per capes + lleu enfosquiment del cel
+  function drawRain() {
+    const inten = clamp(1 - Math.abs(cam - 112) / 28, 0, 1); if (inten <= 0 || RM) return;
+    ctx.fillStyle = "rgba(38,48,86," + (0.16 * inten).toFixed(3) + ")"; ctx.fillRect(0, 0, W, H);
+    const t = tt / 1000, n = Math.round(95 * inten);
+    for (let k = 0; k < n; k++) {
+      const L = k % 3, sp = 150 + L * 70, x = (((H1(k * 3.7) * (W + 40) - cam * K * (0.15 + L * 0.15) - t * 22) % (W + 40)) + (W + 40)) % (W + 40) - 20, y = ((H1(k * 5.3) * H + t * sp) % (H + 8)) - 4;
+      ctx.fillStyle = L === 0 ? "#8fa4d4" : "#cfe0ff"; ctx.fillRect(Math.round(x), Math.round(y), 1, L === 2 ? 5 : 3);
+    }
+  }
   function drawFlyers() {
     const t = af / 12;                                                // ocells: poses a 12 fps
     if (cam < 190) for (let g = 0; g < 7; g++) { const gx = ((g * 83 - cam * K * 0.1 - t * (10 + g * 2)) % (W + 40) + (W + 40)) % (W + 40) - 20, gy = horizonY * (0.16 + 0.12 * ((g * 37) % 5) / 4) + Math.sin(t * 2 + g) * 2, fl = Math.floor(t * 5 + g) % 2; ctx.fillStyle = "#fff"; ctx.fillRect(gx - 3, gy + fl, 3, 1); ctx.fillRect(gx, gy, 1, 1); ctx.fillRect(gx + 1, gy + fl, 3, 1); }
@@ -1076,7 +1086,7 @@
     drawSky(P); drawStarsMoon(); drawAurora(); drawClouds(P); drawFar(P); drawHills(P, PAR.hillB, hillBaseB, 15, 3.1, false); drawFlyers(); drawVehicles(); drawHills(P, PAR.hillA, hillBaseA, 19, 7.7, true);
     drawLandmarks(P); drawGround(P, gg); if (gg) drawRiver(P, gg); drawDrac(); drawNear(P, gg); drawProps(P); drawPlazas(P); drawRoad(P, gg); if (gg) drawBridge(P, gg);
     if (run.dim > 0.01) { ctx.globalAlpha = run.dim; ctx.fillStyle = "#0a0620"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    drawHero(dt); drawFg(P, gg); drawParts(false); drawSpeed(); drawParts(true); drawAmbient(); drawSnow();
+    drawHero(dt); drawFg(P, gg); drawParts(false); drawSpeed(); drawParts(true); drawAmbient(); drawSnow(); drawRain();
     if (flashF > 0) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); flashF--; }          // flaix GBA: pantalla blanca N fotogrames exactes
     present();
   }
