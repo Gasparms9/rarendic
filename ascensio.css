@@ -382,6 +382,7 @@ body.daily #hl { border-color: #ffd24a; box-shadow: 0 0 0 2px #1d0c08, 0 3px 0 #
 body.daily #hl small { color: #ffd24a; }
 body.daily #hl small::after { content: " ★"; }
 body.daily #eh { color: #c08a0c; text-shadow: 2px 2px 0 #fff3d6; }
+#hello { text-align: center; margin: 2px 0 10px; font-family: "Press Start 2P", monospace; font-size: 9px; color: var(--cy2); }
 #dstk { margin: 4px 0 0; text-align: center; font-family: "Press Start 2P", monospace; font-size: 10px; color: #c08a0c; text-shadow: 1px 1px 0 #fff3d6; animation: dstk 1.2s steps(2, end) infinite; }
 @keyframes dstk { 50% { filter: brightness(1.5); } }
 /* tecleig: cop a l'input i RESPON encès quan hi ha text */
