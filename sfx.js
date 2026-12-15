@@ -108,7 +108,9 @@
 
   // campaneta en creuar una fita
   Sfx.stamp = () => { noise(0.08, 0.12, 0, "lowpass", 600); tone(330, 220, 0.12, "square", 0.08); };
-  Sfx.landmark = () => { tone(880, null, 0.1, "triangle", 0.13); tone(1175, null, 0.16, "triangle", 0.13, 0.09); };
+  // un motiu propi per a cada fita (0 = Barcelona ... 9 = Nova York); sense índex, el motiu d'abans
+  const MOTIUS = [[880, 1175], [523, 659, 784], [587, 740, 880, 1175], [392, 523, 659, 784], [659, 784, 988], [440, 554, 659, 880], [330, 415, 494, 659], [523, 622, 784, 1047], [392, 494, 587, 784], [784, 988, 1175, 1568]];
+  Sfx.landmark = idx => { const m = MOTIUS[idx] || MOTIUS[0]; m.forEach((f, j) => tone(f, null, j === m.length - 1 ? 0.2 : 0.1, "triangle", 0.13, j * 0.085)); };
 
   // fanfàrria final
   Sfx.celebrate = () => {

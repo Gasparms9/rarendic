@@ -488,7 +488,7 @@ $("openpass").onclick=$("endpass").onclick=()=>Ach.open();
 $("closepass").onclick=()=>Ach.close();
 $("snd").onclick=()=>{const m=Sfx.toggle();$("snd").textContent=m?"🔇":"🔊";$("snd").setAttribute("aria-label",m?"Activa el so":"Silencia");};
 $("legend").innerHTML=[1,2,3,4].map(t=>`<div style="--c:${T[t][2]}"><i></i>${T[t][0]}<em>${T[t][1]}</em></div>`).join("");
-World.onLandmark(lm=>{Ach.stamp(lm.km);toast(`${lm.n} — ${esc(lm.l)}`);Sfx.stamp();Sfx.landmark();});
+World.onLandmark(lm=>{Ach.stamp(lm.km);toast(`${lm.n} — ${esc(lm.l)}`);Sfx.stamp();Sfx.landmark(World.landmarks().findIndex(l=>l.km===lm.km));});
 World.onDist(km=>{updateKm(km);});
 World.init($("world"));{const rmh=e=>{RM=e.matches;World.setRM(e.matches);};RMQ.addEventListener?RMQ.addEventListener("change",rmh):RMQ.addListener(rmh);}
 $("rpips").innerHTML=World.landmarks().map(lm=>`<i class="pip${lm.km>=RUTA_MAX?" finish":""}" style="left:${(lm.km/RUTA_MAX*100).toFixed(2)}%" title="${esc(lm.n)}"></i>`).join("");
