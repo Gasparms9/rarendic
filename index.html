@@ -290,8 +290,14 @@ function clamp01(v){return v<0?0:v>1?1:v;}
 
 // ---- Temporitzador
 function stopTimer(){clearInterval(tm);tm=null;}
-function startTimer(){stopTimer();deadline=Date.now()+LIMIT*1000;tick();tm=setInterval(tick,200);}
-function tick(){
+// pausa si la pestanya s'amaga: el temps no corre mentre no es veu
+let hidAt=0;
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){if(tm&&!busy)hidAt=Date.now();}
+  else if(hidAt){deadline+=Date.now()-hidAt;hidAt=0;if(tm)tick();}
+});
+function startTimer(){hidAt=0;stopTimer();deadline=Date.now()+LIMIT*1000;tick();tm=setInterval(tick,200);}
+function tick(){if(hidAt)return;
   const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));curLeft=left;$("hc").style.setProperty("--f",(Math.min(1,left/LIMIT)*100).toFixed(1)+"%");
   $("tv").textContent=left;$("hc").classList.toggle("low",left<=10);
   $("scene").classList.toggle("urgent",left<=5&&left>0);
