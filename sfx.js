@@ -96,7 +96,8 @@
     else if (!bedLevel && bedT) { clearInterval(bedT); bedT = null; }
   };
   Sfx.debug = () => ({ level: bedLevel, running: !!bedT, step: bedStep, muted });
-  Sfx.tick = () => tone(1250, 1250, 0.03, "square", 0.07);
+  // tic d'urgència: puja de to com menys temps queda (left = 5..1); a l'últim segon, doble cop
+  Sfx.tick = left => { const f = left ? 1250 + (5 - left) * 90 : 1250; tone(f, f, 0.03, "square", 0.07); if (left === 1) tone(f, f, 0.03, "square", 0.07, 0.12); };
 
   // xiuxiueig en ascendir
   Sfx.whoosh = () => { noise(0.5, 0.11, 0, "bandpass", 900); tone(170, 620, 0.5, "triangle", 0.045); };

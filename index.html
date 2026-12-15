@@ -312,7 +312,7 @@ function tick(){if(hidAt)return;
   const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));curLeft=left;$("hc").style.setProperty("--f",(Math.min(1,left/LIMIT)*100).toFixed(1)+"%");
   $("tv").textContent=left;$("hc").classList.toggle("low",left<=10);
   $("scene").classList.toggle("urgent",left<=5&&left>0);
-  if(left<=5&&left>0&&left!==lastTick){lastTick=left;Sfx.tick();if(left<=3&&!RM){const c=$("cdn");c.textContent=left;c.classList.remove("on");void c.offsetWidth;c.classList.add("on");}}
+  if(left<=5&&left>0&&left!==lastTick){lastTick=left;Sfx.tick(left);if(left<=3&&!RM){const c=$("cdn");c.textContent=left;c.classList.remove("on");void c.offsetWidth;c.classList.add("on");}}
   if(left<=0){stopTimer();expired=true;if(!busy){busy=true;finish(0,"","Temps esgotat");}}
 }
 
