@@ -320,7 +320,7 @@ function tick(){if(hidAt)return;
 function show(){
   busy=false;clearTimeout(msgT);
   $("rd").textContent=`${i+1}/${Q.length}`;
-  {const hl=$("hl"),last=i===Q.length-1;hl.classList.toggle("last",last);if(last){$("rd").textContent="ÚLTIMA";announce("Última ronda");}}countUp($("sc"),total,total);
+  {const hl=$("hl"),last=i===Q.length-1;hl.classList.toggle("last",last);if(last){$("rd").textContent="ÚLTIMA";announce("Última ronda");}if(i===Math.floor(Q.length/2)&&Q.length>=6){toast("<b>Meitat!</b> Ja has fet "+i+" de "+Q.length,true);Sfx.landmark(3);}}countUp($("sc"),total,total);
   const pn=$("panel");pn.classList.remove("hide","qin");void pn.offsetWidth;if(!RM)pn.classList.add("qin");$("qt").textContent=Q[i].q;$("qt").classList.remove("hide");$("res").classList.add("hide");
   $("a").value="";ready();$("a").disabled=false;$("go").disabled=false;$("skip").disabled=false;
   $("ctl").classList.remove("hide");$("nx").classList.add("hide");
