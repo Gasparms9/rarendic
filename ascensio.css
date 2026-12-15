@@ -572,7 +572,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
@@ -636,6 +636,13 @@ input { border-color: var(--edge); background: var(--navy2); }
   display: inline-block; margin: 2px 0 6px; padding: 6px 12px; transform: rotate(-3deg);
   font-family: "Press Start 2P", monospace; font-size: 10px; color: #b3262e;
   border: 3px double #b3262e; background: rgba(179, 38, 46, 0.06);
+}
+#rank.rk { animation: rkslam 0.7s steps(8, end) both; }
+@keyframes rkslam {
+  0% { scale: 3.2; opacity: 0; filter: brightness(3); box-shadow: 0 0 0 0 rgba(179, 38, 46, 0.85); }
+  40% { scale: 0.9; opacity: 1; filter: brightness(1.8); }
+  65% { scale: 1.08; filter: brightness(1.2); }
+  100% { scale: 1; opacity: 1; filter: none; box-shadow: 0 0 0 26px rgba(179, 38, 46, 0); }
 }
 #score { color: var(--ink); font-size: 18px; line-height: 1.25; }
 #score b { color: #b3262e; font-weight: 400; }

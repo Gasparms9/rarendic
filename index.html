@@ -453,6 +453,7 @@ function reveal(km){
   const ids=["lm","score","record","rows","endbtns"];
   ids.forEach(id=>{const e=$(id);if(e)e.classList.add("rv-h");});
   $("end").classList.add("revealing");$("big").textContent="0 km";
+  const rk=$("rank");rk.classList.remove("rk");void rk.offsetWidth;rk.classList.add("rk");Sfx.stamp();
   const t0=performance.now(),D=700;
   (function f(now){if(!$("end").classList.contains("revealing"))return;const u=Math.min(1,(now-t0)/D);$("big").textContent=Math.round(km*(1-Math.pow(1-u,3))).toLocaleString("ca")+" km";if(u<1)requestAnimationFrame(f);})(t0);
   const at=[[900,"lm"],[1200,"score"],[1700,"record"],[2000,"rows"],[2200,"endbtns"]];
