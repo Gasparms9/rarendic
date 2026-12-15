@@ -876,7 +876,7 @@
   }
   function shakeStart(tier) { if (!RM && SHAKE[tier] && VFX[tier].shake) { shakeTab = SHAKE[tier]; shakeI = 0; } }
   // ─ sprites d'efectes precuinats (una vegada) ─
-  const FX = { puff: [], shock: [], impact: [], twink: [], gift: [], fire: [] };
+  const FX = { puff: [], shock: [], impact: [], twink: [], gift: [], fire: [], stamp: [] };
   function buildFx() {
     const dust = [RP.sand[3], RP.sand[4]].map(css), dark = css(RP.ochre[2]);
     const disc = (g, cx, cy, r, col) => { g.fillStyle = col; for (let y = -r; y <= r; y++) { const hw = Math.round(Math.sqrt(r * r - y * y + 0.5)); g.fillRect(cx - hw, cy + y, 2 * hw + 1, 1); } };
@@ -892,6 +892,16 @@
     FX.gift = []; for (let t = 1; t <= 4; t++) { const sz = t === 1 ? 11 : 10; FX.gift[t] = [0, 1, 2, 3].map(rot => { const [c, g] = mk(sz + 2, sz + 2); g.fillStyle = "#2a1432"; g.fillRect(1, 2, sz, sz - 1); g.fillStyle = GCOL[t][rot & 1 ? 0 : 1] === "#ffffff" ? GCOL[t][1] : GCOL[t][0]; g.fillRect(2, 3, sz - 2, sz - 3); g.fillStyle = "#ffe27a"; if (rot % 2 === 0) { g.fillRect(1 + (sz >> 1), 3, 2, sz - 3); } else g.fillRect(2, 3 + ((sz - 3) >> 1), sz - 2, 2);
         const bx = [[1 + (sz >> 1), 0], [sz, 1 + (sz >> 1)], [1 + (sz >> 1), sz], [0, 1 + (sz >> 1)]][rot]; g.fillStyle = "#fff4a8"; g.fillRect(bx[0], bx[1], 2, 2); return c; }); }
     // alè de foc del drac: 5 fotogrames blanc → groc → taronja → vermell → gris
+    // segell d'arribada: halo translúcid + contorn de 2 px + fotograma blanc, per raresa
+    for (let t = 1; t <= 4; t++) {
+      const rx = Math.min(80, Math.round(VFX[t].wave * 0.8)), ry = Math.round(rx * 0.4), pad = 3, cw = rx * 2 + pad * 2, ch = ry * 2 + pad * 2, cx = rx + pad, cy = ry + pad;
+      const [halo, hg] = mk(cw, ch), [flash, fg] = mk(cw, ch);
+      hg.globalAlpha = 0.2; hg.fillStyle = GCOL[t][0]; hg.beginPath(); hg.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); hg.fill();
+      hg.globalAlpha = 1; hg.fillStyle = GCOL[t][2];
+      for (let a = 0; a < 360; a += 2) { const r = a * Math.PI / 180; hg.fillRect(Math.round(cx + Math.cos(r) * rx) - 1, Math.round(cy + Math.sin(r) * ry) - 1, 2, 2); }
+      fg.fillStyle = "#ffffff"; fg.beginPath(); fg.ellipse(cx, cy, rx + 2, ry + 2, 0, 0, Math.PI * 2); fg.fill();
+      FX.stamp[t] = [halo, flash];
+    }
     FX.fire = ["#ffffff", "#ffe27a", "#ffa33a", "#d9482a", "#6a6670"].map((col, i) => { const r = [2, 3, 4, 4, 5][i], [c, g] = mk(r * 2 + 3, r * 2 + 3); g.fillStyle = col; for (let y = -r; y <= r; y++) { const hw = Math.round(Math.sqrt(r * r - y * y + 0.5)); g.fillRect(r + 1 - hw, r + 1 + y, 2 * hw + 1, 1); } return c; });
   }
   function startRun(tier) {
@@ -958,7 +968,7 @@
   function stamp() {
     const t = clamp(run.tier | 0, 1, 4), sx = hero.sx || W * A(), sy = heroY - 14;
     if (RM) { spawn({ kind: "pop", x: sx, y: sy, life: 0.05 }); return; }
-    spawn({ kind: "shock", tier: t, x: sx, y: sy, life: 0.42, late: true });
+    spawn({ kind: "stamp", tier: t, x: sx, y: heroY, life: 0.6, late: true });
     if (t >= 2) spawn({ kind: "impact", x: sx, y: sy - 12, life: 0.3, late: true });
     if (t >= 3) hitF = Math.max(hitF, 2);
     if (t >= 4) for (let k = 0; k < 2; k++) spawn({ kind: "puff", x: sx - 14 + k * 28, y: sy + 8, life: 0.35 });
@@ -992,6 +1002,7 @@
       switch (p.kind) {
         case "puff": { const i = Math.min(3, Math.floor(f * 4)); if (i < 3) ctx.drawImage(FX.puff[i], x - 5, y - 5); break; }
         case "fire": { const i = Math.min(4, Math.floor(f * 5)), c = FX.fire[i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
+        case "stamp": { const [halo, flash] = FX.stamp[p.tier], dx = x - (halo.width >> 1), dy = y - (halo.height >> 1); if (f < 0.15) ctx.drawImage(flash, dx, dy); ctx.globalAlpha = 1 - f * 0.7; ctx.drawImage(halo, dx, dy); ctx.globalAlpha = 1; break; }
         case "shock": { const i = p.late ? 3 + (f > 0.45 ? 1 : 0) : Math.min(4, Math.floor(f * 5)), c = FX.shock[p.tier][i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
         case "impact": { const i = Math.min(2, Math.floor(f * 3)), c = FX.impact[i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
         case "pop": { const c = FX.impact[0]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
