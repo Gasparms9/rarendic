@@ -319,6 +319,15 @@ html, body {
 @keyframes hit3 { 0%,100% { transform: none; } 15% { transform: translate(-4px, 2px); } 35% { transform: translate(4px, -2px); } 55% { transform: translate(-3px, 1px); } 75% { transform: translate(2px, -1px); } }
 @keyframes hit4 { 0%,100% { transform: none; filter: none; } 8% { transform: translate(-6px, 3px); filter: brightness(2.2); } 25% { transform: translate(6px, -3px); filter: brightness(1.5); } 42% { transform: translate(-5px, 2px); } 60% { transform: translate(4px, -2px); } 80% { transform: translate(-2px, 1px); } }
 
+/* mesurador de ratxa */
+#hr { padding-bottom: 11px; }
+#stk { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); display: flex; gap: 3px; }
+#stk i { width: 6px; height: 4px; background: #3a1c10; box-shadow: 0 0 0 1px #1d0c08; }
+#stk i.on { background: #f2c94e; }
+#stk.gold i.on { background: #fff4a8; box-shadow: 0 0 0 1px #ff8a3d, 0 0 6px #ffd24a; }
+#stk.pulse { animation: stkpulse 0.4s steps(4, end); }
+@keyframes stkpulse { 0%, 100% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.5); } }
+
 /* ---------- dock inferior (pregunta + resposta, sempre visible) ---------- */
 #dock {
   position: relative;
@@ -503,7 +512,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
