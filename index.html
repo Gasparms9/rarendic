@@ -37,7 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <button id="snd" type="button" aria-label="So">🔊</button>
     <div id="jok" class="hide"><button id="jpista" type="button" class="ghost">💡 Pista</button><button id="jtemps" type="button" class="ghost">⏳ +15 s</button></div>
     <div id="toast" class="hide" aria-live="polite"></div>
-    <div id="banner" class="hide"><b id="bt"></b><b id="bp"></b></div><div id="bfx"><i></i><b></b></div>
+    <div id="banner" class="hide"><b id="bt"></b><b id="bp"></b></div><div id="bfx"><i></i><b></b></div><div id="fpts" aria-hidden="true"></div><div id="wpop" aria-hidden="true"></div>
   </div>
   <div id="dock">
     <div id="panel" class="pixframe"><div id="qt"></div><div id="res" class="hide" aria-live="polite"></div></div>
@@ -267,6 +267,15 @@ function renderStreak(had){
   if(!RM&&streak>=7){clearTimeout(cfT);cfT=setTimeout(()=>confetti($("bfx"),"#ffd24a",22),250);}
   if(!streak&&had>=2)Sfx.drain();
 }
+// «Suc» a l'encert: +N que surt de l'heroi, paraula revelada lletra a lletra i cop de zoom a l'escena (res si RM)
+function juice(tier,word,m,col){
+  if(RM)return;
+  const f=$("fpts");f.textContent="+"+m;f.style.setProperty("--c",col);f.className="";void f.offsetWidth;f.className="go";
+  const w=$("wpop");w.style.setProperty("--c",col);w.className="";
+  w.innerHTML=[...word.toUpperCase()].map((ch,k)=>`<span style="animation-delay:${(k*0.045).toFixed(3)}s">${esc(ch)}</span>`).join("");
+  void w.offsetWidth;w.className="go t"+tier;
+  const wd=$("world");wd.classList.remove("punch","p2","p3","p4");void wd.offsetWidth;wd.classList.add("punch","p"+Math.max(2,tier));
+}
 function clamp01(v){return v<0?0:v>1?1:v;}
 
 // ---- Temporitzador
@@ -304,7 +313,7 @@ async function finish(tier,word,msg){
     Sfx.burst(tier);World.burst(tier);
     const ab=$("a");ab.style.setProperty("--c",T[tier][2]);ab.classList.remove("ok");void ab.offsetWidth;ab.classList.add("ok");
     banner(T[tier][0].toUpperCase(),`+${b}`+(pressa?` · PRESSA +${pressa}`:"")+(ratxa?` · RATXA x${streak}`:""),T[tier][2],HOLD[tier],tier===4,tier);
-    Sfx.whoosh();
+    Sfx.whoosh();juice(tier,word,m,T[tier][2]);
   }
   else{Sfx.buzz();banner(msg==="Temps esgotat"?"TEMPS!":"PASSAT","+0","#b3262e",900,false,0);}
   World.setDistance(World.distOf(base),{animate:true});

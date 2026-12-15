@@ -333,6 +333,24 @@ html, body {
 .rv-in { animation: rvin 0.3s steps(4, end); }
 @keyframes rvin { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
 
+/* suc a l'encert: +N flotant, paraula revelada, cop de zoom */
+#fpts { position: absolute; left: 17%; top: 64%; z-index: 31; pointer-events: none; opacity: 0; font-family: "Press Start 2P", monospace; font-size: 16px; color: #fff4dc; text-shadow: 2px 2px 0 var(--c, #fff), 3px 3px 0 #1d0c08, -1px -1px 0 #1d0c08; }
+#fpts.go { animation: fpts 1.2s steps(12, end) both; }
+@keyframes fpts { 0% { opacity: 1; transform: translateY(0) scale(1.8); } 15% { transform: translateY(-6px) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-58px) scale(1); } }
+#wpop { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); z-index: 31; pointer-events: none; white-space: nowrap; font-family: "Press Start 2P", monospace; font-size: 13px; color: #fff4dc; text-shadow: 2px 2px 0 var(--c, #fff), 3px 3px 0 #1d0c08, -1px -1px 0 #1d0c08; opacity: 0; }
+#wpop.go { animation: wfade 2s steps(10, end) both; }
+#wpop.t4 { font-size: 16px; }
+#wpop span { display: inline-block; animation: wletter 0.28s steps(4, end) both; }
+@keyframes wletter { 0% { opacity: 0; transform: translateY(10px) scale(1.6); } 100% { opacity: 1; transform: none; } }
+@keyframes wfade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+#world.punch { transform-origin: 20% 72%; }
+#world.p2 { animation: zp2 0.3s steps(6, end); }
+#world.p3 { animation: zp3 0.4s steps(8, end); }
+#world.p4 { animation: zp4 0.55s steps(11, end); }
+@keyframes zp2 { 0% { transform: scale(1.03); } 100% { transform: none; } }
+@keyframes zp3 { 0% { transform: scale(1.06); } 100% { transform: none; } }
+@keyframes zp4 { 0% { transform: scale(1.1); } 100% { transform: none; } }
+
 /* ---------- dock inferior (pregunta + resposta, sempre visible) ---------- */
 #dock {
   position: relative;
@@ -517,7 +535,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, .rv-in, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
