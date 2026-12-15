@@ -76,7 +76,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
 
 <script src="sfx.js"></script>
 <script src="world.js"></script>
-<script src="lexic.js"></script>
+<script>window.LEXIC_READY=new Promise(r=>{const s=document.createElement("script");s.src="lexic.js";s.async=true;s.onload=s.onerror=()=>r();document.head.appendChild(s);});</script>
 <script src="regles.js"></script>
 <script src="sinonims.js"></script>
 <script src="mon.js"></script>
@@ -415,7 +415,9 @@ function reveal(km){
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copy").textContent="Copiat";}catch(e){$("copy").textContent="No s’ha pogut copiar";}};
 $("again").onclick=()=>{rvT.forEach(clearTimeout);rvT=[];$("end").classList.remove("revealing");clearTimeout(cfT);cfT=0;hist=[];used={pista:false,temps:false};DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;renderStreak(0);sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
 function dailyLabel(){const d=Ach.daily(dayseed());if(d!==undefined)$("daily").textContent=`Repte del dia ✓ ${d}`;}
-const play=()=>{used={pista:false,temps:false};Sfx.unlock();$("start").classList.add("hide");World.reset();Ach.start();show();};
+const play=async()=>{
+  if(!window.LEXIC){const b=$("begin"),t=b.textContent;b.disabled=true;b.textContent="Carregant…";await window.LEXIC_READY;b.disabled=false;b.textContent=t;}   // lexic.js (1,4 MB) carrega en segon pla
+  used={pista:false,temps:false};Sfx.unlock();$("start").classList.add("hide");World.reset();Ach.start();show();};
 $("begin").onclick=play;
 $("daily").onclick=()=>{DAY=dayseed();Q=pick(DAY);play();};
 dailyLabel();
