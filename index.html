@@ -399,7 +399,7 @@ $("next").onclick=async()=>{
   const fin=World.distOf(base);
   const km=Math.round(fin*KM_MON);
   const top=World.topAt(fin);
-  $("eh").textContent="Has recorregut";
+  $("eh").textContent=DAY?"★ Repte del dia ★":"Has recorregut";
   $("big").textContent=km.toLocaleString("ca")+" km";
   $("lm").textContent=top?`${top.n} — ${top.l}`:"";
   $("rank").textContent=RANKS.filter(r=>km>=r[0]).pop()[1];
@@ -456,7 +456,7 @@ function reveal(km){
   $("end").onclick=e=>{if($("end").classList.contains("revealing")&&!e.target.closest("button"))revealAll(km);};
 }
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copy").textContent="Copiat";}catch(e){$("copy").textContent="No s’ha pogut copiar";}};
-$("again").onclick=()=>{rvT.forEach(clearTimeout);rvT=[];$("end").classList.remove("revealing");clearTimeout(cfT);cfT=0;hist=[];used={pista:false,temps:false};DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;renderStreak(0);sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
+$("again").onclick=()=>{document.body.classList.remove("daily");rvT.forEach(clearTimeout);rvT=[];$("end").classList.remove("revealing");clearTimeout(cfT);cfT=0;hist=[];used={pista:false,temps:false};DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;renderStreak(0);sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
 function dailyLabel(){const d=Ach.daily(dayseed());if(d!==undefined)$("daily").textContent=`Repte del dia ✓ ${d}`;}
 // Pantalla d'inici viva: el tió i l'enxaneta corren en bucle (cels del món), sòl que passa; res si RM (imatge fixa)
 (function(){
@@ -475,7 +475,7 @@ function dailyLabel(){const d=Ach.daily(dayseed());if(d!==undefined)$("daily").t
 })();
 const play=async()=>{
   if(!window.LEXIC){const b=$("begin"),t=b.textContent;b.disabled=true;b.textContent="Carregant…";await window.LEXIC_READY;b.disabled=false;b.textContent=t;}   // lexic.js (1,4 MB) carrega en segon pla
-  used={pista:false,temps:false};Sfx.unlock();$("start").classList.add("hide");World.reset();Ach.start();show();};
+  document.body.classList.toggle("daily",!!DAY);used={pista:false,temps:false};Sfx.unlock();$("start").classList.add("hide");World.reset();Ach.start();show();};
 $("begin").onclick=play;
 $("daily").onclick=()=>{DAY=dayseed();Q=pick(DAY);play();};
 dailyLabel();

@@ -372,6 +372,11 @@ html, body {
 
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 #srun { display: block; margin: 0 auto -6px; width: 180px; max-width: 60%; height: auto; image-rendering: pixelated; }
+/* repte del dia: ronda i títol final amb detall d'estrella daurada */
+body.daily #hl { border-color: #ffd24a; box-shadow: 0 0 0 2px #1d0c08, 0 3px 0 #1d0c08, 0 0 10px rgba(255, 210, 74, 0.6); }
+body.daily #hl small { color: #ffd24a; }
+body.daily #hl small::after { content: " ★"; }
+body.daily #eh { color: #c08a0c; text-shadow: 2px 2px 0 #fff3d6; }
 /* urgència: vinyeta vermella que pulsa els últims 5 s */
 #scene.urgent::after { content: ""; position: absolute; inset: 0; z-index: 29; pointer-events: none; box-shadow: inset 0 0 36px 10px rgba(214, 40, 50, 0.6); animation: urg 1s steps(4, end) infinite; }
 @keyframes urg { 0% { opacity: 0.35; } 50% { opacity: 1; } 100% { opacity: 0.35; } }
