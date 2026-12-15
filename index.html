@@ -218,7 +218,9 @@ const HOLD={1:1500,2:1700,3:2100,4:2900};
 const sleep=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
 
 // ---- Banner, toast i ruta (km) ----
+let bGen=0,cfT=0;
 async function banner(title,sub,col,hold,chroma,tier){
+  const g=++bGen;
   const b=$("banner");b.style.setProperty("--c",col);
   $("bt").textContent=title;$("bp").textContent=sub;
   $("bt").classList.toggle("chroma",!!chroma);
@@ -226,6 +228,7 @@ async function banner(title,sub,col,hold,chroma,tier){
   const fx=$("bfx");fx.style.setProperty("--c",col);fx.style.top=(b.offsetTop+b.offsetHeight/2)+"px";fx.className="";void fx.offsetWidth;if(tier)fx.className="go t"+tier;
   if(!RM){const sc=$("scene");sc.classList.remove("hit","h2","h3","h4");void sc.offsetWidth;sc.classList.add("hit","h"+(tier||2));if(tier>=3)confetti(fx,col,tier===4?46:26);}
   await sleep(RM?600:hold);
+  if(g!==bGen)return;
   b.classList.add("hide");b.classList.remove("slam");
 }
 let toastT=null;
@@ -259,9 +262,9 @@ function renderStreak(had){
   const s=$("stk"),n=Math.min(5,streak);
   [...s.children].forEach((p,k)=>{p.classList.toggle("on",k<n);p.style.setProperty("--d",(k*0.06)+"s");});
   s.classList.toggle("gold",streak>=5);
-  if(streak>=3){Sfx.streak(streak);s.classList.remove("pulse");void s.offsetWidth;s.classList.add("pulse");}
+  if(streak>=3){setTimeout(()=>Sfx.streak(streak),300);s.classList.remove("pulse");void s.offsetWidth;s.classList.add("pulse");}
   if(!RM&&streak>=5){const sc=$("scene");sc.classList.remove("hit","h2","h3","h4");void sc.offsetWidth;sc.classList.add("hit","h2");}
-  if(!RM&&streak>=7)setTimeout(()=>confetti($("bfx"),"#ffd24a",22),250);
+  if(!RM&&streak>=7){clearTimeout(cfT);cfT=setTimeout(()=>confetti($("bfx"),"#ffd24a",22),250);}
   if(!streak&&had>=2)Sfx.drain();
 }
 function clamp01(v){return v<0?0:v>1?1:v;}
@@ -410,7 +413,7 @@ function reveal(km){
   $("end").onclick=e=>{if($("end").classList.contains("revealing")&&!e.target.closest("button"))revealAll(km);};
 }
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copy").textContent="Copiat";}catch(e){$("copy").textContent="No s’ha pogut copiar";}};
-$("again").onclick=()=>{hist=[];used={pista:false,temps:false};DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;renderStreak(0);sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
+$("again").onclick=()=>{rvT.forEach(clearTimeout);rvT=[];$("end").classList.remove("revealing");clearTimeout(cfT);cfT=0;hist=[];used={pista:false,temps:false};DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;renderStreak(0);sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
 function dailyLabel(){const d=Ach.daily(dayseed());if(d!==undefined)$("daily").textContent=`Repte del dia ✓ ${d}`;}
 const play=()=>{used={pista:false,temps:false};Sfx.unlock();$("start").classList.add("hide");World.reset();Ach.start();show();};
 $("begin").onclick=play;

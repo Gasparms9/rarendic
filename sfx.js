@@ -98,7 +98,7 @@
   };
 
   // desbloqueja l'àudio en el primer gest
-  Sfx.unlock = () => { ac(); };
+  Sfx.unlock = () => { if (!muted) ac(); };
 
   Sfx.toggle = () => {
     muted = !muted;
