@@ -782,6 +782,7 @@
   const RCEL = { idle: [], wave: [], lean: null }, FLAGC = [];
   const IDLESEQ = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 0, 0, 3, 3];      // respiració; parpelleig a la 4a cel
   const VHOP = [5, 11, 16, 18, 16, 11, 6, 2, 0];                                               // salt de victòria (raresa 3-4) en frenar
+  let streakLv = 0;                                                                              // ratxa actual (la posa index.html): flames a l'heroi des de 5
   const HOP = [3, 4, 4, 2, 0];                                                                 // saltet del tió en una fita (px per cel)
   const LEG = [[-12, 0, -1], [-6, 0.5, -1], [7, 0.25, 1], [13, 0.75, 1]];                    // x del maluc, fase, costat del genoll
 
@@ -874,6 +875,10 @@
     if (cruise && !RM) {                                              // imatges residuals: siluetes opaques que parpellegen en fotogrames alterns (com un sprite de GBA)
       const n = Math.min(3, V.ghosts);
       for (let i = n; i >= 1; i--) if (((rfc + i) & 1) === 0) { ctx.drawImage(silh(cel.c, run.tier), ox - i * 7, oy); ctx.drawImage(silh(rd.c, run.tier), rcx - i * 7, rcy); }
+    }
+    if (streakLv >= 5 && !RM && af !== h.lastFl) {                      // aura de flames de la ratxa
+      h.lastFl = af; const nf = streakLv >= 9 ? 3 : streakLv >= 7 ? 2 : 1;
+      for (let k = 0; k < nf; k++) spawn({ kind: "fire", x: ox + CX - 8 + Math.floor(Math.random() * 24), y: oy + CY + 4 - Math.floor(Math.random() * 16), vx: -14 - Math.random() * 10, vy: -22 - Math.random() * 14, g: -8, life: 0.42 + Math.random() * 0.2 });
     }
     ctx.drawImage(litCel(cel.c, PL), ox, oy); ctx.drawImage(litCel(rd.c, PL), rcx, rcy);
     ctx.drawImage(litCel(FLAGC[Math.floor(tt / (cruise ? 62.5 : 125)) & 3], PL), rcx + rd.tipx - 21, rcy + 3);
@@ -1137,9 +1142,9 @@
       else if (run.ph === ANT) run.tier = Math.max(run.tier, tier);
       else startRun(tier);
     },
-    setRM(v) { RM = !!v; }, burst, celebrate,
+    setRM(v) { RM = !!v; }, setStreak(n) { streakLv = n | 0; }, burst, celebrate,
     onLandmark(cb) { onLmCb = cb; }, onDist(cb) { onDistCb = cb; },
-    reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; camArmed = false; run.ph = IDLE; run.e = 0; run.dim = 0; camVel = 0; pend = 0; hitF = 0; slowMs = 0; flashF = 0; shakeTab = null; hero.lead = 0; reached = 1; lastKm = -1; parts.length = 0; queue.length = 0; },
+    reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; camArmed = false; run.ph = IDLE; run.e = 0; run.dim = 0; camVel = 0; pend = 0; hitF = 0; slowMs = 0; flashF = 0; shakeTab = null; hero.lead = 0; reached = 1; lastKm = -1; streakLv = 0; parts.length = 0; queue.length = 0; },
     km() { return cam; },
     cels() { return { CEL, RCEL, FLAGC, FX }; },                       // per a la verificació (full de cels)
     topAt(km) { let r = null; for (const lm of LANDMARKS) if (km >= lm.km - 0.01) r = lm; return r; },
