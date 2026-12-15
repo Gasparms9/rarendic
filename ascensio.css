@@ -727,3 +727,8 @@ input { border-color: var(--edge); background: var(--navy2); }
 #ach i { font-size: 20px; }
 #ach small { font-size: 13px; line-height: 1; }
 #ach b { font-size: 9px; }
+
+/* mòbil: sense pull-to-refresh ni zoom de doble toc; l'escena no es selecciona */
+html, body { overscroll-behavior: none; }
+button, #scene, #world { touch-action: manipulation; }
+#scene, #world, .plaque, #banner { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
