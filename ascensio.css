@@ -589,7 +589,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #cdn, #pcard, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #record.rec, #cdn, #pcard, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
@@ -694,6 +694,8 @@ input { border-color: var(--edge); background: var(--navy2); }
 .achs b { display: block; font-weight: 400; font-size: 19px; }
 .achs small { font-size: 15px; }
 #record { font-size: 19px; color: #3d7a22; }
+#record.rec { display: inline-block; animation: recpop 1.4s steps(14, end) both; }
+@keyframes recpop { 0% { transform: scale(0.2) rotate(-8deg); filter: brightness(3); } 25% { transform: scale(1.35) rotate(3deg); filter: brightness(1.8); } 45% { transform: scale(1); filter: none; text-shadow: 0 0 8px #ffd24a; } 100% { transform: scale(1); text-shadow: 0 0 0 #ffd24a; filter: none; } }
 @media (prefers-reduced-motion: reduce) { #ach { animation: none; } }
 
 /* ---------- comodins i col·lecció ---------- */

@@ -415,6 +415,7 @@ $("next").onclick=async()=>{
   const res=Ach.end({tiers,total,km,routeKm:fin,daily:DAY});
   dailyLabel();
   $("record").textContent=res.record?"★ Nou rècord personal!":`Rècord: ${res.best} punts`;
+  {const rc=$("record");rc.classList.remove("rec");if(res.record){rc.textContent="★ Nou rècord personal! ↑";if(!RM){void rc.offsetWidth;rc.classList.add("rec");}rvT.push(setTimeout(()=>{Sfx.streak(9);vib([30,40,30]);},900));}}
   if(DAY)$("share").textContent=$("share").textContent.replace("Rarèndic",`Rarèndic · Repte del ${new Date().toLocaleDateString("ca")}`);
   lastRun={km,total,top,rank:$("rank").textContent,tiers:[...tiers],daily:!!DAY};
   renderRows();
