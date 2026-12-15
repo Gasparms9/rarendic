@@ -240,6 +240,9 @@ function updateKm(km){
   const k=km!=null?km:World.km();
   $("rkm").textContent=Math.round(k*KM_MON).toLocaleString("ca")+" km";
   $("rmark").style.left=(clamp01(k/RUTA_MAX)*100).toFixed(2)+"%";
+  // pips de les fites: s'encenen en arribar-hi i fan un cop (una sola vegada)
+  const lms=World.landmarks(),ps=$("rpips").children;
+  for(let j=0;j<ps.length&&j<lms.length;j++){const on=k>=lms[j].km-0.01;if(on&&!ps[j].classList.contains("hit")){ps[j].classList.add("hit");if(!RM&&k>0.5)ps[j].classList.add("pop");}else if(!on)ps[j].classList.remove("hit","pop");}
 }
 // El marcador puja d'un en un (a l'estil de Krillion) i fa un cop quan arriba
 function countUp(el,from,to){

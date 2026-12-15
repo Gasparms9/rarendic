@@ -377,6 +377,10 @@ body.daily #hl { border-color: #ffd24a; box-shadow: 0 0 0 2px #1d0c08, 0 3px 0 #
 body.daily #hl small { color: #ffd24a; }
 body.daily #hl small::after { content: " ★"; }
 body.daily #eh { color: #c08a0c; text-shadow: 2px 2px 0 #fff3d6; }
+/* pips de ruta encesos */
+.pip.hit { background: #ffd24a; box-shadow: 0 0 5px rgba(255, 210, 74, 0.95); }
+.pip.pop { animation: pippop 0.6s steps(6, end); }
+@keyframes pippop { 0% { transform: scale(3.2, 2.2); filter: brightness(3); } 100% { transform: none; filter: none; } }
 /* entrada de cada pregunta nova */
 #panel.qin { animation: qin 0.32s steps(5, end); }
 @keyframes qin { 0% { opacity: 0; transform: perspective(500px) rotateX(-65deg) translateY(10px); filter: brightness(1.8); } 100% { opacity: 1; transform: none; filter: none; } }
@@ -568,7 +572,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #panel.qin, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
