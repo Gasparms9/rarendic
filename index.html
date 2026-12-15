@@ -267,8 +267,11 @@ function renderStreak(had){
   if(!RM&&streak>=7){clearTimeout(cfT);cfT=setTimeout(()=>confetti($("bfx"),"#ffd24a",22),250);}
   if(!streak&&had>=2)Sfx.drain();
 }
+// Vibració del mòbil (res si RM o si el navegador no en té)
+function vib(p){try{if(!RM&&navigator.vibrate)navigator.vibrate(p);}catch(e){}}
 // «Suc» a l'encert: +N que surt de l'heroi, paraula revelada lletra a lletra i cop de zoom a l'escena (res si RM)
 function juice(tier,word,m,col){
+  vib(tier===4?[30,40,60]:tier===3?[25,30,25]:20);
   if(RM)return;
   const f=$("fpts");f.textContent="+"+m;f.style.setProperty("--c",col);f.className="";void f.offsetWidth;f.className="go";
   const w=$("wpop");w.style.setProperty("--c",col);w.className="";
@@ -345,7 +348,7 @@ function perque(q,raw){
   return "no és vàlida";
 }
 function retry(word){
-  Sfx.buzz();const a=$("a");a.classList.remove("bad");void a.offsetWidth;a.classList.add("bad");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake");a.value="";
+  vib(70);Sfx.buzz();const a=$("a");a.classList.remove("bad");void a.offsetWidth;a.classList.add("bad");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake");a.value="";
   $("res").innerHTML=`«${esc(word)}» ${perque(Q[i],word)}`;$("qt").classList.add("hide");$("res").classList.remove("hide");
   clearTimeout(msgT);msgT=setTimeout(()=>{if(!busy){$("res").classList.add("hide");$("qt").classList.remove("hide");}},2200);
   busy=false;a.focus();
@@ -359,8 +362,8 @@ function hint(q){                                  // primera lletra i llargada 
   return "";
 }
 $("jpista").onclick=()=>{if(busy||used.pista)return;const w=hint(Q[i]);if(!w)return;used.pista=true;jokers();Ach.joker();
-  clearTimeout(msgT);$("res").innerHTML=`Pista: comença per <b>${esc(w[0].toUpperCase())}</b> i té ${w.length} caràcters`;$("res").classList.remove("hide");$("a").focus();};
-$("jtemps").onclick=()=>{if(busy||used.temps)return;used.temps=true;jokers();Ach.joker();deadline+=15000;tick();$("a").focus();};
+  clearTimeout(msgT);$("res").innerHTML=`Pista: comença per <b>${esc(w[0].toUpperCase())}</b> i té ${w.length} caràcters`;$("res").classList.remove("hide");const rs=$("res");rs.classList.remove("rev");void rs.offsetWidth;rs.classList.add("rev");vib(15);$("a").focus();};
+$("jtemps").onclick=()=>{if(busy||used.temps)return;used.temps=true;jokers();Ach.joker();deadline+=15000;tick();const hc=$("hc");hc.classList.remove("plus");void hc.offsetWidth;hc.classList.add("plus");vib(15);$("a").focus();};
 
 // ---- Resultats: cada pregunta es desplega amb totes les opcions, per raresa
 function options(h){

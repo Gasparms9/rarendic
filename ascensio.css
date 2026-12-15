@@ -351,6 +351,14 @@ html, body {
 @keyframes zp3 { 0% { transform: scale(1.06); } 100% { transform: none; } }
 @keyframes zp4 { 0% { transform: scale(1.1); } 100% { transform: none; } }
 
+/* comodins: la pista es revela amb un flaix i el +15 s surt del rellotge */
+#res.rev { animation: resrev 0.6s steps(6, end); }
+@keyframes resrev { 0% { transform: scale(1.12); filter: brightness(2); } 100% { transform: none; filter: none; } }
+#hc.plus { animation: hcplus 0.8s steps(8, end); }
+#hc.plus::after { content: "+15 s"; position: absolute; left: 50%; top: 100%; margin-top: 2px; transform: translateX(-50%); font-family: "Press Start 2P", monospace; font-size: 10px; color: #fff4dc; text-shadow: 2px 2px 0 #1d0c08; pointer-events: none; z-index: 40; animation: hcrise 0.8s steps(8, end) both; }
+@keyframes hcplus { 0% { filter: brightness(2.2); transform: scale(1.1); } 100% { filter: none; transform: none; } }
+@keyframes hcrise { 0% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 14px); } }
+
 /* urgència: vinyeta vermella que pulsa els últims 5 s */
 #scene.urgent::after { content: ""; position: absolute; inset: 0; z-index: 29; pointer-events: none; box-shadow: inset 0 0 36px 10px rgba(214, 40, 50, 0.6); animation: urg 1s steps(4, end) infinite; }
 @keyframes urg { 0% { opacity: 0.35; } 50% { opacity: 1; } 100% { opacity: 0.35; } }
@@ -539,7 +547,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #scene.urgent::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
