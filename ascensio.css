@@ -336,6 +336,9 @@ html, body {
 #stk i { width: 6px; height: 4px; background: #3a1c10; box-shadow: 0 0 0 1px #1d0c08; }
 #stk i.on { background: #f2c94e; }
 #stk.gold i.on { background: #fff4a8; box-shadow: 0 0 0 1px #ff8a3d, 0 0 6px #ffd24a; }
+#stk.snap i { animation: stksnap 0.7s steps(7, end) both; }
+#stk.snap i:nth-child(2) { animation-delay: 0.05s; } #stk.snap i:nth-child(3) { animation-delay: 0.1s; } #stk.snap i:nth-child(4) { animation-delay: 0.15s; } #stk.snap i:nth-child(5) { animation-delay: 0.2s; }
+@keyframes stksnap { 0% { background: #ff5a4a; transform: translateY(0) rotate(0); } 100% { background: #ff5a4a; transform: translateY(14px) rotate(55deg); opacity: 0; } }
 #stk.pulse { animation: stkpulse 0.4s steps(4, end); }
 @keyframes stkpulse { 0%, 100% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.5); } }
 
@@ -589,7 +592,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #record.rec, #cdn, #pcard, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #stk.snap i, #record.rec, #cdn, #pcard, #a.typ, #go.ready, #dstk, #rank.rk, #panel.qin, .pip.pop, #banner.s4::after, .stamps figure.on, #scene.urgent::after, #res.rev, #hc.plus, #hc.plus::after, .rv-in, #fpts, #wpop, #wpop span, #world.punch, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 

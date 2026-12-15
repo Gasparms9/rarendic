@@ -269,7 +269,7 @@ function renderStreak(had){
   if(streak>=3){setTimeout(()=>Sfx.streak(streak),300);s.classList.remove("pulse");void s.offsetWidth;s.classList.add("pulse");}
   if(!RM&&streak>=5){const sc=$("scene");sc.classList.remove("hit","h2","h3","h4");void sc.offsetWidth;sc.classList.add("hit","h2");}
   if(!RM&&streak>=7){clearTimeout(cfT);cfT=setTimeout(()=>confetti($("bfx"),"#ffd24a",22),250);}
-  if(!streak&&had>=2)Sfx.drain();
+  if(!streak&&had>=2){Sfx.drain();if(!RM){s.classList.remove("snap");void s.offsetWidth;s.classList.add("snap");}}
 }
 // Vibració del mòbil (res si RM o si el navegador no en té)
 function vib(p){try{if(!RM&&navigator.vibrate)navigator.vibrate(p);}catch(e){}}
