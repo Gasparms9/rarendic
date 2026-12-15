@@ -368,9 +368,9 @@ function hint(q){                                  // primera lletra i llargada 
   for(const t of [1,2,3,4])if(q.L[t].length){const l=q.L[t].slice(0,12);return l[Math.floor(Math.random()*l.length)];}
   return "";
 }
-$("jpista").onclick=()=>{if(busy||used.pista)return;const w=hint(Q[i]);if(!w)return;used.pista=true;jokers();Ach.joker();
+$("jpista").onclick=()=>{if(busy||used.pista)return;const w=hint(Q[i]);if(!w)return;used.pista=true;jokers();Ach.joker();World.idea();
   clearTimeout(msgT);$("res").innerHTML=`Pista: comença per <b>${esc(w[0].toUpperCase())}</b> i té ${w.length} caràcters`;$("res").classList.remove("hide");const rs=$("res");rs.classList.remove("rev");void rs.offsetWidth;rs.classList.add("rev");vib(15);$("a").focus();};
-$("jtemps").onclick=()=>{if(busy||used.temps)return;used.temps=true;jokers();Ach.joker();deadline+=15000;tick();const hc=$("hc");hc.classList.remove("plus");void hc.offsetWidth;hc.classList.add("plus");vib(15);$("a").focus();};
+$("jtemps").onclick=()=>{if(busy||used.temps)return;used.temps=true;jokers();Ach.joker();World.idea();deadline+=15000;tick();const hc=$("hc");hc.classList.remove("plus");void hc.offsetWidth;hc.classList.add("plus");vib(15);$("a").focus();};
 
 // ---- Resultats: cada pregunta es desplega amb totes les opcions, per raresa
 function options(h){

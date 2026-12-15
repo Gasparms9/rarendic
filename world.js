@@ -1021,6 +1021,8 @@
   }
   // núvol de mala sort sobre l'heroi en fallar (res si RM)
   function meteor() { if (RM) return; const x0 = W * (0.25 + Math.random() * 0.7), y0 = horizonY * (0.08 + Math.random() * 0.3); spawn({ kind: "meteor", x: x0, y: y0, vx: -75 - Math.random() * 40, vy: 30 + Math.random() * 14, life: 0.9, late: true }); }
+  // pista: espurnes daurades pugen de l'heroi com una idea (res si RM)
+  function idea() { if (RM) return; const x = (hero.sx || W * A()) + 2; for (let k = 0; k < 14; k++) spawn({ kind: "px", x: x + (Math.random() - 0.5) * 8, y: heroY - 30 - Math.random() * 6, vx: (Math.random() - 0.5) * 22, vy: -38 - Math.random() * 40, g: 20, life: 0.8 + Math.random() * 0.4, col: k % 3 ? "#ffd24a" : "#ffffff", sz: 2, late: true }); }
   function fail() { if (RM) return; spawn({ kind: "gloom", x: (hero.sx || W * A()) - 2, y: heroY - 58, life: 1.5, late: true }); }
   function celebrate() { for (let k = 0; k < 14; k++) queue.push({ t: nowMs + k * 220, fn: () => firework(W * (0.1 + Math.random() * 0.8), horizonY * (0.1 + Math.random() * 0.5), GCOL[4]) }); if (!RM) { flashF = 4; shakeStart(3); } }
   function updateParts(dt) {
@@ -1150,7 +1152,7 @@
       else if (run.ph === ANT) run.tier = Math.max(run.tier, tier);
       else startRun(tier);
     },
-    setRM(v) { RM = !!v; }, fail, meteor, setStreak(n) { streakLv = n | 0; }, burst, celebrate,
+    setRM(v) { RM = !!v; }, fail, meteor, idea, setStreak(n) { streakLv = n | 0; }, burst, celebrate,
     onLandmark(cb) { onLmCb = cb; }, onDist(cb) { onDistCb = cb; },
     reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; camArmed = false; run.ph = IDLE; run.e = 0; run.dim = 0; camVel = 0; pend = 0; hitF = 0; slowMs = 0; flashF = 0; shakeTab = null; hero.lead = 0; reached = 1; lastKm = -1; streakLv = 0; parts.length = 0; queue.length = 0; },
     km() { return cam; },
