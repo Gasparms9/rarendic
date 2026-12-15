@@ -69,7 +69,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div id="record"></div>
     <div id="rows"></div>
     <pre id="share" class="hide"></pre>
-    <div class="row"><button id="copy" type="button">Copia</button><button id="again" class="ghost" type="button">Torna a jugar</button><button id="endpass" class="ghost" type="button">Passaport</button></div>
+    <div class="row" id="endbtns"><button id="copy" type="button">Copia</button><button id="again" class="ghost" type="button">Torna a jugar</button><button id="endpass" class="ghost" type="button">Passaport</button></div>
     <p class="credit">Llistes revisades amb el diccionari de Softcatalà (Jaume Ortolà), llicència LGPL 2.1 / GPL 2. Sinònims: Softcatalà, CC BY 4.0.</p>
   </div>
 </div>
@@ -392,7 +392,23 @@ $("next").onclick=async()=>{
   if(DAY)$("share").textContent=$("share").textContent.replace("Rarèndic",`Rarèndic · Repte del ${new Date().toLocaleDateString("ca")}`);
   renderRows();
   $("end").classList.remove("hide");
+  reveal(km);
 };
+// Final escalonat: rang, km que pugen, fita, puntuació, rècord, resta; un toc ho salta (RM: tot d'una)
+let rvT=[];
+function revealAll(km){rvT.forEach(clearTimeout);rvT=[];["lm","score","record","rows","endbtns"].forEach(id=>{const e=$(id);if(e)e.classList.remove("rv-h");});$("big").textContent=km.toLocaleString("ca")+" km";$("end").classList.remove("revealing");}
+function reveal(km){
+  rvT.forEach(clearTimeout);rvT=[];
+  if(RM){revealAll(km);return;}
+  const ids=["lm","score","record","rows","endbtns"];
+  ids.forEach(id=>{const e=$(id);if(e)e.classList.add("rv-h");});
+  $("end").classList.add("revealing");$("big").textContent="0 km";
+  const t0=performance.now(),D=700;
+  (function f(now){if(!$("end").classList.contains("revealing"))return;const u=Math.min(1,(now-t0)/D);$("big").textContent=Math.round(km*(1-Math.pow(1-u,3))).toLocaleString("ca")+" km";if(u<1)requestAnimationFrame(f);})(t0);
+  const at=[[900,"lm"],[1200,"score"],[1700,"record"],[2000,"rows"],[2200,"endbtns"]];
+  at.forEach(([ms,id])=>rvT.push(setTimeout(()=>{const e=$(id);if(e){e.classList.remove("rv-h");e.classList.add("rv-in");}Sfx.tick();if(id==="endbtns")$("end").classList.remove("revealing");},ms)));
+  $("end").onclick=e=>{if($("end").classList.contains("revealing")&&!e.target.closest("button"))revealAll(km);};
+}
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copy").textContent="Copiat";}catch(e){$("copy").textContent="No s’ha pogut copiar";}};
 $("again").onclick=()=>{hist=[];used={pista:false,temps:false};DAY=0;Q=pick(Math.floor(Math.random()*4294967296));i=0;total=0;base=0;streak=0;renderStreak(0);sPressa=0;sRatxa=0;tiers=[];World.reset();Ach.start();updateKm(0);$("end").classList.add("hide");$("panel").classList.remove("hide");$("copy").textContent="Copia";show();};
 function dailyLabel(){const d=Ach.daily(dayseed());if(d!==undefined)$("daily").textContent=`Repte del dia ✓ ${d}`;}

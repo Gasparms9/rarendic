@@ -328,6 +328,11 @@ html, body {
 #stk.pulse { animation: stkpulse 0.4s steps(4, end); }
 @keyframes stkpulse { 0%, 100% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.5); } }
 
+/* final escalonat */
+.rv-h { opacity: 0; pointer-events: none; }
+.rv-in { animation: rvin 0.3s steps(4, end); }
+@keyframes rvin { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
+
 /* ---------- dock inferior (pregunta + resposta, sempre visible) ---------- */
 #dock {
   position: relative;
@@ -512,7 +517,7 @@ input.bad { animation: badflash 0.5s ease-out; }
 
 /* ---------- reducció de moviment ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
+  .slam, #bfx i, #bfx b, #bfx u, #stk.pulse, .rv-in, #scene.hit, #sc.bump, input.shake, input.bad, #start .bigbtn, #hc.low b, #toast { animation: none; }
   #rmark { transition: none; }
 }
 
