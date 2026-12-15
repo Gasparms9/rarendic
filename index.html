@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030d;color:#fff4dc;
     <div class="scanlines" aria-hidden="true"></div>
     <div class="vignette" aria-hidden="true"></div>
     <button id="snd" type="button" aria-label="So">🔊</button>
-    <div id="jok" class="hide"><button id="jpista" type="button" class="ghost">💡 Pista</button><button id="jtemps" type="button" class="ghost">⏳ +15 s</button></div>
+    <div id="jok" class="hide"><button id="jpista" title="Alt+P" type="button" class="ghost">💡 Pista</button><button id="jtemps" title="Alt+T" type="button" class="ghost">⏳ +15 s</button></div>
     <div id="toast" class="hide" aria-live="polite"></div><div id="sr" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="banner" class="hide"><b id="bt"></b><b id="bp"></b></div><div id="bfx"><i></i><b></b></div><div id="fpts" aria-hidden="true"></div><div id="cdn" aria-hidden="true"></div><div id="pcard" aria-hidden="true"><img alt=""><b></b></div><div id="wpop" aria-hidden="true"></div>
   </div>
@@ -414,6 +414,8 @@ function renderRows(){
 $("go").onclick=answer;
 addEventListener("pointermove",e=>{World.setPointer((e.clientX/innerWidth)*2-1);},{passive:true});
 $("a").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();answer();}});
+// dreceres d'escriptori: Alt+P pista, Alt+T +15 s
+addEventListener("keydown",e=>{if(!e.altKey||e.ctrlKey||e.metaKey||busy)return;const k=e.key.toLowerCase();if(k==="p"){e.preventDefault();$("jpista").click();}else if(k==="t"){e.preventDefault();$("jtemps").click();}});
 // tecleig: l'input fa un cop breu i RESPON s'encén quan hi ha alguna cosa escrita
 function ready(){$("go").classList.toggle("ready",!!$("a").value.trim()&&!$("a").disabled);}
 $("a").addEventListener("input",()=>{Sfx.blip();ready();if(RM)return;const a=$("a");a.classList.remove("typ");void a.offsetWidth;a.classList.add("typ");});
