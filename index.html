@@ -326,7 +326,7 @@ async function finish(tier,word,msg){
     banner(T[tier][0].toUpperCase(),`+${b}`+(pressa?` · PRESSA +${pressa}`:"")+(ratxa?` · RATXA x${streak}`:""),T[tier][2],HOLD[tier],tier===4,tier);
     Sfx.whoosh();juice(tier,word,m,T[tier][2]);
   }
-  else{Sfx.buzz();banner(msg==="Temps esgotat"?"TEMPS!":"PASSAT","+0","#b3262e",900,false,0);}
+  else{Sfx.buzz();World.fail();banner(msg==="Temps esgotat"?"TEMPS!":"PASSAT","+0","#b3262e",900,false,0);}
   World.setDistance(World.distOf(base),{animate:true});
   const line=tier?`<span style="color:${T[tier][2]}">${esc(word)}</span> · ${T[tier][0]} · +${m}`:(word?`${esc(word)} · `:"")+esc(msg||"Sense resposta")+" · +0";
   if(tier)$("panel").classList.add("hide");   // després del banner no cal el record de la resposta
@@ -355,7 +355,7 @@ function perque(q,raw){
   return "no és vàlida";
 }
 function retry(word){
-  vib(70);Sfx.buzz();const a=$("a");a.classList.remove("bad");void a.offsetWidth;a.classList.add("bad");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake");a.value="";ready();
+  vib(70);Sfx.buzz();World.fail();const a=$("a");a.classList.remove("bad");void a.offsetWidth;a.classList.add("bad");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake");a.value="";ready();
   $("res").innerHTML=`«${esc(word)}» ${perque(Q[i],word)}`;$("qt").classList.add("hide");$("res").classList.remove("hide");
   clearTimeout(msgT);msgT=setTimeout(()=>{if(!busy){$("res").classList.add("hide");$("qt").classList.remove("hide");}},2200);
   busy=false;a.focus();

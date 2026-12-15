@@ -1018,6 +1018,8 @@
     if (RM) { gifts(tier); return; }                                  // sense moviment: només els regals
     pend = tier; pendT = nowMs;
   }
+  // núvol de mala sort sobre l'heroi en fallar (res si RM)
+  function fail() { if (RM) return; spawn({ kind: "gloom", x: (hero.sx || W * A()) - 2, y: heroY - 58, life: 1.5, late: true }); }
   function celebrate() { for (let k = 0; k < 14; k++) queue.push({ t: nowMs + k * 220, fn: () => firework(W * (0.1 + Math.random() * 0.8), horizonY * (0.1 + Math.random() * 0.5), GCOL[4]) }); if (!RM) { flashF = 4; shakeStart(3); } }
   function updateParts(dt) {
     const gp = groundPx() * dt;
@@ -1040,6 +1042,7 @@
       switch (p.kind) {
         case "puff": { const i = Math.min(3, Math.floor(f * 4)); if (i < 3) ctx.drawImage(FX.puff[i], x - 5, y - 5); break; }
         case "fire": { const i = Math.min(4, Math.floor(f * 5)), c = FX.fire[i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
+        case "gloom": { const cy = y + Math.round(Math.sin(tt / 1000 * 3) * 1); if (p.life < 0.3 && (rfc & 1)) break; ctx.fillStyle = "#3d3a46"; ctx.fillRect(x - 12, cy + 3, 24, 5); ctx.fillStyle = "#6a6670"; ctx.fillRect(x - 15, cy + 1, 30, 5); ctx.fillRect(x - 9, cy - 2, 16, 4); ctx.fillStyle = "#8a8690"; ctx.fillRect(x - 6, cy - 1, 8, 1); ctx.fillStyle = "#8fa4d4"; for (let k = 0; k < 4; k++) ctx.fillRect(x - 11 + k * 7, cy + 9 + ((Math.floor(tt / 60) * 3 + k * 5) % 15), 1, 3); break; }
         case "fan": { const hop = Math.round(Math.abs(Math.sin(tt / 1000 * 11 + p.ph)) * 3), arms = (af + (p.ph | 0)) & 1, fy = y - hop; if (p.life < 0.25 && (rfc & 1)) break; ctx.fillStyle = p.shirt; ctx.fillRect(x - 1, fy - 4, 3, 4); ctx.fillStyle = p.skin; ctx.fillRect(x - 1, fy - 7, 3, 3); ctx.fillRect(x - 2, fy - (arms ? 8 : 5), 1, 3); ctx.fillRect(x + 2, fy - (arms ? 8 : 5), 1, 3); ctx.fillStyle = "#2a1822"; ctx.fillRect(x - 1, fy, 1, 1); ctx.fillRect(x + 1, fy, 1, 1); break; }
         case "stamp": { const [halo, flash] = FX.stamp[p.tier], dx = x - (halo.width >> 1), dy = y - (halo.height >> 1); if (f < 0.15) ctx.drawImage(flash, dx, dy); ctx.globalAlpha = 1 - f * 0.7; ctx.drawImage(halo, dx, dy); ctx.globalAlpha = 1; break; }
         case "shock": { const i = p.late ? 3 + (f > 0.45 ? 1 : 0) : Math.min(4, Math.floor(f * 5)), c = FX.shock[p.tier][i]; ctx.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); break; }
@@ -1142,7 +1145,7 @@
       else if (run.ph === ANT) run.tier = Math.max(run.tier, tier);
       else startRun(tier);
     },
-    setRM(v) { RM = !!v; }, setStreak(n) { streakLv = n | 0; }, burst, celebrate,
+    setRM(v) { RM = !!v; }, fail, setStreak(n) { streakLv = n | 0; }, burst, celebrate,
     onLandmark(cb) { onLmCb = cb; }, onDist(cb) { onDistCb = cb; },
     reset() { cam = 0; camT = 0; camFrom = 0; camDur = 0; camArmed = false; run.ph = IDLE; run.e = 0; run.dim = 0; camVel = 0; pend = 0; hitF = 0; slowMs = 0; flashF = 0; shakeTab = null; hero.lead = 0; reached = 1; lastKm = -1; streakLv = 0; parts.length = 0; queue.length = 0; },
     km() { return cam; },
